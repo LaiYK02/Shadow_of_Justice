@@ -3,16 +3,16 @@ using Unity.Cinemachine;
 using UnityEngine;
 
 [DisallowMultipleComponent]
-[RequireComponent(typeof(CharacterCombat), typeof(CharacterController), typeof(PlayerMovement))]
-public sealed class PlayerRespawnSequence : MonoBehaviour
+public sealed class DeathRespawnManager : MonoBehaviour
 {
+    [SerializeField] private CharacterCombat player;
     [SerializeField] private PlayerRecoveryOverlay overlay;
     [SerializeField] private PlayerHUDController hud;
     [SerializeField] private TutorialPanelController tutorial;
     [SerializeField] private CinemachineBrain brain;
     [SerializeField] private CinemachineCamera followCamera;
     [SerializeField] private CinemachineVirtualCameraBase respawnCamera;
-    [SerializeField] private CinemachineCamera landingCamera;
+    [SerializeField] private CinemachineVirtualCameraBase landingCamera;
     [SerializeField] private Transform walkStart;
     [SerializeField] private Transform walkEnd;
     [SerializeField] private MissionEndingSequence firstMission;
@@ -20,19 +20,23 @@ public sealed class PlayerRespawnSequence : MonoBehaviour
 
     private const int RespawnCost = 50;
     private const float SlowSpeed = 0.22f;
-    private const float DeathRevealTime = 0.35f;
-    private const float DeathHoldTime = 1.8f;
-    private const float FadeTime = 0.7f;
-    private const float WalkSpeed = 1.9f;
-    private const float SkyDescentTime = 1.8f;
+    private const float DeathDim = 0.5f;
+    private const float SlowMotionTime = 2f;
+    private const float DeathTitleTime = 4f;
+    private const float DeathTitleFadeTime = 0.55f;
+    private const float BlackHoldTime = 1f;
+    private const float RecoveryFadeTime = 3f;
+    private const float StartCameraHoldTime = 1f;
+    private const float LandingBlendTime = 3f;
     private const float WalkStartDelay = 2f;
-    private const float CameraBlendTime = 3f;
+    private const float FollowBlendTime = 2f;
+    private const float WalkSpeed = 1.9f;
 
-    private CharacterCombat player;
     private CharacterController controller;
     private PlayerMovement movement;
     private PlayerInteractionManager interaction;
     private ThirdPersonCameraLook look;
+    private DeathCameraShake cameraShake;
     private bool playing;
     private bool movementWasEnabled;
     private bool interactionWasEnabled;
@@ -46,18 +50,29 @@ public sealed class PlayerRespawnSequence : MonoBehaviour
 
     private void Awake()
     {
-        player = GetComponent<CharacterCombat>();
-        controller = GetComponent<CharacterController>();
-        movement = GetComponent<PlayerMovement>();
-        interaction = GetComponent<PlayerInteractionManager>();
-        look = GetComponent<ThirdPersonCameraLook>();
+        if (player != null)
+        {
+            controller = player.GetComponent<CharacterController>();
+            movement = player.GetComponent<PlayerMovement>();
+            interaction = player.GetComponent<PlayerInteractionManager>();
+            look = player.GetComponent<ThirdPersonCameraLook>();
+        }
+
+        if (controller == null || movement == null || interaction == null || look == null ||
+            overlay == null || hud == null || brain == null || followCamera == null ||
+            respawnCamera == null || landingCamera == null || walkStart == null || walkEnd == null)
+        {
+            Debug.LogError("Death Respawn Manager requires the player, recovery UI, cameras, and walk points.", this);
+            enabled = false;
+        }
     }
 
     private void OnEnable() => player.Died += BeginRespawn;
 
     private void OnDisable()
     {
-        player.Died -= BeginRespawn;
+        if (player != null)
+            player.Died -= BeginRespawn;
         StopAllCoroutines();
         RestoreGameplay();
     }
@@ -73,17 +88,17 @@ public sealed class PlayerRespawnSequence : MonoBehaviour
 
     private IEnumerator PlayRespawn()
     {
-        for (float elapsed = 0f; elapsed < DeathRevealTime; elapsed += Time.unscaledDeltaTime)
-        {
-            overlay.ShowDeath(Mathf.Clamp01(elapsed / DeathRevealTime));
-            yield return null;
-        }
-        overlay.ShowDeath(1f);
-        yield return new WaitForSecondsRealtime(DeathHoldTime);
-        yield return FadeToBlack();
-        overlay.ShowDeath(0f);
+        overlay.ShowBlack(DeathDim);
+        if (cameraShake == null)
+            cameraShake = followCamera.gameObject.AddComponent<DeathCameraShake>();
+        cameraShake.Play(SlowMotionTime);
+        yield return new WaitForSecondsRealtime(SlowMotionTime);
+
+        cameraShake.Stop();
+        look.enabled = false;
         Time.timeScale = previousTimeScale;
         Time.fixedDeltaTime = previousFixedStep;
+        yield return PlayDeathTitle();
 
         firstMission?.RetryAfterPlayerDeath();
         missingVanMission?.RetryAfterPlayerDeath();
@@ -91,8 +106,16 @@ public sealed class PlayerRespawnSequence : MonoBehaviour
         PositionAtRecoveryPoint();
         respawnCamera.enabled = true;
         SetCamera(null, respawnCamera, 1f);
-        yield return null;
-        yield return RevealRecovery();
+        yield return new WaitForSecondsRealtime(BlackHoldTime);
+
+        yield return FadeInStartCamera();
+        yield return new WaitForSecondsRealtime(StartCameraHoldTime);
+
+        landingCamera.enabled = true;
+        Coroutine walk = StartCoroutine(WalkOutAfterDelay());
+        yield return BlendCameras(respawnCamera, landingCamera, LandingBlendTime);
+        yield return BlendCameras(landingCamera, followCamera, FollowBlendTime);
+        yield return walk;
         RestoreGameplay();
     }
 
@@ -110,7 +133,6 @@ public sealed class PlayerRespawnSequence : MonoBehaviour
 
         movement.enabled = false;
         interaction.enabled = false;
-        look.enabled = false;
         player.SetDamageable(false);
         hud.SetRespawnActive(true);
         if (tutorial != null)
@@ -126,18 +148,29 @@ public sealed class PlayerRespawnSequence : MonoBehaviour
         controller.enabled = false;
         Transform target = followCamera.Follow;
         Vector3 targetBefore = target != null ? target.position : Vector3.zero;
-        transform.SetPositionAndRotation(walkStart.position, walkStart.rotation);
-        look.ResetAfterRespawn(landingCamera != null ? landingCamera.transform.rotation : walkEnd.rotation);
+        player.transform.SetPositionAndRotation(walkStart.position, walkStart.rotation);
+        Vector3 towardEntrance = Vector3.ProjectOnPlane(walkStart.position - walkEnd.position, Vector3.up);
+        Quaternion facing = towardEntrance.sqrMagnitude > 0.0001f
+            ? Quaternion.LookRotation(towardEntrance)
+            : landingCamera.transform.rotation;
+        look.ResetAfterRespawn(facing);
         if (target != null)
             CinemachineCore.OnTargetObjectWarped(target, target.position - targetBefore);
         movement.ResetFallSpeed();
         player.ResetForRecovery();
     }
 
+    private IEnumerator WalkOutAfterDelay()
+    {
+        yield return new WaitForSecondsRealtime(WalkStartDelay);
+        yield return WalkOut();
+    }
+
     private IEnumerator WalkOut()
     {
+        Transform playerTransform = player.transform;
         Vector3 target = walkEnd.position;
-        Vector3 previous = transform.position;
+        Vector3 previous = playerTransform.position;
         float distance = Vector3.Distance(Vector3.ProjectOnPlane(target, Vector3.up),
             Vector3.ProjectOnPlane(previous, Vector3.up));
         float duration = distance / WalkSpeed;
@@ -150,52 +183,39 @@ public sealed class PlayerRespawnSequence : MonoBehaviour
                 Vector3 next = Vector3.Lerp(previous, target, elapsed / duration);
                 Vector3 ray = new(next.x, castHeight, next.z);
                 if (Physics.Raycast(ray, Vector3.down, out RaycastHit hit, 1.5f, ~0, QueryTriggerInteraction.Ignore))
-                    next.y = Mathf.MoveTowards(transform.position.y, hit.point.y + 0.015f, 3f * Time.deltaTime);
-                transform.position = next;
+                    next.y = Mathf.MoveTowards(playerTransform.position.y, hit.point.y + 0.015f, 3f * Time.deltaTime);
+                playerTransform.position = next;
                 yield return null;
             }
         }
 
-        transform.position = target;
+        playerTransform.position = target;
         movement.FaceForCutscene(walkEnd.forward);
         player.SetLocomotion(false, false);
     }
 
-    private IEnumerator RevealRecovery()
+    private IEnumerator FadeInStartCamera()
     {
-        if (landingCamera != null)
-            landingCamera.enabled = true;
-
-        Coroutine walk = null;
         float startedAt = Time.unscaledTime;
-        for (float elapsed = 0f; elapsed < CameraBlendTime; elapsed = Time.unscaledTime - startedAt)
+        for (float elapsed = 0f; elapsed < RecoveryFadeTime; elapsed = Time.unscaledTime - startedAt)
         {
-            overlay.ShowBlack(1f - Mathf.Clamp01(elapsed / FadeTime));
-            BlendRecoveryCamera(elapsed);
-            if (walk == null && elapsed >= WalkStartDelay)
-                walk = StartCoroutine(WalkOut());
-
+            overlay.ShowBlack(1f - elapsed / RecoveryFadeTime);
             yield return null;
         }
 
         overlay.ShowBlack(0f);
-        SetCamera(null, followCamera, 1f);
-        walk ??= StartCoroutine(WalkOut());
-        yield return walk;
     }
 
-    private void BlendRecoveryCamera(float elapsed)
+    private IEnumerator BlendCameras(ICinemachineCamera from, ICinemachineCamera to, float duration)
     {
-        if (landingCamera != null && elapsed < SkyDescentTime)
+        float startedAt = Time.unscaledTime;
+        for (float elapsed = 0f; elapsed < duration; elapsed = Time.unscaledTime - startedAt)
         {
-            SetCamera(respawnCamera, landingCamera, Mathf.SmoothStep(0f, 1f, elapsed / SkyDescentTime));
-            return;
+            SetCamera(from, to, Mathf.SmoothStep(0f, 1f, elapsed / duration));
+            yield return null;
         }
 
-        CinemachineVirtualCameraBase from = landingCamera != null ? landingCamera : respawnCamera;
-        float blendStart = landingCamera != null ? SkyDescentTime : 0f;
-        float progress = (elapsed - blendStart) / (CameraBlendTime - blendStart);
-        SetCamera(from, followCamera, Mathf.SmoothStep(0f, 1f, progress));
+        SetCamera(null, to, 1f);
     }
 
     private void SetCamera(ICinemachineCamera from, ICinemachineCamera to, float weight)
@@ -203,14 +223,18 @@ public sealed class PlayerRespawnSequence : MonoBehaviour
         cameraOverride = brain.SetCameraOverride(cameraOverride, 20, from, to, weight, Time.unscaledDeltaTime);
     }
 
-    private IEnumerator FadeToBlack()
+    private IEnumerator PlayDeathTitle()
     {
-        for (float elapsed = 0f; elapsed < FadeTime; elapsed += Time.unscaledDeltaTime)
+        float startedAt = Time.unscaledTime;
+        for (float elapsed = 0f; elapsed < DeathTitleTime; elapsed = Time.unscaledTime - startedAt)
         {
-            overlay.ShowBlack(elapsed / FadeTime);
+            float fade = Mathf.Min(elapsed, DeathTitleTime - elapsed) / DeathTitleFadeTime;
+            overlay.ShowDeath(Mathf.SmoothStep(0f, 1f, fade));
+            overlay.ShowBlack(Mathf.Lerp(DeathDim, 1f, elapsed / DeathTitleTime));
             yield return null;
         }
 
+        overlay.ShowDeath(0f);
         overlay.ShowBlack(1f);
     }
 
@@ -220,6 +244,8 @@ public sealed class PlayerRespawnSequence : MonoBehaviour
             return;
 
         playing = false;
+        if (cameraShake != null)
+            cameraShake.Stop();
         Time.timeScale = previousTimeScale;
         Time.fixedDeltaTime = previousFixedStep;
         if (brain != null)

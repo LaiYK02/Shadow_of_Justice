@@ -51,6 +51,7 @@ public class CharacterCombat : MonoBehaviour
 
     private readonly List<AnimatorClipInfo> stateClips = new(1);
     private Animator animator;
+    private PlayerHealthBarShake healthBarShake;
     private bool isTalking;
     private bool perfectBlockAvailable;
     private BlockMode blockMode;
@@ -123,6 +124,9 @@ public class CharacterCombat : MonoBehaviour
     private void Awake()
     {
         animator = GetComponentInChildren<Animator>(true);
+        if (healthBar != null && TryGetComponent<PlayerMovement>(out _) &&
+            !healthBar.TryGetComponent(out healthBarShake))
+            healthBarShake = healthBar.gameObject.AddComponent<PlayerHealthBarShake>();
         Health = maxHealth;
         UpdateHealthBar();
     }
@@ -325,6 +329,8 @@ public class CharacterCombat : MonoBehaviour
 
         Health = Mathf.Max(0f, Health - (IsStunned ? damage * 2f : damage));
         UpdateHealthBar();
+        if (attacker != null && healthBarShake != null)
+            healthBarShake.Play();
 
         if (IsDead)
         {

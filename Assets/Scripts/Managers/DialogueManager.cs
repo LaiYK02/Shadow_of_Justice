@@ -39,10 +39,10 @@ public class DialogueManager : MonoBehaviour
 
     private const float DialogueCharacterDelay = 0.009f;
     private const string ContinuePrompt = "PRESS SPACE TO CONTINUE";
+    private static readonly Color BackgroundColor = new Color32(0, 0, 0, 224);
 
     private readonly Dictionary<Transform, Quaternion> originalModelRotations = new();
     private TypewriterEffect dialogueTypewriter;
-    private TypewriterEffect promptTypewriter;
     private Sprite defaultPortrait;
     private DialogueLine[] activeDialogue;
     private CharacterCombat defaultSpeaker;
@@ -72,12 +72,24 @@ public class DialogueManager : MonoBehaviour
             defaultPortrait = portraitImage.sprite;
 
         dialogueTypewriter = GetTypewriter(dialogueText);
-        promptTypewriter = GetTypewriter(spacePromptText);
         if (spacePromptText != null)
+        {
+            spacePromptText.text = ContinuePrompt;
+            spacePromptText.maxVisibleCharacters = int.MaxValue;
             spacePromptText.gameObject.SetActive(false);
+        }
 
         if (dialoguePanel != null)
+        {
+            if (dialoguePanel.TryGetComponent(out Image background))
+            {
+                background.sprite = null;
+                background.type = Image.Type.Simple;
+                background.color = BackgroundColor;
+            }
+
             dialoguePanel.SetActive(false);
+        }
     }
 
     private static TypewriterEffect GetTypewriter(TMP_Text label)
@@ -122,12 +134,9 @@ public class DialogueManager : MonoBehaviour
         if (!isPlaying || !SpacePressed())
             return;
 
-        if (dialogueTypewriter.IsTyping ||
-            (promptTypewriter != null && promptTypewriter.IsTyping))
+        if (dialogueTypewriter.IsTyping)
         {
             dialogueTypewriter.CompleteTyping();
-            if (promptTypewriter != null)
-                promptTypewriter.CompleteTyping();
             return;
         }
 
@@ -227,10 +236,7 @@ public class DialogueManager : MonoBehaviour
 
         dialoguePanel.SetActive(true);
         if (spacePromptText != null)
-        {
             spacePromptText.gameObject.SetActive(true);
-            promptTypewriter.StartTyping(ContinuePrompt, DialogueCharacterDelay);
-        }
         ShowCurrentLine();
         DialogueStarted?.Invoke();
     }

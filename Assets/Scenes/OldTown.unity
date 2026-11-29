@@ -5101,7 +5101,7 @@ PrefabInstance:
   serializedVersion: 2
   m_Modification:
     serializedVersion: 3
-    m_TransformParent: {fileID: 0}
+    m_TransformParent: {fileID: 1511318923}
     m_Modifications:
     - target: {fileID: 502946279571849929, guid: 4cf2ddc081e0b8040af1c1a428c27a9f, type: 3}
       propertyPath: m_Pivot.x
@@ -5203,6 +5203,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 481f99b7ba53e8040bd804ccf472477c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerRecoveryOverlay
+--- !u!224 &391348649 stripped
+RectTransform:
+  m_CorrespondingSourceObject: {fileID: 502946279571849929, guid: 4cf2ddc081e0b8040af1c1a428c27a9f, type: 3}
+  m_PrefabInstance: {fileID: 391348647}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &395079082
 GameObject:
   m_ObjectHideFlags: 0
@@ -11652,14 +11657,14 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1015314683}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 973370157}
   - {fileID: 835813897}
-  m_Father: {fileID: 0}
+  m_Father: {fileID: 1511318923}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1018641352
 GameObject:
@@ -17178,6 +17183,66 @@ Transform:
   - {fileID: 1547910172}
   m_Father: {fileID: 2041969997}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1511318921
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1511318923}
+  - component: {fileID: 1511318922}
+  m_Layer: 0
+  m_Name: Death Respawn Manager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1511318922
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1511318921}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 84ba238dc4aa9134c9f7fedafac598e1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DeathRespawnManager
+  player: {fileID: 1652935027}
+  overlay: {fileID: 391348648}
+  hud: {fileID: 1141561843}
+  tutorial: {fileID: 0}
+  brain: {fileID: 376152673}
+  followCamera: {fileID: 930824547}
+  respawnCamera: {fileID: 1787067001}
+  landingCamera: {fileID: 2038423348}
+  walkStart: {fileID: 973370157}
+  walkEnd: {fileID: 835813897}
+  firstMission: {fileID: 0}
+  missingVanMission: {fileID: 1073507663}
+--- !u!4 &1511318923
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1511318921}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1787067002}
+  - {fileID: 2038423349}
+  - {fileID: 1015314684}
+  - {fileID: 391348649}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1519165140
 GameObject:
   m_ObjectHideFlags: 0
@@ -19052,7 +19117,6 @@ GameObject:
   - component: {fileID: 1652935027}
   - component: {fileID: 1652935026}
   - component: {fileID: 1652935033}
-  - component: {fileID: 1652935034}
   m_Layer: 0
   m_Name: Player
   m_TagString: Player
@@ -19215,28 +19279,6 @@ MonoBehaviour:
   hud: {fileID: 1141561843}
   movement: {fileID: 1652935030}
   combat: {fileID: 1652935027}
---- !u!114 &1652935034
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1652935025}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 84ba238dc4aa9134c9f7fedafac598e1, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PlayerRespawnSequence
-  overlay: {fileID: 391348648}
-  hud: {fileID: 1141561843}
-  tutorial: {fileID: 0}
-  brain: {fileID: 376152673}
-  followCamera: {fileID: 930824547}
-  respawnCamera: {fileID: 2038423348}
-  walkStart: {fileID: 973370157}
-  walkEnd: {fileID: 835813897}
-  firstMission: {fileID: 0}
-  missingVanMission: {fileID: 1073507663}
 --- !u!1 &1654153739
 GameObject:
   m_ObjectHideFlags: 0
@@ -20369,6 +20411,81 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 0704b45321322db498d31317428bbaad, type: 3}
   m_PrefabInstance: {fileID: 1785666035}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1787067000
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1787067002}
+  - component: {fileID: 1787067001}
+  m_Layer: 0
+  m_Name: RespawnCameraStart
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1787067001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1787067000}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9dfa5b682dcd46bda6128250e975f58, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineCamera
+  Priority:
+    Enabled: 0
+    m_Value: 0
+  OutputChannel: 1
+  StandbyUpdate: 2
+  m_StreamingVersion: 0
+  m_LegacyPriority: 0
+  Target:
+    TrackingTarget: {fileID: 0}
+    LookAtTarget: {fileID: 0}
+    CustomLookAtTarget: 0
+  Lens:
+    FieldOfView: 55
+    OrthographicSize: 10
+    NearClipPlane: 0.1
+    FarClipPlane: 5000
+    Dutch: 0
+    ModeOverride: 0
+    PhysicalProperties:
+      GateFit: 2
+      SensorSize: {x: 21.946, y: 16.002}
+      LensShift: {x: 0, y: 0}
+      FocusDistance: 10
+      Iso: 200
+      ShutterSpeed: 0.005
+      Aperture: 16
+      BladeCount: 5
+      Curvature: {x: 2, y: 11}
+      BarrelClipping: 0.25
+      Anamorphism: 0
+  BlendHint: 0
+--- !u!4 &1787067002
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1787067000}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.44902733, y: -0.29724014, z: 0.16138351, w: 0.8270297}
+  m_LocalPosition: {x: 0, y: 9.7, z: 8.2}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1511318923}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1787772321
 GameObject:
   m_ObjectHideFlags: 0
@@ -23653,7 +23770,7 @@ GameObject:
   - component: {fileID: 2038423349}
   - component: {fileID: 2038423348}
   m_Layer: 0
-  m_Name: RespawnCamera
+  m_Name: RespawnCameraLanding
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -23715,7 +23832,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 0}
+  m_Father: {fileID: 1511318923}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2041969996
 GameObject:
@@ -25252,6 +25369,4 @@ SceneRoots:
   - {fileID: 357977788}
   - {fileID: 1089982212}
   - {fileID: 176667069}
-  - {fileID: 1015314684}
-  - {fileID: 2038423349}
-  - {fileID: 391348647}
+  - {fileID: 1511318923}
