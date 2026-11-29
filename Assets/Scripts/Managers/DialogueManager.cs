@@ -37,7 +37,13 @@ public class DialogueManager : MonoBehaviour
     [SerializeField] private CharacterCombat player;
     [SerializeField, Min(1f)] private float dialogueTurnSpeed = 540f;
 
+    private const float DialogueCharacterDelay = 0.009f;
+    private const string ContinuePrompt = "PRESS SPACE TO CONTINUE";
+
     private readonly Dictionary<Transform, Quaternion> originalModelRotations = new();
+    private TypewriterEffect dialogueTypewriter;
+    private TypewriterEffect promptTypewriter;
+    private Sprite defaultPortrait;
     private DialogueLine[] activeDialogue;
     private CharacterCombat defaultSpeaker;
     private CharacterCombat activeSpeaker;
@@ -62,14 +68,25 @@ public class DialogueManager : MonoBehaviour
         if (spacePromptText == null && dialoguePanel != null)
             spacePromptText = CreateSpacePrompt();
 
+        if (portraitImage != null)
+            defaultPortrait = portraitImage.sprite;
+
+        dialogueTypewriter = GetTypewriter(dialogueText);
+        promptTypewriter = GetTypewriter(spacePromptText);
         if (spacePromptText != null)
-        {
-            spacePromptText.text = "PRESS SPACE TO CONTINUE";
             spacePromptText.gameObject.SetActive(false);
-        }
 
         if (dialoguePanel != null)
             dialoguePanel.SetActive(false);
+    }
+
+    private static TypewriterEffect GetTypewriter(TMP_Text label)
+    {
+        if (label == null)
+            return null;
+        return label.TryGetComponent(out TypewriterEffect effect)
+            ? effect
+            : label.gameObject.AddComponent<TypewriterEffect>();
     }
 
     private TMP_Text CreateSpacePrompt()
@@ -96,15 +113,25 @@ public class DialogueManager : MonoBehaviour
         prompt.alignment = TextAlignmentOptions.Center;
         prompt.color = dialogueText != null ? dialogueText.color : Color.white;
         prompt.raycastTarget = false;
-        prompt.text = "PRESS SPACE TO SKIP";
         promptObject.transform.SetAsLastSibling();
         return prompt;
     }
 
     private void Update()
     {
-        if (isPlaying && SpacePressed())
-            AdvanceDialogue();
+        if (!isPlaying || !SpacePressed())
+            return;
+
+        if (dialogueTypewriter.IsTyping ||
+            (promptTypewriter != null && promptTypewriter.IsTyping))
+        {
+            dialogueTypewriter.CompleteTyping();
+            if (promptTypewriter != null)
+                promptTypewriter.CompleteTyping();
+            return;
+        }
+
+        AdvanceDialogue();
     }
 
     private void LateUpdate()
@@ -195,7 +222,10 @@ public class DialogueManager : MonoBehaviour
 
         dialoguePanel.SetActive(true);
         if (spacePromptText != null)
+        {
             spacePromptText.gameObject.SetActive(true);
+            promptTypewriter.StartTyping(ContinuePrompt, DialogueCharacterDelay);
+        }
         ShowCurrentLine();
         DialogueStarted?.Invoke();
     }
@@ -221,12 +251,12 @@ public class DialogueManager : MonoBehaviour
         DialogueLine line = activeDialogue[currentLine];
         SetActiveSpeaker(line.speaker != null ? line.speaker : defaultSpeaker);
         speakerNameText.text = line.speakerName;
-        dialogueText.text = line.dialogueText;
+        dialogueTypewriter.StartTyping(line.dialogueText, DialogueCharacterDelay);
 
         if (portraitImage != null)
         {
-            portraitImage.sprite = line.portrait;
-            portraitImage.gameObject.SetActive(line.portrait != null);
+            portraitImage.sprite = line.portrait != null ? line.portrait : defaultPortrait;
+            portraitImage.gameObject.SetActive(portraitImage.sprite != null);
         }
         DialogueLineShown?.Invoke(line);
     }

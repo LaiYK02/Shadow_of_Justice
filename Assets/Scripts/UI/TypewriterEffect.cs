@@ -13,9 +13,8 @@ public class TypewriterEffect : MonoBehaviour
     private float characterDelay = 0.035f;
 
     private Coroutine typingCoroutine;
-    private bool isTyping;
 
-    public bool IsTyping => isTyping;
+    public bool IsTyping => typingCoroutine != null;
 
     private void Awake()
     {
@@ -23,64 +22,51 @@ public class TypewriterEffect : MonoBehaviour
             targetText = GetComponent<TMP_Text>();
     }
 
-    public void StartTyping(string message)
+    public void StartTyping(string message) => StartTyping(message, characterDelay);
+
+    public void StartTyping(string message, float delay)
     {
-        if (typingCoroutine != null)
-            StopCoroutine(typingCoroutine);
+        CompleteTyping();
 
         if (targetText == null)
         {
-            Debug.LogError(
-                "TypewriterEffect: Target Text is missing."
-            );
+            Debug.LogError("TypewriterEffect: Target Text is missing.");
             return;
         }
 
-        typingCoroutine = StartCoroutine(TypeText(message));
-    }
-
-    private IEnumerator TypeText(string message)
-    {
-        isTyping = true;
-
         targetText.text = message;
-        targetText.maxVisibleCharacters = 0;
+        targetText.maxVisibleCharacters = 1;
         targetText.ForceMeshUpdate();
 
         int totalCharacters = targetText.textInfo.characterCount;
+        if (totalCharacters > 1)
+            typingCoroutine = StartCoroutine(TypeText(totalCharacters, Mathf.Max(0.001f, delay)));
+    }
 
-        for (int i = 0; i < totalCharacters; i++)
+    private IEnumerator TypeText(int totalCharacters, float delay)
+    {
+        float elapsed = 0f;
+        while (targetText.maxVisibleCharacters < totalCharacters)
         {
-            targetText.maxVisibleCharacters = i + 1;
-
-            yield return new WaitForSecondsRealtime(characterDelay);
+            yield return null;
+            elapsed += Time.unscaledDeltaTime;
+            int count = 1 + Mathf.FloorToInt(elapsed / delay);
+            targetText.maxVisibleCharacters = Mathf.Min(totalCharacters, count);
         }
 
-        targetText.maxVisibleCharacters = totalCharacters;
-        isTyping = false;
         typingCoroutine = null;
     }
 
     public void CompleteTyping()
     {
-        if (!isTyping || targetText == null)
+        if (!IsTyping)
             return;
 
-        if (typingCoroutine != null)
-            StopCoroutine(typingCoroutine);
-
-        targetText.maxVisibleCharacters = int.MaxValue;
-
-        isTyping = false;
+        StopCoroutine(typingCoroutine);
         typingCoroutine = null;
+        if (targetText != null)
+            targetText.maxVisibleCharacters = int.MaxValue;
     }
 
-    private void OnDisable()
-    {
-        if (typingCoroutine != null)
-            StopCoroutine(typingCoroutine);
-
-        typingCoroutine = null;
-        isTyping = false;
-    }
+    private void OnDisable() => CompleteTyping();
 }
