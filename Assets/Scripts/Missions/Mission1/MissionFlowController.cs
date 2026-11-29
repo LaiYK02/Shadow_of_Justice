@@ -518,6 +518,7 @@ public class MissionFlowController : MonoBehaviour
 
     public void ActivateChaseObjective() => sharedObjectiveRow?.Show(ChaseSuspect);
     internal void ActivateDefeatObjective() => sharedObjectiveRow?.Show(DefeatSuspect);
+    internal void RestartChaseObjective() => sharedObjectiveRow?.Replace(ChaseSuspect);
 
     public void CompleteChaseObjective()
     {

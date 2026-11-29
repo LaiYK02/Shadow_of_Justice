@@ -21,6 +21,16 @@ public class ThirdPersonCameraLook : MonoBehaviour
     private float pitch;
     private bool controlsUnlocked;
 
+    internal void ResetAfterRespawn(Quaternion facing)
+    {
+        if (cameraTarget == null)
+            return;
+
+        yaw = facing.eulerAngles.y;
+        pitch = Mathf.Clamp(18f, minimumPitch, maximumPitch);
+        cameraTarget.rotation = Quaternion.Euler(pitch, yaw, 0f);
+    }
+
     private void Start()
     {
         if (cameraTarget == null)

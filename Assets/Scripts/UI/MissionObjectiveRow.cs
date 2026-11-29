@@ -49,6 +49,16 @@ internal sealed class MissionObjectiveRow
             completedText = text;
     }
 
+    public void Replace(string text)
+    {
+        completedText = null;
+        enterCompleted = false;
+        dismissRequested = false;
+        row.gameObject.SetActive(false);
+        Begin(Stage.Hidden);
+        nextText = text;
+    }
+
     public void MarkComplete(string text)
     {
         if (HasContent && completedText == null)

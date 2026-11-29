@@ -71,6 +71,8 @@ public sealed class MissingVanMission : MonoBehaviour
     private bool controlsLocked;
     private bool[] controlsWereEnabled;
     private int cameraOverride = -1;
+    private Vector3 faridStartPosition;
+    private Quaternion faridStartRotation;
 
     private bool CanInteract => !busy && !dialogue.IsPlaying && hud.IsVisible && !player.IsDead;
     internal bool CanTalkToMira => CanInteract && stage is MissingVanStage.Briefing or MissingVanStage.Report;
@@ -83,6 +85,8 @@ public sealed class MissingVanMission : MonoBehaviour
         startPanel.gameObject.SetActive(false);
         completedPanel.gameObject.SetActive(false);
         choicePanel.SetActive(false);
+        faridStartPosition = farid.transform.position;
+        faridStartRotation = farid.transform.rotation;
         farid.SetDamageable(false);
     }
 
@@ -105,7 +109,7 @@ public sealed class MissingVanMission : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (stage == MissingVanStage.Combat && farid.IsDefeated && !busy)
+        if (stage == MissingVanStage.Combat && farid.IsDefeated && !player.IsDead && !busy)
         {
             SetStage(MissingVanStage.Choice);
             Run(OfferChoice());
@@ -206,6 +210,18 @@ public sealed class MissingVanMission : MonoBehaviour
             farid.SetDamageable(true);
             SetStage(MissingVanStage.Combat);
         }
+    }
+
+    internal void RetryAfterPlayerDeath()
+    {
+        if (stage != MissingVanStage.Combat)
+            return;
+
+        faridEnemy.EndFight();
+        farid.transform.SetPositionAndRotation(faridStartPosition, faridStartRotation);
+        farid.ResetForRecovery();
+        farid.SetDamageable(false);
+        SetStage(MissingVanStage.Question);
     }
 
     private IEnumerator OfferChoice()

@@ -31,12 +31,19 @@ public class TutorialPanelController : MonoBehaviour
     private float panelAlpha;
     private bool pauseMenuActive;
     private bool travelActive;
+    private bool respawnActive;
 
-    private bool IsObscured => pauseMenuActive || travelActive;
+    private bool IsObscured => pauseMenuActive || travelActive || respawnActive;
 
     internal void SetPauseMenuActive(bool active)
     {
         pauseMenuActive = active;
+        SetPanelAlpha(panelAlpha);
+    }
+
+    internal void SetRespawnActive(bool active)
+    {
+        respawnActive = active;
         SetPanelAlpha(panelAlpha);
     }
 

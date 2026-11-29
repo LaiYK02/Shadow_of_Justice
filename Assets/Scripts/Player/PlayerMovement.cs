@@ -77,6 +77,8 @@ public class PlayerMovement : MonoBehaviour
         energyExhausted = exhausted;
     }
 
+    internal void ResetFallSpeed() => verticalVelocity = 0f;
+
     internal void FaceForCutscene(Vector3 direction)
     {
         // Camera look is disabled during the cutscene, so preserve its world rotation here.

@@ -35,6 +35,7 @@ public class PlayerHUDController : MonoBehaviour
     private bool shopActive;
     private bool pauseMenuActive;
     private bool travelMenuActive;
+    private bool respawnActive;
     private int displayedCoins = -1;
     private float displayedReputation;
     private readonly Queue<int> pendingCoinBalances = new();
@@ -47,7 +48,7 @@ public class PlayerHUDController : MonoBehaviour
     public int Reputation { get; private set; }
 
     public bool IsVisible => isActiveAndEnabled && !dialogueActive && !cutsceneActive &&
-        !choiceActive && !missionBannerActive && !shopActive && !pauseMenuActive && !travelMenuActive;
+        !choiceActive && !missionBannerActive && !shopActive && !pauseMenuActive && !travelMenuActive && !respawnActive;
 
     private void Awake()
     {
@@ -139,6 +140,12 @@ public class PlayerHUDController : MonoBehaviour
 
         AddRewards(-price, 0);
         return true;
+    }
+
+    internal void SetRespawnActive(bool active)
+    {
+        respawnActive = active;
+        RefreshVisibility();
     }
 
     internal void SetTravelMenuActive(bool active)

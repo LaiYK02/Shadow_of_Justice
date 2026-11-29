@@ -118,7 +118,7 @@ public class EnemyCombatController : MonoBehaviour
 
     private void OnDisable() => EndFight();
 
-    private void EndFight()
+    internal void EndFight()
     {
         target = null;
         if (agent != null && agent.enabled)

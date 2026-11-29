@@ -37,6 +37,7 @@ public class CharacterCombat : MonoBehaviour
     private static readonly int Hit = Animator.StringToHash("Hit");
     private static readonly int HitReactionSpeed = Animator.StringToHash("HitReactionSpeed");
     private static readonly int Dead = Animator.StringToHash("IsDead");
+    private static readonly int IdleState = Animator.StringToHash("Base Layer.Idle");
 
     [SerializeField] private CharacterAttackHitbox attackHitbox;
     [SerializeField] private Slider healthBar;
@@ -61,6 +62,7 @@ public class CharacterCombat : MonoBehaviour
 
     public event System.Action PerfectBlocked;
     public event System.Action GuardBlocked;
+    internal event System.Action Died;
 
     public float Health { get; private set; }
     internal float MaxHealth => maxHealth;
@@ -77,6 +79,7 @@ public class CharacterCombat : MonoBehaviour
     public bool CanAct => isActiveAndEnabled && !IsDefeated && !IsStunned && !IsHitReacting &&
         !isTalking && Time.time >= blockRecoveryEndsAt;
     internal Transform ModelTransform => animator != null ? animator.transform : null;
+    internal bool IsDamageable => canTakeDamage;
     internal void SetDamageable(bool value) => canTakeDamage = value;
 
     internal bool IsLeavingCombatAnimation => TryGetAnimationState(MeleeAttackState, out _) ||
@@ -88,6 +91,33 @@ public class CharacterCombat : MonoBehaviour
         maxHealth += amount;
         Health += amount;
         UpdateHealthBar();
+    }
+
+    internal void HealToFull()
+    {
+        if (IsDefeated)
+            return;
+
+        Health = maxHealth;
+        UpdateHealthBar();
+    }
+
+    internal void ResetForRecovery()
+    {
+        CancelActions();
+        SetTalking(false);
+        ClearHitReaction();
+        ClearStun();
+        blockRecoveryEndsAt = 0f;
+        Health = maxHealth;
+        UpdateHealthBar();
+        SetAnimatorBool(Dead, false);
+
+        if (HasAnimator && animator.HasState(0, IdleState))
+        {
+            animator.Play(IdleState, 0, 0f);
+            animator.Update(0f);
+        }
     }
 
     private void Awake()
@@ -303,6 +333,7 @@ public class CharacterCombat : MonoBehaviour
             ClearHitReaction();
             SetTalking(false);
             SetAnimatorBool(Dead, true);
+            Died?.Invoke();
         }
         else
             PlayHitReaction(attacker);

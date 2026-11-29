@@ -90,6 +90,9 @@ public class MissionEndingSequence : MonoBehaviour
     private int originalSuspectCameraPriority;
     private bool[] controlsWereEnabled;
     private CharacterCombat suspectCombat;
+    private Vector3 chaseStartPosition;
+    private Quaternion chaseStartRotation;
+    private bool fightActive;
 
     private void Awake()
     {
@@ -204,6 +207,8 @@ public class MissionEndingSequence : MonoBehaviour
 
         // Start the escape, then return to the normal camera after the requested
         // two seconds while the suspect continues running to the marker.
+        chaseStartPosition = suspectToMove.position;
+        chaseStartRotation = suspectToMove.rotation;
         suspectEscapeTarget.BeginEscape();
         StartCoroutine(MoveSuspectToEscapePoint());
         if (escapeCameraHoldDuration > 0f)
@@ -332,13 +337,33 @@ public class MissionEndingSequence : MonoBehaviour
         if (!suspectEnemy.TryBeginFight(playerCombat))
             yield break;
 
+        fightActive = true;
         suspectEscapeTarget.BeginCombat();
         missionFlow.ActivateDefeatObjective();
-        while (suspectCombat != null && !suspectCombat.IsDead && suspectEnemy != null && suspectEnemy.IsFighting)
+        while (!suspectCombat.IsDead && !playerCombat.IsDead && suspectEnemy.IsFighting)
             yield return null;
 
-        if (suspectCombat != null && suspectCombat.IsDead && playerCombat != null && !playerCombat.IsDead)
+        if (playerCombat.IsDead)
+            yield break;
+
+        fightActive = false;
+        if (suspectCombat.IsDead)
             missionFlow.CompleteMission(arrested: true);
+    }
+
+    internal void RetryAfterPlayerDeath()
+    {
+        if (!fightActive)
+            return;
+
+        fightActive = false;
+        suspectEnemy.EndFight();
+        suspectToMove.SetPositionAndRotation(chaseStartPosition, chaseStartRotation);
+        suspectCombat.ResetForRecovery();
+        suspectEscapeTarget.BeginEscape();
+        missionFlow.RestartChaseObjective();
+        StartCoroutine(MoveSuspectToEscapePoint());
+        StartCoroutine(WaitForSuspectToBeCaught());
     }
 
     private static bool TutorialContinuePressed()
