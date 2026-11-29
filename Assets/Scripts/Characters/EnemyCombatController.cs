@@ -35,7 +35,7 @@ public class EnemyCombatController : MonoBehaviour
     public bool TryBeginFight(CharacterCombat opponent)
     {
         if (IsFighting || opponent == null || opponent == combat || opponent.IsDead ||
-            combat == null || combat.IsDead || !isActiveAndEnabled)
+            combat == null || combat.IsDefeated || !isActiveAndEnabled)
             return false;
 
         agent.enabled = true;
@@ -59,7 +59,7 @@ public class EnemyCombatController : MonoBehaviour
         if (Time.timeScale <= 0f)
             return;
 
-        if (target == null || target.IsDead || combat == null || combat.IsDead)
+        if (target == null || target.IsDead || combat == null || combat.IsDefeated)
         {
             EndFight();
             return;

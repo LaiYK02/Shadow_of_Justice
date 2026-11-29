@@ -41,6 +41,7 @@ public class CharacterCombat : MonoBehaviour
     [SerializeField] private CharacterAttackHitbox attackHitbox;
     [SerializeField] private Slider healthBar;
     [SerializeField] private bool canTakeDamage = true;
+    [SerializeField] private bool nonLethalDefeat;
     [SerializeField, Min(1f)] private float maxHealth = 100f;
     [SerializeField, Min(0.01f)] private float hitReactionDuration = 1f;
     [SerializeField, Min(0f)] private float perfectBlockStunDuration = 3f;
@@ -64,7 +65,8 @@ public class CharacterCombat : MonoBehaviour
     public float Health { get; private set; }
     internal float MaxHealth => maxHealth;
     internal CharacterAttackHitbox AttackHitbox => attackHitbox;
-    public bool IsDead => Health <= 0f;
+    public bool IsDefeated => Health <= 0f;
+    public bool IsDead => IsDefeated && !nonLethalDefeat;
     public bool IsBlocking => blockMode != BlockMode.None;
     internal bool IsGuarding => blockMode == BlockMode.Guard;
     public bool IsAttacking => attackEndsAt > 0f;
@@ -72,9 +74,10 @@ public class CharacterCombat : MonoBehaviour
     internal bool FlyingKickHasHit { get; private set; }
     public bool IsHitReacting => hitReactionEndsAt > 0f;
     public bool IsStunned => stunEndsAt > 0f;
-    public bool CanAct => isActiveAndEnabled && !IsDead && !IsStunned && !IsHitReacting &&
+    public bool CanAct => isActiveAndEnabled && !IsDefeated && !IsStunned && !IsHitReacting &&
         !isTalking && Time.time >= blockRecoveryEndsAt;
     internal Transform ModelTransform => animator != null ? animator.transform : null;
+    internal void SetDamageable(bool value) => canTakeDamage = value;
 
     internal bool IsLeavingCombatAnimation => TryGetAnimationState(MeleeAttackState, out _) ||
         TryGetAnimationState(FlyingKickState, out _) || TryGetAnimationState(ParryState, out _) ||
@@ -269,7 +272,7 @@ public class CharacterCombat : MonoBehaviour
     /// <returns>True if the hit dealt damage.</returns>
     public bool ReceiveHit(float damage, CharacterCombat attacker)
     {
-        if (!isActiveAndEnabled || !canTakeDamage || IsDead || damage <= 0f || attacker == this)
+        if (!isActiveAndEnabled || !canTakeDamage || IsDefeated || damage <= 0f || attacker == this)
             return false;
 
         if (IsBlocking && IsAttackerInFront(attacker))

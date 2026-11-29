@@ -33,15 +33,15 @@ public class OpeningSequenceManager : MonoBehaviour,
     [SerializeField, TextArea(3, 6)]
     private string[] openingParagraphs =
     {
-        "SERI SENTOSA\n\nA modern city of opportunity, ambition, and hidden secrets.",
+        "SERI SENTOSA\n\nA busy city with many chances and secrets.",
 
-        "You are a newly appointed rookie police officer, beginning your first assignment in Seri Sentosa. You have sworn to protect the people and uphold the law.",
+        "You’re a new police officer in Seri Sentosa.\nYour job is to protect people and uphold the law.",
 
-        "Behind the city's busy streets and shining buildings, crime continues to grow. Some cases appear ordinary, but their connections may reveal something much bigger.",
+        "Crime is growing in the city.\nCases that seem separate may be connected.",
 
-        "Your duty is to investigate the truth, gather evidence, and bring criminals to justice. In this city, wealth and influence must never place anyone above the law.",
+        "Look for clues and find out what happened.\nThe same laws apply to everyone, including the rich and powerful.",
 
-        "Your first day begins now. Welcome to SHADOW OF JUSTICE."
+        "Your first day starts now.\nWelcome to SHADOW OF JUSTICE."
     };
 
     [Header("Events")]

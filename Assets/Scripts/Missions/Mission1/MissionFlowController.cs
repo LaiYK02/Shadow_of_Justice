@@ -7,8 +7,8 @@ public class MissionFlowController : MonoBehaviour
 {
     private const string TalkToOfficer = "Talk to the Fellow Officer";
     private const string CollectEvidence = "Collect the evidence";
-    private const string ChaseSuspect = "Chase and hit the Suspect";
-    private const string DefeatSuspect = "Defeat the suspicious person";
+    private const string ChaseSuspect = "Chase and hit the suspect";
+    private const string DefeatSuspect = "Defeat the suspect";
     private const string ReturnToOfficer = "Talk to the Fellow Officer again";
     private const string TravelToOldTown = "Travel to Old Town via Grab Car Box";
     private const string FindTreasures = "Find all the treasures.";
@@ -61,10 +61,18 @@ public class MissionFlowController : MonoBehaviour
 
     private readonly string[] objectiveNames =
     {
-        "Inspect the Victim",
-        "Collect the Bullet Casing",
-        "Inspect the Bloodstain",
-        "Examine the Phone"
+        "Victim",
+        "Bullet Casing",
+        "Bloodstain",
+        "Broken Phone"
+    };
+
+    private readonly string[] evidenceFindings =
+    {
+        "There’s a body here. I can’t tell who this is yet. I should look around for clues.",
+        "A bullet casing. Someone may have fired a gun here.",
+        "There’s blood on the ground. This could be where someone was hurt.",
+        "The screen is broken. We might still be able to read what’s saved on this phone."
     };
 
     private readonly string[] objectiveIds =
@@ -86,6 +94,7 @@ public class MissionFlowController : MonoBehaviour
     private bool missionStarted;
     private bool investigationCompleted;
     private bool evidenceInstructionActive;
+    private bool readingEvidence;
     private bool evidenceDismissalRequested;
     private bool sequencePlaying;
     private Resolution resolution;
@@ -188,6 +197,7 @@ public class MissionFlowController : MonoBehaviour
         if (grabCarMarker != null)
             grabCarMarker.SetRequested(false);
         StopAllCoroutines();
+        readingEvidence = false;
         banner.Close();
         sequencePlaying = false;
     }
@@ -445,6 +455,34 @@ public class MissionFlowController : MonoBehaviour
         sharedObjectiveRow?.Dismiss();
         while (sharedObjectiveRow?.IsDismissing == true)
             yield return null;
+    }
+
+    internal bool CanInspectEvidence(string objectiveId)
+    {
+        if (!CanInteract || readingEvidence || dialogueManager.IsPlaying || !playerHUD.IsVisible)
+            return false;
+
+        int index = Array.IndexOf(objectiveIds, objectiveId);
+        return index >= 0 && !objectivesCompleted[index];
+    }
+
+    internal void InspectEvidence(string objectiveId)
+    {
+        if (!CanInspectEvidence(objectiveId))
+            return;
+
+        StartCoroutine(ReadEvidence(objectiveId, Array.IndexOf(objectiveIds, objectiveId)));
+    }
+
+    private IEnumerator ReadEvidence(string objectiveId, int index)
+    {
+        readingEvidence = true;
+        dialogueManager.StartPlayerDialogue(evidenceFindings[index]);
+        while (dialogueManager.IsPlaying)
+            yield return null;
+
+        readingEvidence = false;
+        CompleteObjective(objectiveId);
     }
 
     public void CompleteObjective(string objectiveId)

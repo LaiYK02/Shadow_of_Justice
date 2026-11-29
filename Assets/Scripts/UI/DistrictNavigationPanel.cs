@@ -77,7 +77,7 @@ public sealed class DistrictNavigationPanel : MonoBehaviour
             bool here = destination.district == currentDistrict;
             bool available = DistrictTravelSession.CanTravel(currentDistrict, destination.district);
             Color color = here ? Current : available ? Available : Locked;
-            destination.status.text = here ? "You are here" : available ? "Travel available" : "Locked";
+            destination.status.text = here ? "You are here" : available ? "Ready to go" : "Locked";
             destination.status.color = color;
             destination.mapMarker.color = color;
             destination.mapButton.interactable = available;

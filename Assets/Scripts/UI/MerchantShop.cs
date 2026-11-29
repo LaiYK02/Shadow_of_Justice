@@ -25,8 +25,8 @@ public sealed class MerchantShop : MonoBehaviour
     private const float CoinDuration = 0.55f;
     private const float ShakeDuration = 0.32f;
     private static readonly string[] StatNames =
-        { "Max HP", "Max Energy", "Energy Recovery", "Attack Damage", "Flying Kick Damage" };
-    private static readonly string[] StatUnits = { " HP", " energy", " energy/sec", " damage", " damage" };
+        { "Max Health", "Max Energy", "Energy Refill Speed", "Attack Damage", "Flying Kick Damage" };
+    private static readonly string[] StatUnits = { " health", " energy", " energy/sec", " damage", " damage" };
     private static readonly int[] StatIncreases = { 20, 20, 3, 5, 5 };
     private static readonly int[] Prices = { 100, 200, 350, 500 };
     private static readonly int Talking = Animator.StringToHash("IsTalking");

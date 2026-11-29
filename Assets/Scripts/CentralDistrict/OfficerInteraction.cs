@@ -11,22 +11,22 @@ public class OfficerInteraction : PlayerInteractable
     [SerializeField]
     private DialogueLine[] firstConversation =
     {
-        new DialogueLine { speakerName = "Fellow Officer", dialogueText = "Welcome to the district. Since this is your first day, I'll brief you on your first assignment." },
-        new DialogueLine { speakerName = "Fellow Officer", dialogueText = "Your task is to begin investigating a report and gather the facts before drawing conclusions. Follow the evidence and remember that the law applies to everyone." },
-        new DialogueLine { speakerName = "Fellow Officer", dialogueText = "When you're ready, start by checking the nearby area. I'll be here if you need a reminder." }
+        new DialogueLine { speakerName = "Fellow Officer", dialogueText = "Welcome to Central District. Let me tell you about your first case." },
+        new DialogueLine { speakerName = "Fellow Officer", dialogueText = "We got a report of a body nearby. Look for clues and see what you can find." },
+        new DialogueLine { speakerName = "Fellow Officer", dialogueText = "Start by looking around here. Come back if you need help." }
     };
     [SerializeField]
     private DialogueLine[] repeatConversation =
     {
-        new DialogueLine { speakerName = "Fellow Officer", dialogueText = "To recap: investigate the report, check the nearby area, and gather evidence before making any conclusions. Follow the law and let the facts guide you." }
+        new DialogueLine { speakerName = "Fellow Officer", dialogueText = "Look around for clues, then come back when you know more." }
     };
 
     private static readonly DialogueLine OldTownAssignment = OfficerLine(
-        "Old Town has a difficult case on its hands. They need an officer to help with the investigation.");
+        "The officers in Old Town need help with a case.");
     private static readonly DialogueLine GrabCarDirections = OfficerLine(
         "See that Grab Car Box? Use it to travel to Old Town.");
     private static readonly DialogueLine GoodLuck = OfficerLine(
-        "Report in when you arrive. Good luck, officer.");
+        "Talk to Mira when you get there. Good luck, officer.");
 
     private static readonly DialogueLine[] ArrestDebrief =
     {
@@ -38,8 +38,8 @@ public class OfficerInteraction : PlayerInteractable
 
     private static readonly DialogueLine[] ReleaseDebrief =
     {
-        OfficerLine("You had enough evidence to bring the suspect in, and you let him walk."),
-        OfficerLine("We don't get to bend the law for a payout. Next time, follow the evidence and do your duty."),
+        OfficerLine("You had enough evidence to arrest him, but you let him go."),
+        OfficerLine("Never take money to let a suspect go. Follow the evidence next time."),
         OldTownAssignment,
         GrabCarDirections,
         GoodLuck
@@ -47,7 +47,7 @@ public class OfficerInteraction : PlayerInteractable
 
     private static readonly DialogueLine[] OldTownReminder =
     {
-        OfficerLine("Old Town is waiting for you. Use the Grab Car Box to get there and report in when you arrive.")
+        OfficerLine("Take a Grab Car to Old Town and speak to Mira when you arrive.")
     };
 
     private bool firstConversationCompleted;

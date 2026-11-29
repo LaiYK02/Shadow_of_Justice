@@ -4,9 +4,7 @@ public class MissionObjectiveInteractable : PlayerInteractable
 {
     [SerializeField] private MissionFlowController missionFlow;
     [SerializeField] private string objectiveId = "victim";
-    private bool completed;
-
-    public override bool CanInteract => !completed && missionFlow != null && missionFlow.CanInteract;
+    public override bool CanInteract => missionFlow != null && missionFlow.CanInspectEvidence(objectiveId);
 
     protected override void Start()
     {
@@ -16,9 +14,7 @@ public class MissionObjectiveInteractable : PlayerInteractable
 
     public override void Interact()
     {
-        if (!CanInteract) return;
-        completed = true;
-        missionFlow.CompleteObjective(objectiveId);
-        Debug.Log("Evidence inspected: " + objectiveId, this);
+        if (CanInteract)
+            missionFlow.InspectEvidence(objectiveId);
     }
 }

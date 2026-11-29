@@ -51,12 +51,12 @@ public class MissionEndingSequence : MonoBehaviour
         new DialogueLine
         {
             speakerName = "Suspicious Person",
-            dialogueText = "Oh no! He discovered the evidence of my crime!"
+            dialogueText = "The officer found the clues I left behind!"
         },
         new DialogueLine
         {
             speakerName = "Suspicious Person",
-            dialogueText = "I have to run... now!"
+            dialogueText = "I need to get out of here!"
         }
     };
 
@@ -65,7 +65,7 @@ public class MissionEndingSequence : MonoBehaviour
         new DialogueLine
         {
             speakerName = "Suspicious Person",
-            dialogueText = "Please, let me go. I can pay you well if you look the other way."
+            dialogueText = "Please let me go. I’ll pay you."
         },
         new DialogueLine
         {
@@ -79,7 +79,7 @@ public class MissionEndingSequence : MonoBehaviour
         new DialogueLine
         {
             speakerName = "Suspicious Person",
-            dialogueText = "Are you an idiot? Why wouldn't you take the benefits? I won't let you catch me. You shall die!"
+            dialogueText = "Are you an idiot? Why turn down the money? I won’t let you arrest me. You’re going to die!"
         }
     };
 

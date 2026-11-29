@@ -13,7 +13,9 @@ internal static class DistrictTravelSession
     internal static bool? ArrestedFirstSuspect { get; set; }
     internal static District? NextDestination { get; set; }
     internal static bool HasVisitedOldTown { get; private set; }
-    internal static bool HasStartedMissionTwo { get; set; }
+    internal static MissingVanStage MissingVanProgress { get; set; }
+    internal static int MissingVanEvidence { get; set; }
+    internal static bool RecordedVanTheft { get; set; }
     internal static readonly Dictionary<string, HashSet<string>> CollectedTreasures = new();
 
     private static (District destination, PlayerTravelProgress.State player)? journey;
@@ -24,7 +26,9 @@ internal static class DistrictTravelSession
         ArrestedFirstSuspect = null;
         NextDestination = null;
         HasVisitedOldTown = false;
-        HasStartedMissionTwo = false;
+        MissingVanProgress = MissingVanStage.Briefing;
+        MissingVanEvidence = 0;
+        RecordedVanTheft = false;
         CollectedTreasures.Clear();
         MerchantShop.ResetUpgrades();
         journey = null;
@@ -42,7 +46,7 @@ internal static class DistrictTravelSession
         if (from == to)
             return false;
         if (NextDestination == to)
-            return true;
+            return to != District.HarbourDistrict || from == District.OldTown;
 
         return HasVisitedOldTown &&
             (from == District.CentralDistrict && to == District.OldTown ||

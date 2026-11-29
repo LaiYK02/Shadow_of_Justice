@@ -17,6 +17,7 @@ public abstract class PlayerInteractable : MonoBehaviour
     public GameObject Prompt => interactionPrompt;
     public abstract bool CanInteract { get; }
     public abstract void Interact();
+    internal virtual bool AllowsSightPast(Collider obstruction) => false;
 
     protected virtual void Awake()
     {

@@ -176,6 +176,11 @@ public class DialogueManager : MonoBehaviour
         StartDialogueInternal(openingDialogue, true, openingSpeaker);
     }
 
+    internal void StartPlayerDialogue(string text)
+    {
+        StartDialogue(new[] { new DialogueLine { speakerName = "You", dialogueText = text } }, player);
+    }
+
     public void StartDialogue(DialogueLine[] lines)
     {
         StartDialogue(lines, null);

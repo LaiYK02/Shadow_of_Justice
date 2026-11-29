@@ -93,6 +93,7 @@ public class PlayerInteractionManager : MonoBehaviour
             if (t == player || t.IsChildOf(player)) continue;
             GameObject prompt = target.Prompt;
             if (prompt != null && (t == prompt.transform || t.IsChildOf(prompt.transform))) continue;
+            if (target.AllowsSightPast(hit.collider)) continue;
             return target.IsTargetCollider(hit.collider);
         }
         return false;
