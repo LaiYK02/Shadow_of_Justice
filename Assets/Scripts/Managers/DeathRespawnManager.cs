@@ -36,7 +36,7 @@ public sealed class DeathRespawnManager : MonoBehaviour
     private PlayerMovement movement;
     private PlayerInteractionManager interaction;
     private ThirdPersonCameraLook look;
-    private DeathCameraShake cameraShake;
+    private PlayerHitCameraShake hitShake;
     private bool playing;
     private bool movementWasEnabled;
     private bool interactionWasEnabled;
@@ -67,14 +67,30 @@ public sealed class DeathRespawnManager : MonoBehaviour
         }
     }
 
-    private void OnEnable() => player.Died += BeginRespawn;
+    private void OnEnable()
+    {
+        player.Died += BeginRespawn;
+        player.SurvivedCharacterHit += ShakeOnHit;
+    }
 
     private void OnDisable()
     {
         if (player != null)
+        {
             player.Died -= BeginRespawn;
+            player.SurvivedCharacterHit -= ShakeOnHit;
+        }
+        if (hitShake != null)
+            hitShake.Stop();
         StopAllCoroutines();
         RestoreGameplay();
+    }
+
+    private void ShakeOnHit()
+    {
+        if (hitShake == null && !followCamera.TryGetComponent(out hitShake))
+            hitShake = followCamera.gameObject.AddComponent<PlayerHitCameraShake>();
+        hitShake.Play();
     }
 
     private void BeginRespawn()
@@ -82,6 +98,8 @@ public sealed class DeathRespawnManager : MonoBehaviour
         if (playing)
             return;
 
+        if (hitShake != null)
+            hitShake.Stop();
         LockGameplay();
         StartCoroutine(PlayRespawn());
     }
@@ -89,16 +107,12 @@ public sealed class DeathRespawnManager : MonoBehaviour
     private IEnumerator PlayRespawn()
     {
         overlay.ShowBlack(DeathDim);
-        if (cameraShake == null)
-            cameraShake = followCamera.gameObject.AddComponent<DeathCameraShake>();
-        cameraShake.Play(SlowMotionTime);
         yield return new WaitForSecondsRealtime(SlowMotionTime);
 
-        cameraShake.Stop();
-        look.enabled = false;
         Time.timeScale = previousTimeScale;
         Time.fixedDeltaTime = previousFixedStep;
         yield return PlayDeathTitle();
+        look.enabled = false;
 
         firstMission?.RetryAfterPlayerDeath();
         missingVanMission?.RetryAfterPlayerDeath();
@@ -244,8 +258,6 @@ public sealed class DeathRespawnManager : MonoBehaviour
             return;
 
         playing = false;
-        if (cameraShake != null)
-            cameraShake.Stop();
         Time.timeScale = previousTimeScale;
         Time.fixedDeltaTime = previousFixedStep;
         if (brain != null)

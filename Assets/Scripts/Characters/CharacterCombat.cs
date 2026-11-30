@@ -64,6 +64,7 @@ public class CharacterCombat : MonoBehaviour
     public event System.Action PerfectBlocked;
     public event System.Action GuardBlocked;
     internal event System.Action Died;
+    internal event System.Action SurvivedCharacterHit;
 
     public float Health { get; private set; }
     internal float MaxHealth => maxHealth;
@@ -342,7 +343,11 @@ public class CharacterCombat : MonoBehaviour
             Died?.Invoke();
         }
         else
+        {
             PlayHitReaction(attacker);
+            if (attacker != null)
+                SurvivedCharacterHit?.Invoke();
+        }
 
         return true;
     }
