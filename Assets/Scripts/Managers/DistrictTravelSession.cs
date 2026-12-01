@@ -16,6 +16,9 @@ internal static class DistrictTravelSession
     internal static MissingVanStage MissingVanProgress { get; set; }
     internal static int MissingVanEvidence { get; set; }
     internal static bool RecordedVanTheft { get; set; }
+    internal static ManifestStage ManifestProgress { get; set; }
+    internal static int ManifestEvidence { get; set; }
+    internal static bool SubmittedBothManifests { get; set; }
     internal static readonly Dictionary<string, HashSet<string>> CollectedTreasures = new();
 
     private static (District destination, PlayerTravelProgress.State player)? journey;
@@ -29,6 +32,9 @@ internal static class DistrictTravelSession
         MissingVanProgress = MissingVanStage.Briefing;
         MissingVanEvidence = 0;
         RecordedVanTheft = false;
+        ManifestProgress = ManifestStage.Briefing;
+        ManifestEvidence = 0;
+        SubmittedBothManifests = false;
         CollectedTreasures.Clear();
         MerchantShop.ResetUpgrades();
         journey = null;
