@@ -128,7 +128,7 @@ public sealed class CharacterSelection : MonoBehaviour
             male.Focus(hovered == PlayableCharacter.Male, true);
             female.Focus(hovered == PlayableCharacter.Female, true);
             if (hovered.HasValue)
-                MainMenuAudioController.Instance?.PlayHover();
+                GameSoundEffects.Instance?.PlayHover();
         }
 
         if (clicked && next.HasValue)
@@ -138,7 +138,7 @@ public sealed class CharacterSelection : MonoBehaviour
     private IEnumerator Confirm(PlayableCharacter choice)
     {
         choosing = false;
-        MainMenuAudioController.Instance?.PlayPress();
+        GameSoundEffects.Instance?.PlayPress();
         bool isFemale = choice == PlayableCharacter.Female;
         male.Focus(!isFemale, false);
         female.Focus(isFemale, false);

@@ -11,6 +11,7 @@ public class PlayerMovement : MonoBehaviour
 {
     private const float HoldBlockThreshold = 0.15f;
     private const float EnergyRecoveryThreshold = 0.35f;
+    private const float MaximumLockTurnFrameTime = 0.05f;
     private const int FlyingKickMoveStartFrame = 4;
     private const int FlyingKickMoveEndFrame = 24;
 
@@ -24,6 +25,7 @@ public class PlayerMovement : MonoBehaviour
     [SerializeField, Min(0f)] private float moveSpeed = 5f;
     [SerializeField, Min(0f)] private float sprintSpeed = 10f;
     [SerializeField, Min(0f)] private float turnSpeed = 720f;
+    [SerializeField, Min(0f)] private float lockOnTurnSpeed = 360f;
     [SerializeField] private Slider energyBar;
     [SerializeField, Min(0f)] private float energyDrainPerSecond = 0.2f;
     [SerializeField, Min(0f)] private float energyRecoveryPerSecond = 0.12f;
@@ -39,6 +41,7 @@ public class PlayerMovement : MonoBehaviour
 
     private CharacterController characterController;
     private CharacterCombat combat;
+    private PlayerCombatLockOn combatLock;
     private float verticalVelocity;
     private bool controlsUnlocked;
     private bool hasStarted;
@@ -79,11 +82,14 @@ public class PlayerMovement : MonoBehaviour
 
     internal void ResetFallSpeed() => verticalVelocity = 0f;
 
-    internal void FaceForCutscene(Vector3 direction)
+    internal void FaceForCutscene(Vector3 direction) =>
+        SetFacingPreservingCamera(Quaternion.LookRotation(direction, Vector3.up));
+
+    private void SetFacingPreservingCamera(Quaternion facing)
     {
-        // Camera look is disabled during the cutscene, so preserve its world rotation here.
+        // Turning the player should leave the camera's world rotation independent.
         Quaternion cameraRotation = cameraTarget != null ? cameraTarget.rotation : Quaternion.identity;
-        transform.rotation = Quaternion.LookRotation(direction, Vector3.up);
+        transform.rotation = facing;
         if (cameraTarget != null)
             cameraTarget.rotation = cameraRotation;
     }
@@ -92,6 +98,7 @@ public class PlayerMovement : MonoBehaviour
     {
         characterController = GetComponent<CharacterController>();
         combat = GetComponent<CharacterCombat>();
+        combatLock = GetComponent<PlayerCombatLockOn>();
     }
 
     private void OnEnable()
@@ -123,6 +130,7 @@ public class PlayerMovement : MonoBehaviour
         ClearCombatInput();
         sprintWarningShown = false;
         combat.CancelActions();
+        combatLock?.ReleaseTarget();
 
         if (dialogueManager == null)
             return;
@@ -136,8 +144,13 @@ public class PlayerMovement : MonoBehaviour
         if (!controlsUnlocked || cameraTarget == null || combat.IsDead || Time.timeScale <= 0f)
         {
             ClearCombatInput();
+            combatLock?.ReleaseTarget();
             return;
         }
+
+        combatLock?.UpdateTarget();
+        bool locked = combatLock != null && combatLock.IsLocked;
+        Vector3 lockDirection = locked ? TurnTowardsLockTarget() : Vector3.zero;
 
         Vector2 input = ReadMovementInput();
         bool moving = input.sqrMagnitude > 0.001f;
@@ -166,16 +179,16 @@ public class PlayerMovement : MonoBehaviour
             InsufficientEnergy?.Invoke();
         }
 
-        // Use the horizontal camera direction to move and face the player.
-        Vector3 forward = cameraTarget.forward;
-        Vector3 right = cameraTarget.right;
+        // Keep camera-relative movement when free, and strafe around the target when locked.
+        Vector3 forward = locked ? lockDirection : cameraTarget.forward;
+        Vector3 right = locked ? Vector3.Cross(Vector3.up, lockDirection) : cameraTarget.right;
         forward.y = 0f;
         right.y = 0f;
         forward.Normalize();
         right.Normalize();
 
         Vector3 moveDirection = Vector3.ClampMagnitude(forward * input.y + right * input.x, 1f);
-        if (moveDirection.sqrMagnitude > 0.001f)
+        if (!locked && moveDirection.sqrMagnitude > 0.001f)
         {
             Quaternion facingDirection = Quaternion.LookRotation(moveDirection, Vector3.up);
             transform.rotation = Quaternion.RotateTowards(transform.rotation, facingDirection,
@@ -187,6 +200,18 @@ public class PlayerMovement : MonoBehaviour
         float energyChange = sprinting ? -energyDrainPerSecond : energyRecoveryPerSecond;
         ChangeEnergy(energyChange * Time.deltaTime);
         MoveWithGravity(moveDirection * (sprinting ? sprintSpeed : moveSpeed) * Time.deltaTime);
+    }
+
+    private Vector3 TurnTowardsLockTarget()
+    {
+        Vector3 direction = Vector3.ProjectOnPlane(combatLock.AimPoint - transform.position, Vector3.up);
+        if (direction.sqrMagnitude <= 0.0001f)
+            return transform.forward;
+
+        Quaternion facing = Quaternion.LookRotation(direction, Vector3.up);
+        float turn = lockOnTurnSpeed * Mathf.Min(Time.deltaTime, MaximumLockTurnFrameTime);
+        SetFacingPreservingCamera(Quaternion.RotateTowards(transform.rotation, facing, turn));
+        return direction;
     }
 
     private void TryPlayerAttack(bool wantsFlyingKick)
@@ -386,6 +411,7 @@ public class PlayerMovement : MonoBehaviour
     private void HandleDialogueStarted()
     {
         controlsUnlocked = false;
+        combatLock?.ReleaseTarget();
         ClearCombatInput();
         combat.CancelActions();
     }

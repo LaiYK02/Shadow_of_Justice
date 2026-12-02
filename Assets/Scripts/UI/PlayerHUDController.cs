@@ -205,6 +205,11 @@ public class PlayerHUDController : MonoBehaviour
             if (coinChangeText != null)
                 yield return FloatCoinChange(to - from);
 
+            while (!IsVisible)
+                yield return null;
+            if (to > from)
+                GameSoundEffects.Instance?.PlayCoinAdded();
+
             for (float elapsed = 0f; elapsed < CoinCountDuration;)
             {
                 yield return null;

@@ -1255,6 +1255,7 @@ GameObject:
   - component: {fileID: 120726492}
   - component: {fileID: 120726491}
   - component: {fileID: 120726493}
+  - component: {fileID: 120726494}
   m_Layer: 5
   m_Name: Max HP
   m_TagString: Untagged
@@ -1366,6 +1367,18 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &120726494
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 120726489}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a61c4f0d2e3b47a9b8c5d1f6072e9a34, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MenuUIAudioFeedback
 --- !u!1 &129450255
 GameObject:
   m_ObjectHideFlags: 0
@@ -2817,6 +2830,7 @@ GameObject:
   - component: {fileID: 184856413}
   - component: {fileID: 184856412}
   - component: {fileID: 184856414}
+  - component: {fileID: 184856415}
   m_Layer: 5
   m_Name: Energy Recovery
   m_TagString: Untagged
@@ -2928,6 +2942,18 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &184856415
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 184856410}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a61c4f0d2e3b47a9b8c5d1f6072e9a34, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MenuUIAudioFeedback
 --- !u!1 &195701042
 GameObject:
   m_ObjectHideFlags: 0
@@ -3933,6 +3959,18 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 265516768}
   m_CullTransparentMesh: 1
+--- !u!114 &278421500
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 605653660}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a61c4f0d2e3b47a9b8c5d1f6072e9a34, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MenuUIAudioFeedback
 --- !u!1 &297240066
 GameObject:
   m_ObjectHideFlags: 0
@@ -3977,6 +4015,7 @@ GameObject:
   - component: {fileID: 297377670}
   - component: {fileID: 297377669}
   - component: {fileID: 297377671}
+  - component: {fileID: 297377672}
   m_Layer: 5
   m_Name: Central District
   m_TagString: Untagged
@@ -4087,6 +4126,18 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &297377672
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 297377667}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a61c4f0d2e3b47a9b8c5d1f6072e9a34, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MenuUIAudioFeedback
 --- !u!1001 &298629203
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -4835,6 +4886,7 @@ GameObject:
   - component: {fileID: 373681231}
   - component: {fileID: 373681230}
   - component: {fileID: 373681232}
+  - component: {fileID: 373681233}
   m_Layer: 5
   m_Name: Old Town Map Label
   m_TagString: Untagged
@@ -4945,6 +4997,18 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &373681233
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 373681228}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a61c4f0d2e3b47a9b8c5d1f6072e9a34, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MenuUIAudioFeedback
 --- !u!1 &376152669
 GameObject:
   m_ObjectHideFlags: 0
@@ -5388,6 +5452,7 @@ GameObject:
   - component: {fileID: 404584189}
   - component: {fileID: 404584188}
   - component: {fileID: 404584190}
+  - component: {fileID: 404584191}
   m_Layer: 5
   m_Name: Harbour District
   m_TagString: Untagged
@@ -5498,6 +5563,18 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &404584191
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 404584186}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a61c4f0d2e3b47a9b8c5d1f6072e9a34, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MenuUIAudioFeedback
 --- !u!1 &410079116
 GameObject:
   m_ObjectHideFlags: 0
@@ -7191,13 +7268,129 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 817468125295489336, guid: f07c7eed6d92ce246a8fc7596fec0e5c, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 605653670}
+    - targetCorrespondingSourceObject: {fileID: 729927651164259833, guid: f07c7eed6d92ce246a8fc7596fec0e5c, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 605653669}
+    - targetCorrespondingSourceObject: {fileID: 669959043277436859, guid: f07c7eed6d92ce246a8fc7596fec0e5c, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 605653671}
+    - targetCorrespondingSourceObject: {fileID: 8834939075427888915, guid: f07c7eed6d92ce246a8fc7596fec0e5c, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 605653668}
+    - targetCorrespondingSourceObject: {fileID: 4717084687248079200, guid: f07c7eed6d92ce246a8fc7596fec0e5c, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 605653667}
+    - targetCorrespondingSourceObject: {fileID: 8404605905075666865, guid: f07c7eed6d92ce246a8fc7596fec0e5c, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1966870974}
+    - targetCorrespondingSourceObject: {fileID: 2726298288537230751, guid: f07c7eed6d92ce246a8fc7596fec0e5c, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 278421500}
   m_SourcePrefab: {fileID: 100100000, guid: f07c7eed6d92ce246a8fc7596fec0e5c, type: 3}
 --- !u!224 &605653659 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 7539178704301807300, guid: f07c7eed6d92ce246a8fc7596fec0e5c, type: 3}
   m_PrefabInstance: {fileID: 605653658}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &605653660 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 2726298288537230751, guid: f07c7eed6d92ce246a8fc7596fec0e5c, type: 3}
+  m_PrefabInstance: {fileID: 605653658}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &605653661 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 8404605905075666865, guid: f07c7eed6d92ce246a8fc7596fec0e5c, type: 3}
+  m_PrefabInstance: {fileID: 605653658}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &605653662 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 4717084687248079200, guid: f07c7eed6d92ce246a8fc7596fec0e5c, type: 3}
+  m_PrefabInstance: {fileID: 605653658}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &605653663 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 8834939075427888915, guid: f07c7eed6d92ce246a8fc7596fec0e5c, type: 3}
+  m_PrefabInstance: {fileID: 605653658}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &605653664 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 729927651164259833, guid: f07c7eed6d92ce246a8fc7596fec0e5c, type: 3}
+  m_PrefabInstance: {fileID: 605653658}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &605653665 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 817468125295489336, guid: f07c7eed6d92ce246a8fc7596fec0e5c, type: 3}
+  m_PrefabInstance: {fileID: 605653658}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &605653666 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 669959043277436859, guid: f07c7eed6d92ce246a8fc7596fec0e5c, type: 3}
+  m_PrefabInstance: {fileID: 605653658}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &605653667
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 605653662}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a61c4f0d2e3b47a9b8c5d1f6072e9a34, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MenuUIAudioFeedback
+--- !u!114 &605653668
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 605653663}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a61c4f0d2e3b47a9b8c5d1f6072e9a34, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MenuUIAudioFeedback
+--- !u!114 &605653669
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 605653664}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a61c4f0d2e3b47a9b8c5d1f6072e9a34, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MenuUIAudioFeedback
+--- !u!114 &605653670
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 605653665}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a61c4f0d2e3b47a9b8c5d1f6072e9a34, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MenuUIAudioFeedback
+--- !u!114 &605653671
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 605653666}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a61c4f0d2e3b47a9b8c5d1f6072e9a34, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MenuUIAudioFeedback
 --- !u!1 &615975965
 GameObject:
   m_ObjectHideFlags: 0
@@ -8511,6 +8704,7 @@ GameObject:
   - component: {fileID: 713019317}
   - component: {fileID: 713019316}
   - component: {fileID: 713019318}
+  - component: {fileID: 713019319}
   m_Layer: 5
   m_Name: Close
   m_TagString: Untagged
@@ -8620,6 +8814,18 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &713019319
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 713019314}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a61c4f0d2e3b47a9b8c5d1f6072e9a34, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MenuUIAudioFeedback
 --- !u!1 &719629786
 GameObject:
   m_ObjectHideFlags: 0
@@ -9987,6 +10193,7 @@ GameObject:
   - component: {fileID: 847047214}
   - component: {fileID: 847047213}
   - component: {fileID: 847047212}
+  - component: {fileID: 847047216}
   m_Layer: 5
   m_Name: Close
   m_TagString: Untagged
@@ -10096,6 +10303,18 @@ RectTransform:
   m_AnchoredPosition: {x: 925, y: -628}
   m_SizeDelta: {x: 160, y: 46}
   m_Pivot: {x: 0, y: 1}
+--- !u!114 &847047216
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 847047211}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a61c4f0d2e3b47a9b8c5d1f6072e9a34, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MenuUIAudioFeedback
 --- !u!1 &850820528
 GameObject:
   m_ObjectHideFlags: 0
@@ -10834,6 +11053,7 @@ GameObject:
   - component: {fileID: 939918417}
   - component: {fileID: 939918416}
   - component: {fileID: 939918418}
+  - component: {fileID: 939918419}
   m_Layer: 5
   m_Name: Flying Kick Damage
   m_TagString: Untagged
@@ -10945,6 +11165,18 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &939918419
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 939918414}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a61c4f0d2e3b47a9b8c5d1f6072e9a34, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MenuUIAudioFeedback
 --- !u!1 &942318401
 GameObject:
   m_ObjectHideFlags: 0
@@ -11306,6 +11538,7 @@ GameObject:
   - component: {fileID: 959278812}
   - component: {fileID: 959278811}
   - component: {fileID: 959278813}
+  - component: {fileID: 959278814}
   m_Layer: 5
   m_Name: Harbour District Map Label
   m_TagString: Untagged
@@ -11416,6 +11649,18 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &959278814
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 959278809}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a61c4f0d2e3b47a9b8c5d1f6072e9a34, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MenuUIAudioFeedback
 --- !u!1 &969792432
 GameObject:
   m_ObjectHideFlags: 0
@@ -13648,6 +13893,7 @@ GameObject:
   - component: {fileID: 1188642873}
   - component: {fileID: 1188642872}
   - component: {fileID: 1188642874}
+  - component: {fileID: 1188642875}
   m_Layer: 5
   m_Name: Old Town
   m_TagString: Untagged
@@ -13758,6 +14004,18 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &1188642875
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1188642870}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a61c4f0d2e3b47a9b8c5d1f6072e9a34, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MenuUIAudioFeedback
 --- !u!1 &1190622887
 GameObject:
   m_ObjectHideFlags: 0
@@ -16901,6 +17159,7 @@ GameObject:
   - component: {fileID: 1466145284}
   - component: {fileID: 1466145283}
   - component: {fileID: 1466145285}
+  - component: {fileID: 1466145286}
   m_Layer: 5
   m_Name: Purchase
   m_TagString: Untagged
@@ -17010,6 +17269,18 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &1466145286
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1466145281}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a61c4f0d2e3b47a9b8c5d1f6072e9a34, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MenuUIAudioFeedback
 --- !u!1001 &1472659126
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -17223,6 +17494,7 @@ MonoBehaviour:
   walkEnd: {fileID: 835813897}
   firstMission: {fileID: 0}
   missingVanMission: {fileID: 1073507663}
+  wrongManifestMission: {fileID: 0}
 --- !u!4 &1511318923
 Transform:
   m_ObjectHideFlags: 0
@@ -17391,6 +17663,7 @@ GameObject:
   - component: {fileID: 1525752340}
   - component: {fileID: 1525752339}
   - component: {fileID: 1525752338}
+  - component: {fileID: 1525752341}
   m_Layer: 5
   m_Name: ButtonChoiceB
   m_TagString: Untagged
@@ -17500,6 +17773,18 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1525752336}
   m_CullTransparentMesh: 1
+--- !u!114 &1525752341
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1525752336}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a61c4f0d2e3b47a9b8c5d1f6072e9a34, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MenuUIAudioFeedback
 --- !u!1 &1535752897
 GameObject:
   m_ObjectHideFlags: 0
@@ -17806,6 +18091,7 @@ GameObject:
   - component: {fileID: 1560882251}
   - component: {fileID: 1560882250}
   - component: {fileID: 1560882252}
+  - component: {fileID: 1560882253}
   m_Layer: 5
   m_Name: Central District Map Label
   m_TagString: Untagged
@@ -17916,6 +18202,18 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &1560882253
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1560882248}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a61c4f0d2e3b47a9b8c5d1f6072e9a34, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MenuUIAudioFeedback
 --- !u!1 &1565044024
 GameObject:
   m_ObjectHideFlags: 0
@@ -18533,6 +18831,7 @@ GameObject:
   - component: {fileID: 1613649496}
   - component: {fileID: 1613649495}
   - component: {fileID: 1613649497}
+  - component: {fileID: 1613649498}
   m_Layer: 5
   m_Name: Max Energy
   m_TagString: Untagged
@@ -18644,6 +18943,18 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &1613649498
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1613649493}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a61c4f0d2e3b47a9b8c5d1f6072e9a34, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MenuUIAudioFeedback
 --- !u!1 &1619694188
 GameObject:
   m_ObjectHideFlags: 0
@@ -19116,6 +19427,7 @@ GameObject:
   - component: {fileID: 1652935027}
   - component: {fileID: 1652935026}
   - component: {fileID: 1652935033}
+  - component: {fileID: 1652935034}
   m_Layer: 0
   m_Name: Player
   m_TagString: Player
@@ -19278,6 +19590,24 @@ MonoBehaviour:
   hud: {fileID: 1141561843}
   movement: {fileID: 1652935030}
   combat: {fileID: 1652935027}
+--- !u!114 &1652935034
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1652935025}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 230789f890cc567458ea23920618bdf3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerCombatLockOn
+  playerCamera: {fileID: 376152671}
+  markerPrefab: {fileID: 1557659703345691286, guid: 5796c49d442ebaf4c850c496b8b7615d, type: 3}
+  maximumRange: 15
+  obstructionLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
 --- !u!1 &1654153739
 GameObject:
   m_ObjectHideFlags: 0
@@ -19314,7 +19644,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0.25}
+  m_AnchoredPosition: {x: 0, y: 1.2}
   m_SizeDelta: {x: 1, y: 1}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1654153741
@@ -21576,6 +21906,67 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1864093728}
   m_CullTransparentMesh: 1
+--- !u!1001 &1864397440
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 3134880213808784165, guid: 09e237f444fcaa6478df3c639a50d58c, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3134880213808784165, guid: 09e237f444fcaa6478df3c639a50d58c, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3134880213808784165, guid: 09e237f444fcaa6478df3c639a50d58c, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3134880213808784165, guid: 09e237f444fcaa6478df3c639a50d58c, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3134880213808784165, guid: 09e237f444fcaa6478df3c639a50d58c, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3134880213808784165, guid: 09e237f444fcaa6478df3c639a50d58c, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3134880213808784165, guid: 09e237f444fcaa6478df3c639a50d58c, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3134880213808784165, guid: 09e237f444fcaa6478df3c639a50d58c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3134880213808784165, guid: 09e237f444fcaa6478df3c639a50d58c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3134880213808784165, guid: 09e237f444fcaa6478df3c639a50d58c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6510034149600994391, guid: 09e237f444fcaa6478df3c639a50d58c, type: 3}
+      propertyPath: m_Name
+      value: Game Sound Effects
+      objectReference: {fileID: 0}
+    - target: {fileID: 7887466348207270591, guid: 09e237f444fcaa6478df3c639a50d58c, type: 3}
+      propertyPath: player
+      value: 
+      objectReference: {fileID: 1652935032}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 09e237f444fcaa6478df3c639a50d58c, type: 3}
 --- !u!1 &1869178547
 GameObject:
   m_ObjectHideFlags: 0
@@ -22657,6 +23048,7 @@ GameObject:
   - component: {fileID: 1956686574}
   - component: {fileID: 1956686573}
   - component: {fileID: 1956686572}
+  - component: {fileID: 1956686575}
   m_Layer: 5
   m_Name: ButtonChoiceA
   m_TagString: Untagged
@@ -22766,6 +23158,18 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1956686570}
   m_CullTransparentMesh: 1
+--- !u!114 &1956686575
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1956686570}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a61c4f0d2e3b47a9b8c5d1f6072e9a34, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MenuUIAudioFeedback
 --- !u!1 &1956969769
 GameObject:
   m_ObjectHideFlags: 0
@@ -23141,6 +23545,18 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &1966870974
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 605653661}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a61c4f0d2e3b47a9b8c5d1f6072e9a34, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MenuUIAudioFeedback
 --- !u!1 &1982741980
 GameObject:
   m_ObjectHideFlags: 0
@@ -23271,7 +23687,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0.25}
+  m_AnchoredPosition: {x: 0, y: 1.2}
   m_SizeDelta: {x: 1, y: 1}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &1994411046
@@ -24600,6 +25016,7 @@ GameObject:
   - component: {fileID: 2107105022}
   - component: {fileID: 2107105021}
   - component: {fileID: 2107105023}
+  - component: {fileID: 2107105024}
   m_Layer: 5
   m_Name: Attack Damage
   m_TagString: Untagged
@@ -24711,6 +25128,18 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &2107105024
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2107105019}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a61c4f0d2e3b47a9b8c5d1f6072e9a34, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MenuUIAudioFeedback
 --- !u!1 &2108622493
 GameObject:
   m_ObjectHideFlags: 0
@@ -25373,3 +25802,4 @@ SceneRoots:
   - {fileID: 1388341579}
   - {fileID: 1089982212}
   - {fileID: 1200536064}
+  - {fileID: 1864397440}

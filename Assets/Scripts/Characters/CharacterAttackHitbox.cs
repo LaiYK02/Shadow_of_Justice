@@ -19,6 +19,10 @@ public class CharacterAttackHitbox : MonoBehaviour
     internal float AttackDamage => damage + attackDamageBonus;
     internal float FlyingKickDamage => damage + flyingKickDamageBonus;
 
+    internal bool CanHitTarget(CharacterCombat target, Collider body) =>
+        target != null && target != owner && (opponent == null || target == opponent) &&
+        (targetLayers.value & (1 << body.gameObject.layer)) != 0;
+
     internal void IncreaseDamage(float amount, bool flyingKick)
     {
         if (flyingKick)
@@ -71,7 +75,7 @@ public class CharacterAttackHitbox : MonoBehaviour
         foreach (Collider overlap in overlaps)
         {
             CharacterCombat target = overlap.GetComponentInParent<CharacterCombat>();
-            if (target == null || target == owner || (opponent != null && target != opponent))
+            if (!CanHitTarget(target, overlap))
                 continue;
 
             bool catchingSuspect = target == suspect && !suspectTarget.IsInCombat;
@@ -91,7 +95,10 @@ public class CharacterAttackHitbox : MonoBehaviour
                 hitLanded = target.ReceiveHit(owner.IsFlyingKicking ? FlyingKickDamage : AttackDamage, owner);
 
             if (hitLanded)
+            {
+                GameSoundEffects.Instance?.PlayHit();
                 owner.ConfirmAttackHit();
+            }
 
             // A perfect block can interrupt this swing while processing the overlaps.
             if (!owner.IsAttacking)

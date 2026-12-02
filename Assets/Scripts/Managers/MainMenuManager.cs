@@ -17,8 +17,6 @@ public class MainMenuManager : MonoBehaviour
     [Header("Main Menu Audio")]
     [SerializeField] private AudioClip mainMenuBGM1;
     [SerializeField] private AudioClip mainMenuBGM2;
-    [SerializeField] private AudioClip buttonHoverClip;
-    [SerializeField] private AudioClip buttonPressClip;
 
     private SettingsPanelController settingsPanelController;
     private bool menuReady;
@@ -60,7 +58,7 @@ public class MainMenuManager : MonoBehaviour
         if (!TryGetComponent(out MainMenuAudioController menuAudio))
             menuAudio = gameObject.AddComponent<MainMenuAudioController>();
 
-        menuAudio.Initialize(audioMixer, mainMenuBGM1, mainMenuBGM2, buttonHoverClip, buttonPressClip);
+        menuAudio.Initialize(audioMixer, mainMenuBGM1, mainMenuBGM2);
     }
 
     private void OnApplicationFocus(bool hasFocus)

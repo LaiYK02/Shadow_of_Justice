@@ -22,6 +22,8 @@ public class EnemyCombatController : MonoBehaviour
     private float nextAttackTime;
 
     public bool IsFighting => target != null;
+    internal CharacterCombat Combat => combat;
+    internal bool IsFightingAgainst(CharacterCombat opponent) => target != null && target == opponent;
 
     private void Awake()
     {

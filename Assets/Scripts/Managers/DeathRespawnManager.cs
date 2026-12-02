@@ -99,6 +99,7 @@ public sealed class DeathRespawnManager : MonoBehaviour
         if (playing)
             return;
 
+        GameSoundEffects.Instance?.PlayDying();
         if (hitShake != null)
             hitShake.Stop();
         LockGameplay();

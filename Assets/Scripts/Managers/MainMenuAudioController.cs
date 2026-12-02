@@ -5,48 +5,22 @@ using UnityEngine.Audio;
 public sealed class MainMenuAudioController : MonoBehaviour
 {
     private const string BGMGroupPath = "Master/BGM";
-    private const string SFXGroupPath = "Master/SFX";
-
-    public static MainMenuAudioController Instance { get; private set; }
-
     private AudioSource musicSource;
-    private AudioSource sfxSource;
     private AudioClip[] musicPlaylist;
-    private AudioClip hoverClip;
-    private AudioClip pressClip;
     private bool initialized;
-
-    private void Awake()
-    {
-        if (Instance != null && Instance != this)
-        {
-            Destroy(this);
-            return;
-        }
-
-        Instance = this;
-    }
 
     public void Initialize(
         AudioMixer mixer,
         AudioClip firstTrack,
-        AudioClip secondTrack,
-        AudioClip buttonHover,
-        AudioClip buttonPress)
+        AudioClip secondTrack)
     {
         if (initialized)
             return;
 
         initialized = true;
         musicPlaylist = new[] { firstTrack, secondTrack };
-        hoverClip = buttonHover;
-        pressClip = buttonPress;
-
         AudioMixerGroup bgmGroup = FindGroup(mixer, BGMGroupPath);
-        AudioMixerGroup sfxGroup = FindGroup(mixer, SFXGroupPath);
-
         musicSource = CreateSource(bgmGroup);
-        sfxSource = CreateSource(sfxGroup);
 
         if (firstTrack == null || secondTrack == null)
         {
@@ -55,16 +29,6 @@ public sealed class MainMenuAudioController : MonoBehaviour
         }
 
         StartCoroutine(PlayMusicPlaylist());
-    }
-
-    public void PlayHover()
-    {
-        PlayOneShot(hoverClip);
-    }
-
-    public void PlayPress()
-    {
-        PlayOneShot(pressClip);
     }
 
     private IEnumerator PlayMusicPlaylist()
@@ -82,12 +46,6 @@ public sealed class MainMenuAudioController : MonoBehaviour
 
             trackIndex = (trackIndex + 1) % musicPlaylist.Length;
         }
-    }
-
-    private void PlayOneShot(AudioClip clip)
-    {
-        if (initialized && clip != null && sfxSource != null)
-            sfxSource.PlayOneShot(clip);
     }
 
     private AudioSource CreateSource(AudioMixerGroup outputGroup)
@@ -115,9 +73,4 @@ public sealed class MainMenuAudioController : MonoBehaviour
         return groups[0];
     }
 
-    private void OnDestroy()
-    {
-        if (Instance == this)
-            Instance = null;
-    }
 }

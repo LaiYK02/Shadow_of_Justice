@@ -23,7 +23,7 @@ public class MenuButtonFeedback : MonoBehaviour,
 
     public void OnPointerEnter(PointerEventData eventData)
     {
-        MainMenuAudioController.Instance?.PlayHover();
+        GameSoundEffects.Instance?.PlayHover();
     }
 
     public void OnPointerExit(PointerEventData eventData) => ResetScale();
@@ -34,7 +34,7 @@ public class MenuButtonFeedback : MonoBehaviour,
             return;
 
         rectTransform.localScale = originalScale * pressedScale;
-        MainMenuAudioController.Instance?.PlayPress();
+        GameSoundEffects.Instance?.PlayPress();
     }
 
     public void OnPointerUp(PointerEventData eventData) => ResetScale();

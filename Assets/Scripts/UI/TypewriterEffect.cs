@@ -40,7 +40,10 @@ public class TypewriterEffect : MonoBehaviour
 
         int totalCharacters = targetText.textInfo.characterCount;
         if (totalCharacters > 1)
+        {
+            GameSoundEffects.Instance?.StartTyping(this);
             typingCoroutine = StartCoroutine(TypeText(totalCharacters, Mathf.Max(0.001f, delay)));
+        }
     }
 
     private IEnumerator TypeText(int totalCharacters, float delay)
@@ -55,6 +58,7 @@ public class TypewriterEffect : MonoBehaviour
         }
 
         typingCoroutine = null;
+        GameSoundEffects.Instance?.StopTyping(this);
     }
 
     public void CompleteTyping()
@@ -64,6 +68,7 @@ public class TypewriterEffect : MonoBehaviour
 
         StopCoroutine(typingCoroutine);
         typingCoroutine = null;
+        GameSoundEffects.Instance?.StopTyping(this);
         if (targetText != null)
             targetText.maxVisibleCharacters = int.MaxValue;
     }

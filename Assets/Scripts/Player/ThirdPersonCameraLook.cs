@@ -7,6 +7,7 @@ using UnityEngine.InputSystem;
 
 public class ThirdPersonCameraLook : MonoBehaviour
 {
+    private const float LockTurnSpeed = 420f;
     [Header("References")]
     [SerializeField] private Transform cameraTarget;
     [SerializeField] private DialogueManager dialogueManager;
@@ -20,6 +21,9 @@ public class ThirdPersonCameraLook : MonoBehaviour
     private float yaw;
     private float pitch;
     private bool controlsUnlocked;
+    private PlayerCombatLockOn combatLock;
+
+    private void Awake() => combatLock = GetComponent<PlayerCombatLockOn>();
 
     internal void ResetAfterRespawn(Quaternion facing)
     {
@@ -82,7 +86,7 @@ public class ThirdPersonCameraLook : MonoBehaviour
 
     private void Update()
     {
-        if (!controlsUnlocked || cameraTarget == null)
+        if (!controlsUnlocked || cameraTarget == null || (combatLock != null && combatLock.IsLocked))
             return;
 
         Vector2 mouseDelta = ReadMouseDelta() * Time.timeScale;
@@ -109,6 +113,21 @@ public class ThirdPersonCameraLook : MonoBehaviour
     {
         if (!controlsUnlocked || cameraTarget == null)
             return;
+
+        if (combatLock != null && combatLock.IsLocked)
+        {
+            Vector3 direction = combatLock.AimPoint - cameraTarget.position;
+            if (direction.sqrMagnitude > 0.0001f)
+            {
+                float horizontalDistance = new Vector2(direction.x, direction.z).magnitude;
+                float targetPitch = Mathf.Clamp(Mathf.Atan2(-direction.y, horizontalDistance) * Mathf.Rad2Deg,
+                    minimumPitch, maximumPitch);
+                float turn = LockTurnSpeed * Time.deltaTime;
+                if (horizontalDistance > 0.01f)
+                    yaw = Mathf.MoveTowardsAngle(yaw, Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg, turn);
+                pitch = Mathf.MoveTowards(pitch, targetPitch, turn);
+            }
+        }
 
         // Rotate only the camera target, not the Player model.
         // LateUpdate applies world rotation after PlayerMovement has rotated

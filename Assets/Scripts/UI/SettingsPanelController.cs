@@ -247,7 +247,7 @@ public sealed class SettingsPanelController : MonoBehaviour
 
     private static void AddAudioFeedback(GameObject target)
     {
-        if (target.GetComponent<MenuUIAudioFeedback>() == null)
+        if (target.GetComponent<MenuUIAudioFeedback>() == null && target.GetComponent<MenuButtonFeedback>() == null)
             target.AddComponent<MenuUIAudioFeedback>();
     }
 }
