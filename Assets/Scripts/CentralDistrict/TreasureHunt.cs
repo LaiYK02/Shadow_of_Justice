@@ -13,6 +13,7 @@ public sealed class TreasureHunt : MonoBehaviour
     [SerializeField] private CanvasGroup progressPanel;
     [SerializeField] private TMP_Text progressText;
     [SerializeField] private MissionFlowController missionFlow;
+    [SerializeField] private bool awardCompletionBonus = true;
 
     private int totalTreasures;
     private bool completionRewardPending;
@@ -55,7 +56,7 @@ public sealed class TreasureHunt : MonoBehaviour
             progressRoutine = StartCoroutine(ShowProgress(playerHUD));
         }
 
-        if (foundTreasures == totalTreasures)
+        if (awardCompletionBonus && foundTreasures == totalTreasures)
         {
             completionRewardPending = true;
             StartCoroutine(AwardCompletionBonus(playerHUD));
