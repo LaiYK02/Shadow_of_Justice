@@ -9,10 +9,13 @@ public sealed class TreasureHunt : MonoBehaviour
     private const int CompletionBonus = 100;
     private const float PopupDuration = 1.75f;
     private const float PopupFadeDuration = 0.25f;
+    private const float CompletionHold = 3f;
+    private const string FindTreasures = "Find all the treasures.";
 
     [SerializeField] private CanvasGroup progressPanel;
     [SerializeField] private TMP_Text progressText;
     [SerializeField] private MissionFlowController missionFlow;
+    [SerializeField] private MissingVanMission missingVanMission;
     [SerializeField] private bool awardCompletionBonus = true;
 
     private int totalTreasures;
@@ -86,8 +89,30 @@ public sealed class TreasureHunt : MonoBehaviour
     {
         if (missionFlow != null)
             yield return missionFlow.ShowTreasureHuntCompletion();
+        else if (missingVanMission != null)
+            yield return missingVanMission.ShowTreasureHuntCompletion();
 
         SettleCompletionReward(playerHUD);
+    }
+
+    internal static IEnumerator ShowCompletionRow(MissionObjectiveRow row, Behaviour presenter, GameObject panel)
+    {
+        if (row == null)
+            yield break;
+
+        row.Show(FindTreasures, completed: true);
+
+        float remaining = CompletionHold;
+        while (presenter.isActiveAndEnabled && remaining > 0f)
+        {
+            yield return null;
+            if (panel.activeInHierarchy && row.IsShowingCompletion)
+                remaining -= Time.unscaledDeltaTime;
+        }
+
+        row.Dismiss();
+        while (presenter.isActiveAndEnabled && row.HasContent)
+            yield return null;
     }
 
     internal void SettleCompletionReward(PlayerHUDController playerHUD)

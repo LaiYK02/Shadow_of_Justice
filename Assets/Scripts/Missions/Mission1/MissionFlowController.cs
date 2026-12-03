@@ -11,10 +11,8 @@ public class MissionFlowController : MonoBehaviour
     private const string DefeatSuspect = "Defeat the suspect";
     private const string ReturnToOfficer = "Talk to the Fellow Officer again";
     private const string TravelToOldTown = "Travel to Old Town via Grab Car Box";
-    private const string FindTreasures = "Find all the treasures.";
     private const string HiddenObjective = "......";
     private const float CompletionBannerDuration = 3f;
-    private const float TreasureHuntCompletionHold = 3f;
     private const int ArrestRewardCoins = 200;
     private const int ArrestRewardReputation = 10;
     private const int ReleaseRewardCoins = 100;
@@ -311,25 +309,8 @@ public class MissionFlowController : MonoBehaviour
         return true;
     }
 
-    internal IEnumerator ShowTreasureHuntCompletion()
-    {
-        if (treasureHuntRow == null)
-            yield break;
-
-        treasureHuntRow.Show(FindTreasures, completed: true);
-
-        float remaining = TreasureHuntCompletionHold;
-        while (isActiveAndEnabled && remaining > 0f)
-        {
-            yield return null;
-            if (missionPanel.activeInHierarchy && treasureHuntRow.IsShowingCompletion)
-                remaining -= Time.unscaledDeltaTime;
-        }
-
-        treasureHuntRow.Dismiss();
-        while (isActiveAndEnabled && treasureHuntRow.HasContent)
-            yield return null;
-    }
+    internal IEnumerator ShowTreasureHuntCompletion() =>
+        TreasureHunt.ShowCompletionRow(treasureHuntRow, this, missionPanel);
 
     private void DismissCompletedEvidence()
     {

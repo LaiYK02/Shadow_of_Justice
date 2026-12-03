@@ -50,6 +50,7 @@ public sealed class MissingVanMission : MonoBehaviour
     [SerializeField] private GameObject missionTitle;
     [SerializeField] private TMP_Text objectiveLabel;
     [SerializeField] private TMP_Text[] evidenceLabels;
+    [SerializeField] private TMP_Text treasureHuntObjectiveText;
     [SerializeField] private MissionTargetMarker miraMarker;
     [SerializeField] private MissionTargetMarker faridMarker;
     [SerializeField] private MissionTargetMarker travelMarker;
@@ -67,6 +68,8 @@ public sealed class MissingVanMission : MonoBehaviour
     private MissingVanStage stage;
     private MissionBanner banner;
     private MissionObjectiveRow[] evidenceRows;
+    private MissionObjectiveRow treasureHuntRow;
+    private float missionPanelBaseHeight;
     private bool busy;
     private bool controlsLocked;
     private bool[] controlsWereEnabled;
@@ -81,6 +84,8 @@ public sealed class MissingVanMission : MonoBehaviour
     {
         banner = new MissionBanner(hud);
         evidenceRows = Array.ConvertAll(evidenceLabels, label => new MissionObjectiveRow(label, (RectTransform)label.transform.parent));
+        if (treasureHuntObjectiveText != null && treasureHuntObjectiveText.transform.parent is RectTransform treasureRow)
+            treasureHuntRow = new MissionObjectiveRow(treasureHuntObjectiveText, treasureRow);
         controlsWereEnabled = new bool[controls.Length];
         startPanel.gameObject.SetActive(false);
         completedPanel.gameObject.SetActive(false);
@@ -121,6 +126,13 @@ public sealed class MissingVanMission : MonoBehaviour
         if (visible && stage == MissingVanStage.Evidence)
             foreach (var row in evidenceRows)
                 row.Advance(Time.unscaledDeltaTime);
+        if (treasureHuntRow?.HasContent == true)
+        {
+            treasureHuntRow.SetListPosition(7f - missionPanelBaseHeight);
+            if (visible)
+                treasureHuntRow.Advance(Time.unscaledDeltaTime);
+        }
+        FitMissionPanel();
         miraMarker.SetRequested(CanTalkToMira);
         faridMarker.SetRequested(CanInteract && stage == MissingVanStage.Question);
         travelMarker.SetRequested(CanInteract && stage == MissingVanStage.Travel &&
@@ -305,8 +317,8 @@ public sealed class MissingVanMission : MonoBehaviour
         objectiveRow.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, objectiveHeight);
         objectiveLabel.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, objectiveHeight);
         float panelHeight = objectiveHeight + (showHeading ? 70f : 15f);
-        missionPanel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,
-            panelHeight + (evidence ? 42f * evidenceRows.Length : 0f));
+        missionPanelBaseHeight = panelHeight + (evidence ? 42f * evidenceRows.Length : 0f);
+        FitMissionPanel();
         objectiveLabel.text = stage switch
         {
             MissingVanStage.Briefing => "Talk to Mira outside the print shop",
@@ -323,6 +335,18 @@ public sealed class MissingVanMission : MonoBehaviour
         else
             foreach (var label in evidenceLabels)
                 label.transform.parent.gameObject.SetActive(false);
+    }
+
+    internal IEnumerator ShowTreasureHuntCompletion() =>
+        TreasureHunt.ShowCompletionRow(treasureHuntRow, this, missionPanel.gameObject);
+
+    private void FitMissionPanel()
+    {
+        float height = missionPanelBaseHeight;
+        if (treasureHuntRow?.HasContent == true)
+            height += treasureHuntRow.Height;
+        if (!Mathf.Approximately(missionPanel.rect.height, height))
+            missionPanel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
     }
 
     private static bool HasEvidence(int index) => (DistrictTravelSession.MissingVanEvidence & (1 << index)) != 0;

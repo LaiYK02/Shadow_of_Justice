@@ -63,12 +63,12 @@ public sealed class PlayerCombatLockOn : MonoBehaviour
         Vector3 cameraForward = playerCamera.transform.forward;
         foreach (var enemy in FindObjectsByType<EnemyCombatController>(FindObjectsSortMode.None))
         {
-            if (!enemy.IsFightingAgainst(player))
+            if (!IsTargetable(enemy))
                 continue;
 
             var body = enemy.GetComponentsInChildren<Collider>()
                 .FirstOrDefault(collider => collider.enabled && !collider.isTrigger);
-            if (!CanLock(enemy, body))
+            if (!CanLockBody(enemy, body))
                 continue;
 
             Vector3 point = body.bounds.center;
@@ -84,16 +84,22 @@ public sealed class PlayerCombatLockOn : MonoBehaviour
         }
     }
 
-    private bool CanLock(EnemyCombatController enemy, Collider body)
+    private bool CanLock(EnemyCombatController enemy, Collider body) =>
+        IsTargetable(enemy) && CanLockBody(enemy, body);
+
+    private bool IsTargetable(EnemyCombatController enemy)
+    {
+        CharacterCombat combat = enemy.Combat;
+        return enemy.isActiveAndEnabled && combat != null && combat.isActiveAndEnabled &&
+            !combat.IsDefeated && combat.ModelTransform != null &&
+            combat.ModelTransform.gameObject.activeInHierarchy && player.AttackHitbox != null &&
+            (player.AttackHitbox.CanCatchSuspect(combat) || (combat.IsDamageable && enemy.IsFightingAgainst(player)));
+    }
+
+    private bool CanLockBody(EnemyCombatController enemy, Collider body)
     {
         if (body == null || !body.enabled || !body.gameObject.activeInHierarchy ||
-            !enemy.isActiveAndEnabled || !enemy.IsFightingAgainst(player))
-            return false;
-
-        CharacterCombat combat = enemy.Combat;
-        if (combat == null || !combat.isActiveAndEnabled || !combat.IsDamageable || combat.IsDefeated ||
-            combat.ModelTransform == null || !combat.ModelTransform.gameObject.activeInHierarchy ||
-            player.AttackHitbox == null || !player.AttackHitbox.CanHitTarget(combat, body))
+            !player.AttackHitbox.CanHitTarget(enemy.Combat, body))
             return false;
 
         Vector3 point = body.bounds.center;

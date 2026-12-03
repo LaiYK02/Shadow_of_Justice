@@ -4,6 +4,8 @@ using UnityEngine;
 [RequireComponent(typeof(BoxCollider))]
 public class CharacterAttackHitbox : MonoBehaviour
 {
+    private static GameObject bloodHitPrefab;
+
     [SerializeField, Min(0f)] private float damage = 10f;
     [SerializeField] private LayerMask targetLayers = ~0;
     [SerializeField] private CharacterCombat owner;
@@ -22,6 +24,10 @@ public class CharacterAttackHitbox : MonoBehaviour
     internal bool CanHitTarget(CharacterCombat target, Collider body) =>
         target != null && target != owner && (opponent == null || target == opponent) &&
         (targetLayers.value & (1 << body.gameObject.layer)) != 0;
+
+    internal bool CanCatchSuspect(CharacterCombat target) =>
+        target != null && target == suspect && suspectTarget.IsEscaping &&
+        !suspectTarget.IsStopped && !target.IsDead;
 
     internal void IncreaseDamage(float amount, bool flyingKick)
     {
@@ -79,12 +85,13 @@ public class CharacterAttackHitbox : MonoBehaviour
                 continue;
 
             bool catchingSuspect = target == suspect && !suspectTarget.IsInCombat;
-            if (catchingSuspect && (!suspectTarget.IsEscaping || suspectTarget.IsStopped || target.IsDead))
+            if (catchingSuspect && !CanCatchSuspect(target))
                 continue;
 
             if (!targetsHit.Add(target))
                 continue;
 
+            Vector3 contact = overlap.ClosestPoint(center);
             bool hitLanded = true;
             if (catchingSuspect)
             {
@@ -96,6 +103,7 @@ public class CharacterAttackHitbox : MonoBehaviour
 
             if (hitLanded)
             {
+                PlayBloodHit(contact, target);
                 GameSoundEffects.Instance?.PlayHit();
                 owner.ConfirmAttackHit();
             }
@@ -104,5 +112,21 @@ public class CharacterAttackHitbox : MonoBehaviour
             if (!owner.IsAttacking)
                 break;
         }
+    }
+
+    private void PlayBloodHit(Vector3 contact, CharacterCombat target)
+    {
+        if (bloodHitPrefab == null)
+            bloodHitPrefab = Resources.Load<GameObject>("Combat/Blood Hit");
+        if (bloodHitPrefab == null)
+            return;
+
+        Vector3 outward = Vector3.ProjectOnPlane(owner.transform.position - target.transform.position, Vector3.up);
+        if (outward.sqrMagnitude < 0.0001f)
+            outward = -owner.transform.forward;
+
+        outward.Normalize();
+        Quaternion rotation = Quaternion.LookRotation(outward + Vector3.up * 0.2f);
+        Instantiate(bloodHitPrefab, contact + outward * 0.08f, rotation);
     }
 }
