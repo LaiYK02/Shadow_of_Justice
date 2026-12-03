@@ -116,14 +116,19 @@ public class CharacterAttackHitbox : MonoBehaviour
 
     private void PlayBloodHit(Vector3 contact, CharacterCombat target)
     {
+        Vector3 outward = Vector3.ProjectOnPlane(owner.transform.position - target.transform.position, Vector3.up);
+        if (outward.sqrMagnitude < 0.0001f)
+            outward = -owner.transform.forward;
+
+        PlayBloodHit(contact, outward);
+    }
+
+    internal static void PlayBloodHit(Vector3 contact, Vector3 outward)
+    {
         if (bloodHitPrefab == null)
             bloodHitPrefab = Resources.Load<GameObject>("Combat/Blood Hit");
         if (bloodHitPrefab == null)
             return;
-
-        Vector3 outward = Vector3.ProjectOnPlane(owner.transform.position - target.transform.position, Vector3.up);
-        if (outward.sqrMagnitude < 0.0001f)
-            outward = -owner.transform.forward;
 
         outward.Normalize();
         Quaternion rotation = Quaternion.LookRotation(outward + Vector3.up * 0.2f);

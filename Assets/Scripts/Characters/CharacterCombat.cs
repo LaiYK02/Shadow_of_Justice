@@ -54,12 +54,14 @@ public class CharacterCombat : MonoBehaviour
     private PlayerHealthBarShake healthBarShake;
     private bool isTalking;
     private bool perfectBlockAvailable;
+    private bool preserveStunOnHit;
     private BlockMode blockMode;
     private float parryEntryDeadline;
     private float blockRecoveryEndsAt;
     private float attackEndsAt;
     private float hitReactionEndsAt;
     private float stunEndsAt;
+    private float animationSpeedBeforeRangedAttack;
 
     public event System.Action PerfectBlocked;
     public event System.Action GuardBlocked;
@@ -74,6 +76,7 @@ public class CharacterCombat : MonoBehaviour
     public bool IsBlocking => blockMode != BlockMode.None;
     internal bool IsGuarding => blockMode == BlockMode.Guard;
     public bool IsAttacking => attackEndsAt > 0f;
+    internal bool IsRangedAttacking { get; private set; }
     internal bool IsFlyingKicking { get; private set; }
     internal bool FlyingKickHasHit { get; private set; }
     public bool IsHitReacting => hitReactionEndsAt > 0f;
@@ -189,6 +192,17 @@ public class CharacterCombat : MonoBehaviour
         return TryStartAttack(duration, false);
     }
 
+    internal bool TryRangedAttack(float duration, float animationSpeed)
+    {
+        if (!TryAttack(duration / animationSpeed))
+            return false;
+
+        IsRangedAttacking = true;
+        animationSpeedBeforeRangedAttack = animator.speed;
+        animator.speed *= animationSpeed;
+        return true;
+    }
+
     internal bool TryFlyingKick()
     {
         return HasAnimator && animator.HasState(0, FlyingKickStatePath) &&
@@ -210,7 +224,7 @@ public class CharacterCombat : MonoBehaviour
 
     internal bool IsAttackHitWindowOpen()
     {
-        if (!IsAttacking || !CanAct)
+        if (!IsAttacking || IsRangedAttacking || !CanAct)
             return false;
 
         return IsFlyingKicking
@@ -219,6 +233,9 @@ public class CharacterCombat : MonoBehaviour
     }
 
     internal bool TryGetFlyingKickFrame(out float frame) => TryGetAnimationFrame(FlyingKickState, out frame);
+
+    internal bool IsRangedAttackAtReleaseFrame() => IsRangedAttacking && CanAct &&
+        TryGetAnimationFrame(MeleeAttackState, out float frame) && frame >= FirstAttackHitFrame;
 
     internal void ConfirmAttackHit()
     {
@@ -305,7 +322,9 @@ public class CharacterCombat : MonoBehaviour
     }
 
     /// <returns>True if the hit dealt damage.</returns>
-    public bool ReceiveHit(float damage, CharacterCombat attacker)
+    public bool ReceiveHit(float damage, CharacterCombat attacker) => ReceiveHit(damage, attacker, 0f);
+
+    internal bool ReceiveHit(float damage, CharacterCombat attacker, float stunDuration)
     {
         if (!isActiveAndEnabled || !canTakeDamage || IsDefeated || damage <= 0f || attacker == this)
             return false;
@@ -344,7 +363,13 @@ public class CharacterCombat : MonoBehaviour
         }
         else
         {
-            PlayHitReaction(attacker);
+            if (stunDuration > 0f)
+            {
+                ApplyStun(stunDuration);
+                preserveStunOnHit = true;
+            }
+            else if (!preserveStunOnHit)
+                PlayHitReaction(attacker);
             if (attacker != null)
                 SurvivedCharacterHit?.Invoke();
         }
@@ -402,6 +427,11 @@ public class CharacterCombat : MonoBehaviour
         if (attackHitbox != null)
             attackHitbox.ResetSwing();
         SetAnimatorBool(IsFlyingKicking ? FlyingKicking : Attacking, false);
+        if (IsRangedAttacking)
+        {
+            IsRangedAttacking = false;
+            animator.speed = animationSpeedBeforeRangedAttack;
+        }
         IsFlyingKicking = false;
         FlyingKickHasHit = false;
     }
@@ -420,6 +450,7 @@ public class CharacterCombat : MonoBehaviour
             return;
 
         stunEndsAt = 0f;
+        preserveStunOnHit = false;
         SetAnimatorBool(Stunned, false);
     }
 

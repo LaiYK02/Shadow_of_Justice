@@ -419,10 +419,13 @@ public class MissionEndingSequence : MonoBehaviour
             yield return null;
         }
 
-        if (!suspectEscapeTarget.IsStopped)
-            suspectToMove.position = destination;
-
         suspectCombat?.SetLocomotion(false, false);
+
+        if (!suspectEscapeTarget.IsStopped)
+        {
+            suspectToMove.position = destination;
+            suspectEscapeTarget.ReachEscapeDestination();
+        }
     }
 
     private void LockPlayerControls()

@@ -17,6 +17,7 @@ public class EnemyCombatController : MonoBehaviour
     [SerializeField, Min(0f)] private float attackCooldown = 0.65f;
 
     private NavMeshAgent agent;
+    private EnemySpearAttack spearAttack;
     private CharacterCombat target;
     private float nextRepathTime;
     private float nextAttackTime;
@@ -28,6 +29,7 @@ public class EnemyCombatController : MonoBehaviour
     private void Awake()
     {
         agent = GetComponent<NavMeshAgent>();
+        spearAttack = GetComponent<EnemySpearAttack>();
         agent.updateRotation = false;
         agent.enabled = false;
         if (healthDisplay != null)
@@ -93,6 +95,15 @@ public class EnemyCombatController : MonoBehaviour
             return;
         }
 
+        if (spearAttack != null && spearAttack.CanThrowAt(target))
+        {
+            StopMoving();
+            Face(targetOffset);
+            if (Vector3.Angle(transform.forward, targetOffset) <= AttackFacingTolerance)
+                spearAttack.TryStartThrow(target, attackDuration);
+            return;
+        }
+
         agent.isStopped = false;
         if (Time.time >= nextRepathTime)
         {
@@ -128,6 +139,7 @@ public class EnemyCombatController : MonoBehaviour
             agent.enabled = false;
             if (combat != null)
                 combat.CancelActions();
+            spearAttack?.ResetAttack();
         }
         if (healthDisplay != null)
             healthDisplay.enabled = false;
