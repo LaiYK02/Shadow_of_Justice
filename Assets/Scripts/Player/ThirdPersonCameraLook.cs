@@ -60,7 +60,7 @@ public class ThirdPersonCameraLook : MonoBehaviour
         pitch = Mathf.Clamp(pitch, minimumPitch, maximumPitch);
 
         controlsUnlocked = dialogueManager == null || !dialogueManager.HasOpeningDialogue ||
-            (gameObject.scene.name == nameof(District.CentralDistrict) && DistrictTravelSession.HasVisitedOldTown);
+            (gameObject.scene.name == nameof(District.CentralDistrict) && DistrictTravelSession.SkipCentralIntroduction);
         SetCursorState(true);
     }
 

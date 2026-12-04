@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.Audio;
 using UnityEngine.SceneManagement;
@@ -30,6 +31,9 @@ public sealed class PauseMenuController : MonoBehaviour
     private CursorLockMode previousCursorLock;
     private bool previousCursorVisibility;
     private bool interactionWasEnabled;
+    private DeveloperPanel developerPanel;
+    private Button developerButton;
+    private PlayerTravelProgress playerProgress;
 
     private void Awake()
     {
@@ -39,6 +43,8 @@ public sealed class PauseMenuController : MonoBehaviour
         settingsButton.onClick.AddListener(OpenSettings);
         mainMenuButton.onClick.AddListener(BackToMainMenu);
         quitButton.onClick.AddListener(Quit);
+        if (DeveloperMode.Enabled)
+            AddDeveloperControls();
         overlay.SetActive(false);
     }
 
@@ -53,6 +59,8 @@ public sealed class PauseMenuController : MonoBehaviour
             Pause();
         else if (settings.IsOpen)
             settings.CloseSettings();
+        else if (developerPanel != null && developerPanel.gameObject.activeSelf)
+            CloseDeveloperPanel();
         else
             RequestResume();
     }
@@ -109,6 +117,8 @@ public sealed class PauseMenuController : MonoBehaviour
         isPaused = false;
         resumeRequested = false;
         settings.CloseSettings();
+        if (developerPanel != null)
+            developerPanel.gameObject.SetActive(false);
         overlay.SetActive(false);
         Time.timeScale = previousTimeScale;
         if (interaction != null)
@@ -135,6 +145,79 @@ public sealed class PauseMenuController : MonoBehaviour
 
         menu.SetActive(true);
         settingsButton.Select();
+    }
+
+    private void AddDeveloperControls()
+    {
+        var panelPrefab = Resources.Load<GameObject>("UI/Developer Panel");
+        if (panelPrefab == null || !panelPrefab.TryGetComponent(out DeveloperPanel panel))
+            return;
+
+        playerProgress = interaction != null ? interaction.GetComponentInParent<PlayerTravelProgress>() : null;
+        if (playerProgress == null)
+            playerProgress = FindFirstObjectByType<PlayerTravelProgress>();
+
+        developerPanel = Instantiate(panel, overlay.transform, false);
+        developerPanel.Initialize(JumpToMission, ToggleDeveloperOption, CloseDeveloperPanel);
+        developerPanel.gameObject.SetActive(false);
+
+        developerButton = Instantiate(settingsButton, menu.transform, false);
+        developerButton.name = "Developer";
+        developerButton.onClick = new Button.ButtonClickedEvent();
+        developerButton.GetComponentInChildren<TMP_Text>(true).text = "Developer";
+        developerButton.onClick.AddListener(OpenDeveloperPanel);
+
+        var quitRect = (RectTransform)quitButton.transform;
+        var mainMenuRect = (RectTransform)mainMenuButton.transform;
+        var developerRect = (RectTransform)developerButton.transform;
+        Vector2 rowStep = quitRect.anchoredPosition - mainMenuRect.anchoredPosition;
+        developerRect.anchoredPosition = quitRect.anchoredPosition + rowStep;
+        ((RectTransform)menu.transform).sizeDelta += new Vector2(0f, Mathf.Abs(rowStep.y));
+    }
+
+    private void OpenDeveloperPanel()
+    {
+        if (!isPaused || !DeveloperMode.Enabled)
+            return;
+
+        menu.SetActive(false);
+        developerPanel.Open();
+    }
+
+    private void CloseDeveloperPanel()
+    {
+        developerPanel.gameObject.SetActive(false);
+        menu.SetActive(true);
+        developerButton.Select();
+    }
+
+    private void ToggleDeveloperOption(DeveloperOption option)
+    {
+        if (!isPaused || !DeveloperMode.Enabled)
+            return;
+
+        DeveloperMode.Toggle(option);
+        if (option == DeveloperOption.Millionaire)
+            playerHud?.RefreshDeveloperCoins();
+        if (option == DeveloperOption.InfiniteEnergy || option == DeveloperOption.NoClip)
+        {
+            var movement = playerProgress != null ? playerProgress.GetComponent<PlayerMovement>() : null;
+            if (option == DeveloperOption.InfiniteEnergy)
+                movement?.RefreshDeveloperEnergy();
+            else if (!DeveloperMode.Has(DeveloperOption.NoClip))
+                movement?.EndNoClip();
+        }
+    }
+
+    private void JumpToMission(District district)
+    {
+        if (!isPaused || !DeveloperMode.Enabled || playerProgress == null || !Application.CanStreamedLevelBeLoaded(district.ToString()))
+            return;
+
+        DistrictTravelSession.JumpToMission(district, playerProgress.Capture());
+        RestoreGameplay();
+        Time.timeScale = 1f;
+        SceneManager.LoadScene(district.ToString());
     }
 
     private void BackToMainMenu()

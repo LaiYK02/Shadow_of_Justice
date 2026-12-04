@@ -75,7 +75,8 @@ public sealed class WrongManifestMission : MonoBehaviour
     private Vector3 idrisStartPosition;
     private Quaternion idrisStartRotation;
 
-    private bool CanInteract => !busy && !dialogue.IsPlaying && hud.IsVisible && !player.IsDead;
+    private bool CanInteract => StoryAvailable && !busy && !dialogue.IsPlaying && hud.IsVisible && !player.IsDead;
+    private static bool StoryAvailable => DistrictTravelSession.IsStoryAvailable(District.HarbourDistrict);
 
     private void Awake()
     {
@@ -119,7 +120,7 @@ public sealed class WrongManifestMission : MonoBehaviour
             Run(AfterFight());
         }
 
-        bool panelVisible = stage != ManifestStage.Complete && hud.IsVisible && !dialogue.IsPlaying;
+        bool panelVisible = StoryAvailable && stage != ManifestStage.Complete && hud.IsVisible && !dialogue.IsPlaying;
         if (missionPanel.gameObject.activeSelf != panelVisible)
             missionPanel.gameObject.SetActive(panelVisible);
         if (panelVisible && stage == ManifestStage.Evidence)

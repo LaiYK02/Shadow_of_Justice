@@ -39,7 +39,7 @@ public sealed class PlayerTravelProgress : MonoBehaviour
     {
         return new State
         {
-            Coins = hud.Coins,
+            Coins = hud.RegularCoins,
             Reputation = hud.Reputation,
             MaxHealth = combat.MaxHealth,
             Health = combat.Health,

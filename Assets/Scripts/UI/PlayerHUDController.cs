@@ -44,7 +44,8 @@ public class PlayerHUDController : MonoBehaviour
     private Vector2 coinChangeDestination;
     private Vector3 normalReputationScale;
 
-    public int Coins { get; private set; }
+    internal int RegularCoins { get; private set; }
+    public int Coins => DeveloperMode.Has(DeveloperOption.Millionaire) ? DeveloperMode.MillionaireBalance : RegularCoins;
     public int Reputation { get; private set; }
 
     public bool IsVisible => isActiveAndEnabled && !dialogueActive && !cutsceneActive &&
@@ -52,7 +53,7 @@ public class PlayerHUDController : MonoBehaviour
 
     private void Awake()
     {
-        Coins = Mathf.Max(0, startingCoins);
+        RegularCoins = Mathf.Max(0, startingCoins);
         Reputation = Mathf.Clamp(startingReputation, 0, MaxReputation);
         if (reputationBar != null)
             normalReputationScale = reputationBar.transform.localScale;
@@ -156,22 +157,37 @@ public class PlayerHUDController : MonoBehaviour
 
     internal void RestoreTravelBalances(int coins, int reputation)
     {
-        Coins = coins;
+        RegularCoins = coins;
         Reputation = reputation;
         ShowCoins(Coins);
         ShowReputation(Reputation, 1f);
     }
 
+    internal void RefreshDeveloperCoins()
+    {
+        if (coinAnimation != null)
+        {
+            StopCoroutine(coinAnimation);
+            coinAnimation = null;
+        }
+        pendingCoinBalances.Clear();
+        if (coinChangeText != null)
+            coinChangeText.gameObject.SetActive(false);
+        ShowCoins(Coins);
+    }
+
     public void AddRewards(int coinDelta, int reputationDelta)
     {
-        int nextCoins = (int)Math.Clamp((long)Coins + coinDelta, 0L, int.MaxValue);
+        int nextCoins = DeveloperMode.Has(DeveloperOption.Millionaire)
+            ? RegularCoins
+            : (int)Math.Clamp((long)RegularCoins + coinDelta, 0L, int.MaxValue);
         int nextReputation = (int)Math.Clamp((long)Reputation + reputationDelta, 0L, MaxReputation);
-        bool coinsChanged = nextCoins != Coins;
+        bool coinsChanged = nextCoins != RegularCoins;
         bool reputationChanged = nextReputation != Reputation;
         if (!coinsChanged && !reputationChanged)
             return;
 
-        Coins = nextCoins;
+        RegularCoins = nextCoins;
         Reputation = nextReputation;
         if (!isActiveAndEnabled)
         {

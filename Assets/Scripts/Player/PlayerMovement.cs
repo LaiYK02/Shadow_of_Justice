@@ -52,6 +52,8 @@ public class PlayerMovement : MonoBehaviour
     private float flyingKickDistanceApplied;
     private bool energyExhausted;
     private bool sprintWarningShown;
+    private bool flyingWithoutCollision;
+    private Vector3 noClipEntryPosition;
 
     internal event System.Action InsufficientEnergy;
     internal float EnergyLockoutFraction => EnergyLocked ? 1f - AvailableEnergy / EnergyRecoveryThreshold : 0f;
@@ -78,6 +80,7 @@ public class PlayerMovement : MonoBehaviour
         }
         energyRecoveryPerSecond = recovery;
         energyExhausted = exhausted;
+        RefreshDeveloperEnergy();
     }
 
     internal void ResetFallSpeed() => verticalVelocity = 0f;
@@ -119,7 +122,7 @@ public class PlayerMovement : MonoBehaviour
     {
         // CentralDistrict unlocks controls after the opening dialogue.
         controlsUnlocked = dialogueManager == null || !dialogueManager.HasOpeningDialogue ||
-            (gameObject.scene.name == nameof(District.CentralDistrict) && DistrictTravelSession.HasVisitedOldTown);
+            (gameObject.scene.name == nameof(District.CentralDistrict) && DistrictTravelSession.SkipCentralIntroduction);
         hasStarted = true;
     }
 
@@ -129,6 +132,7 @@ public class PlayerMovement : MonoBehaviour
         combat.GuardBlocked -= ConsumeGuardEnergy;
         ClearCombatInput();
         sprintWarningShown = false;
+        flyingWithoutCollision = false;
         combat.CancelActions();
         combatLock?.ReleaseTarget();
 
@@ -141,6 +145,7 @@ public class PlayerMovement : MonoBehaviour
 
     private void Update()
     {
+        RefreshDeveloperEnergy();
         if (!controlsUnlocked || cameraTarget == null || combat.IsDead || Time.timeScale <= 0f)
         {
             ClearCombatInput();
@@ -148,6 +153,13 @@ public class PlayerMovement : MonoBehaviour
             return;
         }
 
+        if (DeveloperMode.Has(DeveloperOption.NoClip))
+        {
+            FlyWithoutCollision();
+            return;
+        }
+
+        EndNoClip();
         combatLock?.UpdateTarget();
         bool locked = combatLock != null && combatLock.IsLocked;
         Vector3 lockDirection = locked ? TurnTowardsLockTarget() : Vector3.zero;
@@ -199,7 +211,86 @@ public class PlayerMovement : MonoBehaviour
 
         float energyChange = sprinting ? -energyDrainPerSecond : energyRecoveryPerSecond;
         ChangeEnergy(energyChange * Time.deltaTime);
-        MoveWithGravity(moveDirection * (sprinting ? sprintSpeed : moveSpeed) * Time.deltaTime);
+        MoveWithGravity(moveDirection * MovementSpeed(sprinting) * Time.deltaTime);
+    }
+
+    private float MovementSpeed(bool sprinting) => (sprinting ? sprintSpeed : moveSpeed) *
+        (DeveloperMode.Has(DeveloperOption.FlashMode) ? DeveloperMode.FlashSpeedMultiplier : 1f);
+
+    internal void RefreshDeveloperEnergy()
+    {
+        if (energyBar != null && DeveloperMode.Has(DeveloperOption.InfiniteEnergy))
+        {
+            energyBar.value = energyBar.maxValue;
+            energyExhausted = false;
+        }
+    }
+
+    private void FlyWithoutCollision()
+    {
+        if (!flyingWithoutCollision)
+        {
+            flyingWithoutCollision = true;
+            noClipEntryPosition = transform.position;
+            combat.CancelActions();
+            combatLock?.ReleaseTarget();
+            ClearCombatInput();
+        }
+
+        var input = ReadMovementInput();
+        var forward = Vector3.ProjectOnPlane(cameraTarget.forward, Vector3.up).normalized;
+        var right = Vector3.Cross(Vector3.up, forward);
+        var direction = Vector3.ClampMagnitude(forward * input.y + right * input.x + Vector3.up * ReadFlightHeight(), 1f);
+        verticalVelocity = 0f;
+        if (direction.sqrMagnitude > 0.001f)
+            SetFlightPosition(transform.position + direction * MovementSpeed(SprintPressed()) * Time.deltaTime);
+    }
+
+    internal void EndNoClip()
+    {
+        if (!flyingWithoutCollision)
+            return;
+
+        flyingWithoutCollision = false;
+        Vector3 center = transform.TransformPoint(characterController.center);
+        float stem = Mathf.Max(0f, characterController.height * 0.5f - characterController.radius);
+        float radius = Mathf.Max(0.01f, characterController.radius - characterController.skinWidth);
+        Physics.SyncTransforms();
+        foreach (Collider obstacle in Physics.OverlapCapsule(center - Vector3.up * stem, center + Vector3.up * stem,
+                     radius, ~0, QueryTriggerInteraction.Ignore))
+        {
+            if (obstacle.transform.IsChildOf(transform))
+                continue;
+
+            SetFlightPosition(noClipEntryPosition);
+            return;
+        }
+
+        if (!Physics.Raycast(transform.position + Vector3.up * 0.1f, Vector3.down, 250f, ~0, QueryTriggerInteraction.Ignore))
+            SetFlightPosition(noClipEntryPosition);
+    }
+
+    private void SetFlightPosition(Vector3 destination)
+    {
+        bool controllerWasEnabled = characterController.enabled;
+        characterController.enabled = false;
+        transform.position = destination;
+        characterController.enabled = controllerWasEnabled;
+    }
+
+    private static float ReadFlightHeight()
+    {
+#if ENABLE_INPUT_SYSTEM
+        if (Keyboard.current is { } keyboard)
+            return (keyboard.spaceKey.isPressed ? 1f : 0f) -
+                (keyboard.leftCtrlKey.isPressed || keyboard.rightCtrlKey.isPressed ? 1f : 0f);
+#endif
+#if ENABLE_LEGACY_INPUT_MANAGER
+        return (Input.GetKey(KeyCode.Space) ? 1f : 0f) -
+            (Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl) ? 1f : 0f);
+#else
+        return 0f;
+#endif
     }
 
     private Vector3 TurnTowardsLockTarget()
@@ -430,6 +521,12 @@ public class PlayerMovement : MonoBehaviour
     {
         if (energyBar == null)
             return;
+
+        if (DeveloperMode.Has(DeveloperOption.InfiniteEnergy))
+        {
+            RefreshDeveloperEnergy();
+            return;
+        }
 
         float previous = AvailableEnergy;
         float next = Mathf.Clamp(previous + amount, energyBar.minValue, energyBar.maxValue);

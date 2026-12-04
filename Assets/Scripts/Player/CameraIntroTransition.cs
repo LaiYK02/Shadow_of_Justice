@@ -24,7 +24,7 @@ public class CameraIntroTransition : MonoBehaviour
 
     private void Awake()
     {
-        if (DistrictTravelSession.HasVisitedOldTown)
+        if (DistrictTravelSession.SkipCentralIntroduction)
         {
             if (introStartCamera != null)
                 introStartCamera.enabled = false;

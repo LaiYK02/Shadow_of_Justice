@@ -51,6 +51,7 @@ public class CharacterCombat : MonoBehaviour
 
     private readonly List<AnimatorClipInfo> stateClips = new(1);
     private Animator animator;
+    private bool isPlayer;
     private PlayerHealthBarShake healthBarShake;
     private bool isTalking;
     private bool perfectBlockAvailable;
@@ -128,7 +129,8 @@ public class CharacterCombat : MonoBehaviour
     private void Awake()
     {
         animator = GetComponentInChildren<Animator>(true);
-        if (healthBar != null && TryGetComponent<PlayerMovement>(out _) &&
+        isPlayer = TryGetComponent<PlayerMovement>(out _);
+        if (healthBar != null && isPlayer &&
             !healthBar.TryGetComponent(out healthBarShake))
             healthBarShake = healthBar.gameObject.AddComponent<PlayerHealthBarShake>();
         Health = maxHealth;
@@ -326,7 +328,8 @@ public class CharacterCombat : MonoBehaviour
 
     internal bool ReceiveHit(float damage, CharacterCombat attacker, float stunDuration)
     {
-        if (!isActiveAndEnabled || !canTakeDamage || IsDefeated || damage <= 0f || attacker == this)
+        if (!isActiveAndEnabled || !canTakeDamage || IsDefeated || damage <= 0f || attacker == this ||
+            (isPlayer && DeveloperMode.Has(DeveloperOption.GodMode)))
             return false;
 
         if (IsBlocking && IsAttackerInFront(attacker))
@@ -347,7 +350,8 @@ public class CharacterCombat : MonoBehaviour
             }
         }
 
-        Health = Mathf.Max(0f, Health - (IsStunned ? damage * 2f : damage));
+        bool oneHit = !isPlayer && attacker != null && attacker.isPlayer && DeveloperMode.Has(DeveloperOption.OnePunchMan);
+        Health = oneHit ? 0f : Mathf.Max(0f, Health - (IsStunned ? damage * 2f : damage));
         UpdateHealthBar();
         if (attacker != null && healthBarShake != null)
             healthBarShake.Play();

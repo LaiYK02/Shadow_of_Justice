@@ -1,0 +1,68 @@
+using System;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+[DisallowMultipleComponent]
+public sealed class DeveloperPanel : MonoBehaviour
+{
+    [Serializable]
+    private sealed class MissionButton
+    {
+        public District district;
+        public Button button;
+        public GameObject currentMarker;
+    }
+
+    [Serializable]
+    private sealed class OptionButton
+    {
+        public DeveloperOption option;
+        public Button button;
+        public TMP_Text status;
+        public Image indicator;
+    }
+
+    [SerializeField] private MissionButton[] missions;
+    [SerializeField] private OptionButton[] options;
+    [SerializeField] private Button backButton;
+
+    private static readonly Color OnFill = new Color32(37, 94, 89, 255);
+    private static readonly Color OffFill = new Color32(27, 42, 55, 255);
+    private static readonly Color OnText = new Color32(199, 255, 228, 255);
+    private static readonly Color OffText = new Color32(174, 197, 214, 255);
+
+    internal void Initialize(Action<District> jump, Action<DeveloperOption> toggle, Action back)
+    {
+        foreach (MissionButton mission in missions)
+            mission.button.onClick.AddListener(() => jump(mission.district));
+
+        foreach (OptionButton option in options)
+            option.button.onClick.AddListener(() =>
+            {
+                toggle(option.option);
+                RefreshOption(option);
+            });
+
+        backButton.onClick.AddListener(() => back());
+    }
+
+    internal void Open()
+    {
+        foreach (MissionButton mission in missions)
+            mission.currentMarker.SetActive(mission.district == DistrictTravelSession.LatestStoryDistrict);
+        foreach (OptionButton option in options)
+            RefreshOption(option);
+
+        gameObject.SetActive(true);
+        backButton.Select();
+    }
+
+    private static void RefreshOption(OptionButton option)
+    {
+        bool active = DeveloperMode.Has(option.option);
+        option.status.text = active ? "ON" : "OFF";
+        option.status.color = active ? OnText : OffText;
+        option.indicator.color = active ? OnFill : OffFill;
+    }
+}

@@ -57,7 +57,7 @@ public class OpeningSequenceManager : MonoBehaviour,
 
     private void Start()
     {
-        if (DistrictTravelSession.HasVisitedOldTown)
+        if (DistrictTravelSession.SkipCentralIntroduction)
         {
             sequenceFinished = true;
             openingPanel.SetActive(false);

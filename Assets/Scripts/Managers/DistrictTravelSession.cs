@@ -13,6 +13,8 @@ internal static class DistrictTravelSession
     internal static bool? ArrestedFirstSuspect { get; set; }
     internal static District? NextDestination { get; set; }
     internal static bool HasVisitedOldTown { get; private set; }
+    internal static bool HasDeveloperCheckpoint { get; private set; }
+    internal static bool SkipCentralIntroduction => HasVisitedOldTown || HasDeveloperCheckpoint || returningToCentralDistrict;
     internal static MissingVanStage MissingVanProgress { get; set; }
     internal static int MissingVanEvidence { get; set; }
     internal static bool RecordedVanTheft { get; set; }
@@ -21,7 +23,14 @@ internal static class DistrictTravelSession
     internal static bool SubmittedBothManifests { get; set; }
     internal static readonly Dictionary<string, HashSet<string>> CollectedTreasures = new();
 
-    private static (District destination, PlayerTravelProgress.State player)? journey;
+    private static (District destination, PlayerTravelProgress.State player, bool byGrabCar)? journey;
+    private static bool returningToCentralDistrict;
+
+    internal static District LatestStoryDistrict => MissingVanProgress == MissingVanStage.Travel
+        ? District.HarbourDistrict
+        : ArrestedFirstSuspect.HasValue ? District.OldTown : District.CentralDistrict;
+
+    internal static bool IsStoryAvailable(District district) => !DeveloperMode.Enabled || district <= LatestStoryDistrict;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     internal static void Reset()
@@ -29,6 +38,8 @@ internal static class DistrictTravelSession
         ArrestedFirstSuspect = null;
         NextDestination = null;
         HasVisitedOldTown = false;
+        HasDeveloperCheckpoint = false;
+        returningToCentralDistrict = false;
         MissingVanProgress = MissingVanStage.Briefing;
         MissingVanEvidence = 0;
         RecordedVanTheft = false;
@@ -42,7 +53,9 @@ internal static class DistrictTravelSession
 
     internal static void Depart(District destination, PlayerTravelProgress.State player)
     {
-        journey = (destination, player);
+        journey = (destination, player, true);
+        if (destination == District.CentralDistrict)
+            returningToCentralDistrict = true;
         if (NextDestination == destination)
             NextDestination = null;
     }
@@ -51,6 +64,10 @@ internal static class DistrictTravelSession
     {
         if (from == to)
             return false;
+        if (DeveloperMode.Has(DeveloperOption.AllDistrictTravel))
+            return true;
+        if (HasDeveloperCheckpoint || (DeveloperMode.Enabled && from > LatestStoryDistrict))
+            return to <= LatestStoryDistrict;
         if (NextDestination == to)
             return to != District.HarbourDistrict || from == District.OldTown;
 
@@ -59,7 +76,27 @@ internal static class DistrictTravelSession
              from == District.OldTown && to == District.CentralDistrict);
     }
 
-    internal static bool IsArriving(District district) => journey?.destination == district;
+    internal static bool IsArriving(District district) => journey is { byGrabCar: true } trip && trip.destination == district;
+
+    internal static void JumpToMission(District district, PlayerTravelProgress.State player)
+    {
+        bool skipFirst = district >= District.OldTown;
+        bool skipSecond = district == District.HarbourDistrict;
+        bool secondWasFinished = MissingVanProgress == MissingVanStage.Travel;
+
+        HasDeveloperCheckpoint = true;
+        ArrestedFirstSuspect = skipFirst ? ArrestedFirstSuspect ?? true : null;
+        HasVisitedOldTown = skipFirst;
+        MissingVanProgress = skipSecond ? MissingVanStage.Travel : MissingVanStage.Briefing;
+        MissingVanEvidence = skipSecond ? MissingVanMission.AllEvidence : 0;
+        RecordedVanTheft = skipSecond && (!secondWasFinished || RecordedVanTheft);
+        ManifestProgress = ManifestStage.Briefing;
+        ManifestEvidence = 0;
+        SubmittedBothManifests = false;
+        NextDestination = null;
+        journey = (district, player, false);
+        DeveloperMode.RestoreStoryTravel();
+    }
 
     internal static bool TryArrive(District district, out PlayerTravelProgress.State player)
     {
@@ -67,7 +104,7 @@ internal static class DistrictTravelSession
         {
             player = trip.player;
             journey = null;
-            if (district == District.OldTown)
+            if (district == District.OldTown && ArrestedFirstSuspect.HasValue)
                 HasVisitedOldTown = true;
             return true;
         }

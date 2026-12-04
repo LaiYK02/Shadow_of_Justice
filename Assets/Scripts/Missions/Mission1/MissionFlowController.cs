@@ -168,6 +168,12 @@ public class MissionFlowController : MonoBehaviour
         topRowY = (Array.Find(evidenceRows, row => row != null) ?? sharedObjectiveRow)?.ListPositionY ?? 0f;
     }
 
+    private void Start()
+    {
+        if (DistrictTravelSession.SkipCentralIntroduction && !missionStarted)
+            ShowTalkToOfficerObjective();
+    }
+
     private static MissionObjectiveRow CreateRow(TMP_Text label)
     {
         return label != null && label.transform.parent is RectTransform row

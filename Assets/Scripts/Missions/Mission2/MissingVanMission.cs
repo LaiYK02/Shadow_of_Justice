@@ -10,7 +10,7 @@ internal enum MissingVanStage { Briefing, Evidence, Question, Combat, Choice, Re
 [DisallowMultipleComponent]
 public sealed class MissingVanMission : MonoBehaviour
 {
-    private const int AllEvidence = (1 << 4) - 1;
+    internal const int AllEvidence = (1 << 4) - 1;
     private const float FadeTime = 0.5f;
     private const float BannerHold = 2f;
 
@@ -77,7 +77,8 @@ public sealed class MissingVanMission : MonoBehaviour
     private Vector3 faridStartPosition;
     private Quaternion faridStartRotation;
 
-    private bool CanInteract => !busy && !dialogue.IsPlaying && hud.IsVisible && !player.IsDead;
+    private bool CanInteract => StoryAvailable && !busy && !dialogue.IsPlaying && hud.IsVisible && !player.IsDead;
+    private static bool StoryAvailable => DistrictTravelSession.IsStoryAvailable(District.OldTown);
     internal bool CanTalkToMira => CanInteract && stage is MissingVanStage.Briefing or MissingVanStage.Report;
 
     private void Awake()
@@ -120,7 +121,7 @@ public sealed class MissingVanMission : MonoBehaviour
             Run(OfferChoice());
         }
 
-        bool visible = hud.IsVisible && !dialogue.IsPlaying;
+        bool visible = StoryAvailable && hud.IsVisible && !dialogue.IsPlaying;
         if (missionPanel.gameObject.activeSelf != visible)
             missionPanel.gameObject.SetActive(visible);
         if (visible && stage == MissingVanStage.Evidence)
