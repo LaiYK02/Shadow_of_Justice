@@ -1,7 +1,6 @@
 using System;
 using System.Collections;
 using TMPro;
-using Unity.Cinemachine;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -35,6 +34,11 @@ public sealed class MissingVanMission : MonoBehaviour
         "You’ve got the van and the route. Write that it was returned on time. I’ll give you what they paid me.");
     private static readonly DialogueLine HarbourLead = Line("Mira",
         "The note says Gate C-17 at the harbour. Look for the pouch there.");
+    private static readonly DialogueLine[] MiraReminder = Lines("Mira",
+        "Imran booked the van to take a sealed pouch to the police station. The mechanic saw the van at the workshop down the road.",
+        "If you find anything that tells you where the pouch went, please let me know.");
+    private static readonly DialogueLine[] FaridWaiting = Lines("Farid",
+        "If you’re asking about a vehicle, show me its paperwork. I see too many come through here to go by memory.");
 
     [Header("Actors")]
     [SerializeField] private DialogueManager dialogue;
@@ -61,10 +65,6 @@ public sealed class MissingVanMission : MonoBehaviour
     [SerializeField] private Button recordButton;
     [SerializeField] private Button falsifyButton;
 
-    [Header("Cameras")]
-    [SerializeField] private CinemachineBrain brain;
-    [SerializeField] private CinemachineVirtualCameraBase travelCamera;
-
     private MissingVanStage stage;
     private MissionBanner banner;
     private MissionObjectiveRow[] evidenceRows;
@@ -73,13 +73,14 @@ public sealed class MissingVanMission : MonoBehaviour
     private bool busy;
     private bool controlsLocked;
     private bool[] controlsWereEnabled;
-    private int cameraOverride = -1;
     private Vector3 faridStartPosition;
     private Quaternion faridStartRotation;
 
     private bool CanInteract => StoryAvailable && !busy && !dialogue.IsPlaying && hud.IsVisible && !player.IsDead;
     private static bool StoryAvailable => DistrictTravelSession.IsStoryAvailable(District.OldTown);
-    internal bool CanTalkToMira => CanInteract && stage is MissingVanStage.Briefing or MissingVanStage.Report;
+    internal bool CanTalkToMira => CanInteract && stage is not (MissingVanStage.Combat or MissingVanStage.Choice);
+    private bool CanTalkToFarid => !farid.IsDead && !faridEnemy.IsReturningHome &&
+        stage is not (MissingVanStage.Combat or MissingVanStage.Choice);
 
     private void Awake()
     {
@@ -100,7 +101,6 @@ public sealed class MissingVanMission : MonoBehaviour
     {
         recordButton.onClick.AddListener(RecordTheft);
         falsifyButton.onClick.AddListener(FalsifyRecord);
-        dialogue.DialogueLineShown += ShowTravelCamera;
     }
 
     private void Start()
@@ -134,7 +134,7 @@ public sealed class MissingVanMission : MonoBehaviour
                 treasureHuntRow.Advance(Time.unscaledDeltaTime);
         }
         FitMissionPanel();
-        miraMarker.SetRequested(CanTalkToMira);
+        miraMarker.SetRequested(CanTalkToMira && stage is MissingVanStage.Briefing or MissingVanStage.Report);
         faridMarker.SetRequested(CanInteract && stage == MissingVanStage.Question);
         travelMarker.SetRequested(CanInteract && stage == MissingVanStage.Travel &&
             DistrictTravelSession.NextDestination == District.HarbourDistrict);
@@ -142,8 +142,6 @@ public sealed class MissingVanMission : MonoBehaviour
 
     private void OnDisable()
     {
-        if (dialogue != null)
-            dialogue.DialogueLineShown -= ShowTravelCamera;
         if (recordButton != null)
             recordButton.onClick.RemoveListener(RecordTheft);
         if (falsifyButton != null)
@@ -151,7 +149,6 @@ public sealed class MissingVanMission : MonoBehaviour
         StopAllCoroutines();
         busy = false;
         banner?.Close();
-        ReleaseCamera();
         UnlockControls();
         if (choicePanel != null)
             choicePanel.SetActive(false);
@@ -163,19 +160,34 @@ public sealed class MissingVanMission : MonoBehaviour
     }
 
     internal bool CanInspect(int index) => CanInteract && (index == -1
-        ? stage == MissingVanStage.Question
+        ? CanTalkToFarid
         : stage == MissingVanStage.Evidence && index >= 0 && index < EvidenceNames.Length && !HasEvidence(index));
 
     internal void Inspect(int index)
     {
-        if (CanInspect(index))
-            Run(index == -1 ? ConfrontFarid() : Investigate(index));
+        if (!CanInspect(index))
+            return;
+
+        Run(index switch
+        {
+            -1 when stage == MissingVanStage.Question => ConfrontFarid(),
+            -1 => RepeatFarid(),
+            _ => Investigate(index)
+        });
     }
 
     internal void TalkToMira()
     {
-        if (CanTalkToMira)
-            Run(stage == MissingVanStage.Briefing ? BeginInvestigation() : Report());
+        if (!CanTalkToMira)
+            return;
+
+        Run(stage switch
+        {
+            MissingVanStage.Briefing => BeginInvestigation(),
+            MissingVanStage.Report => Report(),
+            MissingVanStage.Travel => RepeatMiraReport(),
+            _ => Speak(mira, MiraReminder)
+        });
     }
 
     private void Run(IEnumerator action)
@@ -269,12 +281,13 @@ public sealed class MissingVanMission : MonoBehaviour
     private IEnumerator CompleteMission(bool record)
     {
         reputationText.text = record ? "REPUTATION+" : "REPUTATION-";
+        UnlockControls();
         yield return banner.Play(completedPanel.gameObject, completedPanel, FadeTime, BannerHold, FadeTime);
+        faridEnemy.ReturnHome();
         hud.AddRewards(record ? 160 : 240, record ? 10 : -10);
         DistrictTravelSession.RecordedVanTheft = record;
         SetStage(MissingVanStage.Report);
         hud.SetChoiceActive(false);
-        UnlockControls();
     }
 
     private IEnumerator Report()
@@ -283,7 +296,6 @@ public sealed class MissingVanMission : MonoBehaviour
             ? "Thanks for reporting the theft. If Imran was sending those papers to the station, someone must have known what he found."
             : "Returned on time? I reported that van missing. I’ll keep my copy of the report.";
         yield return Speak(mira, Line("Mira", response), HarbourLead);
-        ReleaseCamera();
         DistrictTravelSession.NextDestination = District.HarbourDistrict;
         SetStage(MissingVanStage.Travel);
     }
@@ -295,12 +307,28 @@ public sealed class MissingVanMission : MonoBehaviour
             yield return null;
     }
 
-    private void ShowTravelCamera(DialogueLine shown)
+    private IEnumerator RepeatMiraReport()
     {
-        if (shown != HarbourLead)
-            return;
-        travelCamera.gameObject.SetActive(true);
-        cameraOverride = brain.SetCameraOverride(cameraOverride, 0, null, travelCamera, 1, -1);
+        if (DistrictTravelSession.ManifestProgress == ManifestStage.Complete)
+            return Speak(mira, Lines("Mira",
+                "You’re back from C-17. Imran came here to print a copy of the original shipping form.",
+                "Someone’s been asking what he printed. I’m glad you came to speak to me in person."));
+
+        string response = DistrictTravelSession.RecordedVanTheft
+            ? "Thanks for putting the theft on record. The van is back, but Imran’s papers are still missing."
+            : "The report says the van came back on time. I know what happened, and I’m keeping my copy.";
+        return Speak(mira, Line("Mira", response), HarbourLead);
+    }
+
+    private IEnumerator RepeatFarid()
+    {
+        if (stage is MissingVanStage.Briefing or MissingVanStage.Evidence)
+            return Speak(farid, FaridWaiting);
+
+        string response = DistrictTravelSession.RecordedVanTheft
+            ? "You wrote down what happened. I’ll stand by what I told you, even if it costs me. I dropped the pouch at Gate C-17."
+            : "The return record says I brought the van back on time. The pouch still went through Gate C-17. That part hasn’t changed.";
+        return Speak(farid, Line("Farid", response));
     }
 
     private void SetStage(MissingVanStage value)
@@ -378,15 +406,6 @@ public sealed class MissingVanMission : MonoBehaviour
         for (int i = 0; i < controls.Length; i++)
             if (controls[i] != null)
                 controls[i].enabled = controlsWereEnabled[i];
-    }
-
-    private void ReleaseCamera()
-    {
-        if (cameraOverride >= 0 && brain != null)
-            brain.ReleaseCameraOverride(cameraOverride);
-        if (travelCamera != null)
-            travelCamera.gameObject.SetActive(false);
-        cameraOverride = -1;
     }
 
     private static DialogueLine Line(string name, string text) => new() { speakerName = name, dialogueText = text };

@@ -29,6 +29,12 @@ public class DialogueManager : MonoBehaviour
     [SerializeField] private TMP_Text dialogueText;
     [SerializeField] private TMP_Text spacePromptText;
 
+    [Header("Character Portraits")]
+    [SerializeField] private Sprite malePlayerPortrait;
+    [SerializeField] private Sprite femalePlayerPortrait;
+    [SerializeField] private CharacterCombat portraitCharacter;
+    [SerializeField] private Sprite characterPortrait;
+
     [Header("Opening Dialogue")]
     [SerializeField] private DialogueLine[] openingDialogue;
     [SerializeField] private CharacterCombat openingSpeaker;
@@ -42,12 +48,15 @@ public class DialogueManager : MonoBehaviour
     private static readonly Color BackgroundColor = new Color32(0, 0, 0, 224);
 
     private readonly Dictionary<Transform, Quaternion> originalModelRotations = new();
+    private readonly DialogueCamera conversationCamera = new();
     private TypewriterEffect dialogueTypewriter;
     private Sprite defaultPortrait;
     private DialogueLine[] activeDialogue;
     private CharacterCombat defaultSpeaker;
     private CharacterCombat activeSpeaker;
     private CharacterCombat dialoguePartner;
+    private CharacterCombat framedPartner;
+    private bool frameSpeakers;
     private int currentLine;
     private bool isPlaying;
     private bool isOpeningDialogue;
@@ -61,7 +70,6 @@ public class DialogueManager : MonoBehaviour
     public event Action DialogueStarted;
     public event Action DialogueEnded;
     public event Action OpeningDialogueEnded;
-    internal event Action<DialogueLine> DialogueLineShown;
 
     private void Awake()
     {
@@ -69,7 +77,10 @@ public class DialogueManager : MonoBehaviour
             spacePromptText = CreateSpacePrompt();
 
         if (portraitImage != null)
+        {
             defaultPortrait = portraitImage.sprite;
+            portraitImage.preserveAspect = true;
+        }
 
         dialogueTypewriter = GetTypewriter(dialogueText);
         if (spacePromptText != null)
@@ -182,7 +193,7 @@ public class DialogueManager : MonoBehaviour
 
     public void StartOpeningDialogue()
     {
-        StartDialogueInternal(openingDialogue, true, openingSpeaker);
+        StartDialogueInternal(openingDialogue, true, openingSpeaker, true);
     }
 
     internal void StartPlayerDialogue(string text)
@@ -197,10 +208,15 @@ public class DialogueManager : MonoBehaviour
 
     public void StartDialogue(DialogueLine[] lines, CharacterCombat speaker)
     {
-        StartDialogueInternal(lines, false, speaker);
+        StartDialogueInternal(lines, false, speaker, true);
     }
 
-    private void StartDialogueInternal(DialogueLine[] lines, bool opening, CharacterCombat speaker)
+    internal void StartStagedDialogue(DialogueLine[] lines, CharacterCombat speaker)
+    {
+        StartDialogueInternal(lines, false, speaker, false);
+    }
+
+    private void StartDialogueInternal(DialogueLine[] lines, bool opening, CharacterCombat speaker, bool useConversationCamera)
     {
         if (isPlaying)
             return;
@@ -224,6 +240,7 @@ public class DialogueManager : MonoBehaviour
         activeDialogue = lines;
         defaultSpeaker = speaker;
         dialoguePartner = speaker != player ? speaker : null;
+        frameSpeakers = useConversationCamera;
         currentLine = 0;
         isPlaying = true;
         isOpeningDialogue = opening;
@@ -266,10 +283,30 @@ public class DialogueManager : MonoBehaviour
 
         if (portraitImage != null)
         {
-            portraitImage.sprite = line.portrait != null ? line.portrait : defaultPortrait;
+            portraitImage.sprite = ResolvePortrait(line.portrait);
             portraitImage.gameObject.SetActive(portraitImage.sprite != null);
         }
-        DialogueLineShown?.Invoke(line);
+        if (frameSpeakers && dialoguePartner != null && dialoguePartner != framedPartner)
+        {
+            framedPartner = dialoguePartner;
+            conversationCamera.Show(transform, player, dialoguePartner);
+        }
+    }
+
+    private Sprite ResolvePortrait(Sprite linePortrait)
+    {
+        if (linePortrait != null && linePortrait != defaultPortrait)
+            return linePortrait;
+        if (activeSpeaker != null && activeSpeaker == player)
+        {
+            Sprite playerPortrait = PlayerCharacterAppearance.SelectedCharacter == PlayableCharacter.Female
+                ? femalePlayerPortrait : malePlayerPortrait;
+            return playerPortrait != null ? playerPortrait : defaultPortrait;
+        }
+        if (activeSpeaker != null && activeSpeaker == portraitCharacter && characterPortrait != null)
+            return characterPortrait;
+
+        return defaultPortrait;
     }
 
     private void EndDialogue()
@@ -281,6 +318,8 @@ public class DialogueManager : MonoBehaviour
         activeDialogue = null;
         defaultSpeaker = null;
         dialoguePartner = null;
+        framedPartner = null;
+        conversationCamera.Hide();
         SetActiveSpeaker(null);
         RestoreModelRotations();
 
@@ -305,6 +344,8 @@ public class DialogueManager : MonoBehaviour
 
     private void OnDisable()
     {
+        framedPartner = null;
+        conversationCamera.Hide();
         SetActiveSpeaker(null);
         RestoreModelRotations();
     }
@@ -316,6 +357,11 @@ public class DialogueManager : MonoBehaviour
 
         DialogueLine line = activeDialogue[currentLine];
         SetActiveSpeaker(line.speaker != null ? line.speaker : defaultSpeaker);
+        if (frameSpeakers && dialoguePartner != null)
+        {
+            framedPartner = dialoguePartner;
+            conversationCamera.Show(transform, player, dialoguePartner);
+        }
     }
 
     private void SetActiveSpeaker(CharacterCombat speaker)

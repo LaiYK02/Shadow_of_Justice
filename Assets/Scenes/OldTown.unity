@@ -9445,6 +9445,10 @@ MonoBehaviour:
   speakerNameText: {fileID: 1778477423}
   dialogueText: {fileID: 2096637452}
   spacePromptText: {fileID: 0}
+  malePlayerPortrait: {fileID: 21300000, guid: 1f6ac76b4d1fd894292fa22c7847f57b, type: 3}
+  femalePlayerPortrait: {fileID: 21300000, guid: 8f929e2d259713e46bca49f2170a82fc, type: 3}
+  portraitCharacter: {fileID: 1343718335}
+  characterPortrait: {fileID: 21300000, guid: 0521c2bb63e39a6458f38db6b755e19e, type: 3}
   openingDialogue: []
   openingSpeaker: {fileID: 0}
   player: {fileID: 1652935027}
@@ -22697,17 +22701,6 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 305704957613328777, guid: d1718482b4709f948902a238965d121f, type: 3}
   m_PrefabInstance: {fileID: 852078273}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &852078278 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 8039560204797628719, guid: d1718482b4709f948902a238965d121f, type: 3}
-  m_PrefabInstance: {fileID: 852078273}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f9dfa5b682dcd46bda6128250e975f58, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineCamera
 --- !u!1 &860795027
 GameObject:
   m_ObjectHideFlags: 0
@@ -27903,8 +27896,6 @@ MonoBehaviour:
   choicePanel: {fileID: 777648890}
   recordButton: {fileID: 1956686572}
   falsifyButton: {fileID: 1525752338}
-  brain: {fileID: 376152673}
-  travelCamera: {fileID: 852078278}
 --- !u!1 &1075161058
 GameObject:
   m_ObjectHideFlags: 0
@@ -42781,7 +42772,7 @@ CharacterController:
   m_StepOffset: 0.3
   m_SkinWidth: 0.08
   m_MinMoveDistance: 0.001
-  m_Center: {x: 0, y: 0.9, z: 0}
+  m_Center: {x: 0, y: 0.97999996, z: 0}
 --- !u!4 &1652935032
 Transform:
   m_ObjectHideFlags: 0

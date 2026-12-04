@@ -8,6 +8,8 @@ public class EnemyCombatController : MonoBehaviour
 {
     private const float RepathInterval = 0.2f;
     private const float AttackFacingTolerance = 12f;
+    private const float HomeWalkSpeed = 2.2f;
+    private const float HomeStoppingDistance = 0.08f;
 
     [SerializeField] private CharacterCombat combat;
     [SerializeField] private DialogueManager dialogueManager;
@@ -19,6 +21,11 @@ public class EnemyCombatController : MonoBehaviour
     private NavMeshAgent agent;
     private EnemySpearAttack spearAttack;
     private CharacterCombat target;
+    private Vector3 homePosition;
+    private Quaternion homeRotation;
+    private float combatSpeed;
+    private float combatStoppingDistance;
+    private bool returningHome;
     private float nextRepathTime;
     private float nextAttackTime;
 
@@ -30,6 +37,10 @@ public class EnemyCombatController : MonoBehaviour
     {
         agent = GetComponent<NavMeshAgent>();
         spearAttack = GetComponent<EnemySpearAttack>();
+        homePosition = transform.position;
+        homeRotation = transform.rotation;
+        combatSpeed = agent.speed;
+        combatStoppingDistance = agent.stoppingDistance;
         agent.updateRotation = false;
         agent.enabled = false;
         if (healthDisplay != null)
@@ -38,7 +49,7 @@ public class EnemyCombatController : MonoBehaviour
 
     public bool TryBeginFight(CharacterCombat opponent)
     {
-        if (IsFighting || opponent == null || opponent == combat || opponent.IsDead ||
+        if (IsFighting || returningHome || opponent == null || opponent == combat || opponent.IsDead ||
             combat == null || combat.IsDefeated || !isActiveAndEnabled)
             return false;
 
@@ -62,6 +73,12 @@ public class EnemyCombatController : MonoBehaviour
     {
         if (Time.timeScale <= 0f)
             return;
+
+        if (returningHome)
+        {
+            UpdateReturnHome();
+            return;
+        }
 
         if (target == null || target.IsDead || combat == null || combat.IsDefeated)
         {
@@ -134,6 +151,7 @@ public class EnemyCombatController : MonoBehaviour
     internal void EndFight()
     {
         target = null;
+        StopReturningHome();
         if (agent != null && agent.enabled)
         {
             agent.enabled = false;
@@ -143,6 +161,75 @@ public class EnemyCombatController : MonoBehaviour
         }
         if (healthDisplay != null)
             healthDisplay.enabled = false;
+    }
+
+    internal bool IsReturningHome => returningHome;
+
+    internal void ReturnHome()
+    {
+        if (!isActiveAndEnabled || returningHome || combat == null || combat.IsDead)
+            return;
+
+        EndFight();
+        combat.SetDamageable(false);
+        if ((transform.position - homePosition).sqrMagnitude < 0.02f)
+        {
+            transform.SetPositionAndRotation(homePosition, homeRotation);
+            return;
+        }
+
+        var filter = new NavMeshQueryFilter { agentTypeID = agent.agentTypeID, areaMask = agent.areaMask };
+        Vector3 baseHeight = Vector3.up * agent.baseOffset;
+        var path = new NavMeshPath();
+        if (!NavMesh.SamplePosition(transform.position - baseHeight, out NavMeshHit start, 1.5f, filter) ||
+            !NavMesh.SamplePosition(homePosition - baseHeight, out NavMeshHit finish, 1.5f, filter) ||
+            !NavMesh.CalculatePath(start.position, finish.position, filter, path) ||
+            path.status != NavMeshPathStatus.PathComplete)
+            return;
+
+        agent.enabled = true;
+        if ((!agent.isOnNavMesh && !agent.Warp(start.position)) || !agent.SetPath(path))
+        {
+            agent.enabled = false;
+            return;
+        }
+
+        agent.speed = Mathf.Min(combatSpeed, HomeWalkSpeed);
+        agent.stoppingDistance = HomeStoppingDistance;
+        agent.isStopped = false;
+        returningHome = true;
+    }
+
+    private void UpdateReturnHome()
+    {
+        if (combat.IsDead || !agent.isOnNavMesh || agent.pathStatus != NavMeshPathStatus.PathComplete)
+        {
+            StopReturningHome();
+            return;
+        }
+
+        if (!agent.pathPending && agent.remainingDistance <= HomeStoppingDistance + 0.05f)
+        {
+            StopReturningHome();
+            transform.SetPositionAndRotation(homePosition, homeRotation);
+            return;
+        }
+
+        Vector3 velocity = Vector3.ProjectOnPlane(agent.velocity, Vector3.up);
+        Face(velocity);
+        combat.SetLocomotion(velocity.sqrMagnitude > 0.025f, false);
+    }
+
+    private void StopReturningHome()
+    {
+        if (!returningHome)
+            return;
+
+        returningHome = false;
+        agent.enabled = false;
+        agent.speed = combatSpeed;
+        agent.stoppingDistance = combatStoppingDistance;
+        combat.SetLocomotion(false, false);
     }
 
     private void StopMoving()

@@ -106,6 +106,8 @@ public class MissionFlowController : MonoBehaviour
     internal bool IsDebriefAvailable => resolution == Resolution.AwaitingDebrief;
     internal bool SuspectArrested => suspectArrested;
     internal bool HasCompletedDebrief => resolution == Resolution.Debriefed;
+    internal bool CanTalkToReleasedSuspect => !suspectArrested &&
+        (IsDebriefAvailable || HasCompletedDebrief) && (playerHUD == null || playerHUD.IsVisible);
     public bool HasPendingChaseCompletion => sharedObjectiveRow?.IsDismissing == true;
     public bool HasPendingEvidenceCompletion
     {
@@ -379,17 +381,17 @@ public class MissionFlowController : MonoBehaviour
         sequencePlaying = false;
     }
 
-    internal void CompleteMission(bool arrested)
+    internal void CompleteMission(bool arrested, Action afterBanner = null)
     {
         if (resolution != Resolution.Pending)
             return;
 
         resolution = Resolution.Completing;
         suspectArrested = arrested;
-        StartCoroutine(PlayMissionCompletion());
+        StartCoroutine(PlayMissionCompletion(afterBanner));
     }
 
-    private IEnumerator PlayMissionCompletion()
+    private IEnumerator PlayMissionCompletion(Action afterBanner)
     {
         if (suspectArrested)
             yield return DismissSharedObjective(DefeatSuspect);
@@ -412,6 +414,7 @@ public class MissionFlowController : MonoBehaviour
         officerObjectiveActive = true;
         sharedObjectiveRow?.Show(ReturnToOfficer);
         resolution = Resolution.AwaitingDebrief;
+        afterBanner?.Invoke();
     }
 
     internal void CompleteDebrief()

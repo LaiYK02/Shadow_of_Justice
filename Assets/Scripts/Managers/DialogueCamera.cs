@@ -1,0 +1,180 @@
+using Unity.Cinemachine;
+using UnityEngine;
+
+internal sealed class DialogueCamera
+{
+    private const float CameraRadius = 0.16f;
+    private const float VerticalOffset = 0.24f;
+    private static readonly float[] SideAngles = { 0f, -25f, 25f, -48f, 48f, -65f, 65f };
+    private static readonly float[] FieldsOfView = { 46f, 58f };
+    private readonly RaycastHit[] hits = new RaycastHit[32];
+    private readonly Collider[] nearby = new Collider[24];
+    private CinemachineCamera shot;
+
+    internal void Show(Transform owner, CharacterCombat player, CharacterCombat partner)
+    {
+        Camera view = Camera.main;
+        if (view == null || !view.TryGetComponent(out CinemachineBrain brain) ||
+            player == null || partner == null || player == partner)
+        {
+            Hide();
+            return;
+        }
+
+        var left = new UpperBody(player);
+        var right = new UpperBody(partner);
+        Vector3 centre = (left.Head + left.Waist + right.Head + right.Waist) * 0.25f;
+        Vector3 line = Vector3.ProjectOnPlane(right.Waist - left.Waist, Vector3.up);
+        if (line.sqrMagnitude < 0.01f)
+        {
+            Hide();
+            return;
+        }
+
+        Vector3 side = Vector3.Cross(line.normalized, Vector3.up);
+        float bestScore = float.PositiveInfinity;
+        Vector3 bestPosition = default;
+        Quaternion bestRotation = default;
+        float bestFov = 0f;
+        foreach (float fov in FieldsOfView)
+        {
+            float vertical = Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad);
+            float horizontal = vertical * view.aspect;
+            for (int sign = -1; sign <= 1; sign += 2)
+            {
+                foreach (float angle in SideAngles)
+                {
+                    Vector3 outward = Quaternion.AngleAxis(angle, Vector3.up) * (side * sign);
+                    Quaternion rotation = Quaternion.LookRotation(-outward - Vector3.up * 0.12f);
+                    Quaternion toCamera = Quaternion.Inverse(rotation);
+                    float distance = Mathf.Max(2.05f,
+                        left.GetFramingDistance(centre, toCamera, horizontal, vertical),
+                        right.GetFramingDistance(centre, toCamera, horizontal, vertical));
+                    Vector3 position = centre -
+                        rotation * new Vector3(0f, VerticalOffset * vertical * distance, distance);
+                    if (CameraOverlaps(position, player.transform, partner.transform))
+                        continue;
+
+                    int blocked = OcclusionCount(position, left, player.transform, partner.transform) +
+                        OcclusionCount(position, right, player.transform, partner.transform);
+                    if (blocked > 2)
+                        continue;
+
+                    // Prefer a clear two-shot and stay on the player's side of the scene when possible.
+                    float score = 100f * blocked + distance * 0.45f + Mathf.Abs(angle) * 0.027f +
+                        Vector3.Distance(position, view.transform.position) * 0.16f + (fov - FieldsOfView[0]) * 0.065f;
+                    if (score < bestScore)
+                    {
+                        bestScore = score;
+                        bestPosition = position;
+                        bestRotation = rotation;
+                        bestFov = fov;
+                    }
+                }
+            }
+        }
+
+        if (bestFov <= 0f)
+        {
+            Hide();
+            return;
+        }
+
+        if (shot == null)
+        {
+            var cameraObject = new GameObject("Dialogue Camera");
+            cameraObject.transform.SetParent(owner, false);
+            shot = cameraObject.AddComponent<CinemachineCamera>();
+            shot.Priority = 50;
+        }
+
+        var lens = LensSettings.Default;
+        lens.FieldOfView = bestFov;
+        lens.NearClipPlane = 0.06f;
+        lens.FarClipPlane = view.farClipPlane;
+        shot.Lens = lens;
+        shot.OutputChannel = brain.ChannelMask;
+        shot.transform.SetPositionAndRotation(bestPosition, bestRotation);
+        shot.PreviousStateIsValid = false;
+        shot.enabled = true;
+    }
+
+    internal void Hide()
+    {
+        if (shot != null)
+            shot.enabled = false;
+    }
+
+    private bool CameraOverlaps(Vector3 position, Transform player, Transform partner)
+    {
+        int count = Physics.OverlapSphereNonAlloc(position, CameraRadius, nearby, ~0, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < count; i++)
+            if (!BelongsToSpeaker(nearby[i].transform, player, partner))
+                return true;
+        return count == nearby.Length;
+    }
+
+    private int OcclusionCount(Vector3 position, UpperBody body, Transform player, Transform partner)
+    {
+        // A shot with a hidden face is unusable. A partial view of the lower torso
+        // can still work when a counter or a railing is the only foreground object.
+        if (IsBlocked(position, body.Head - Vector3.up * 0.16f, player, partner))
+            return 3;
+        return IsBlocked(position, Vector3.Lerp(body.Waist, body.Head, 0.28f), player, partner) ? 1 : 0;
+    }
+
+    private bool IsBlocked(Vector3 position, Vector3 point, Transform player, Transform partner)
+    {
+        Vector3 direction = point - position;
+        int count = Physics.RaycastNonAlloc(position, direction.normalized, hits, direction.magnitude, ~0,
+            QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < count; i++)
+            if (!BelongsToSpeaker(hits[i].collider.transform, player, partner))
+                return true;
+        return count == hits.Length;
+    }
+
+    private static bool BelongsToSpeaker(Transform collider, Transform player, Transform partner) =>
+        collider.IsChildOf(player) || collider.IsChildOf(partner);
+
+    private readonly struct UpperBody
+    {
+        private const float HalfWidth = 0.42f;
+        internal readonly Vector3 Head;
+        internal readonly Vector3 Waist;
+
+        internal UpperBody(CharacterCombat actor)
+        {
+            Transform model = actor.ModelTransform;
+            Vector3 feet = model != null ? model.position : actor.transform.position;
+            Head = feet + Vector3.up * 1.85f;
+            Waist = feet + Vector3.up * 0.85f;
+            if (model != null && model.TryGetComponent(out Animator animator) && animator.isHuman)
+            {
+                Transform head = animator.GetBoneTransform(HumanBodyBones.Head);
+                Transform hips = animator.GetBoneTransform(HumanBodyBones.Hips);
+                // Use the actor's horizontal position so starting during a turning animation
+                // doesn't aim the frame at a transient head or pelvis pose.
+                if (head != null && head.position.y - feet.y > 0.9f)
+                    Head.y = head.position.y + 0.29f;
+                if (hips != null && hips.position.y - feet.y > 0.4f)
+                    Waist.y = hips.position.y - 0.12f;
+            }
+        }
+
+        internal float GetFramingDistance(Vector3 centre, Quaternion toCamera, float horizontal, float vertical)
+        {
+            Vector3 top = toCamera * (Head - centre);
+            Vector3 bottom = toCamera * (Waist - centre);
+            // The lower third belongs to the dialogue panel. Leave headroom and pad the shoulders.
+            const float lower = -0.25f;
+            const float upper = 0.84f;
+            float topDistance = (top.y / vertical - upper * top.z) / (upper - VerticalOffset);
+            float bottomDistance = (lower * bottom.z - bottom.y / vertical) / (VerticalOffset - lower);
+            float widthDistance = Mathf.Max(
+                (Mathf.Abs(top.x) + HalfWidth) / (0.78f * horizontal) - top.z,
+                (Mathf.Abs(bottom.x) + HalfWidth) / (0.78f * horizontal) - bottom.z);
+            return Mathf.Max(widthDistance, topDistance, bottomDistance);
+        }
+    }
+}

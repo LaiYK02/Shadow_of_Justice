@@ -99,7 +99,7 @@ public class MissionEndingSequence : MonoBehaviour
         if (suspectEscapeTarget != null)
             suspectCombat = suspectEscapeTarget.GetComponentInParent<CharacterCombat>();
 
-        if (DistrictTravelSession.HasVisitedOldTown && suspectCombat != null)
+        if (DistrictTravelSession.HasVisitedOldTown && DistrictTravelSession.ArrestedFirstSuspect == true && suspectCombat != null)
             suspectCombat.gameObject.SetActive(false);
 
         if (choicePanel != null)
@@ -199,7 +199,7 @@ public class MissionEndingSequence : MonoBehaviour
         // Let Cinemachine finish the move before showing the first dialogue line.
         yield return new WaitForSecondsRealtime(cameraBlendDuration);
 
-        dialogueManager.StartDialogue(suspectDialogue, suspectCombat);
+        dialogueManager.StartStagedDialogue(suspectDialogue, suspectCombat);
         while (dialogueManager.IsPlaying)
             yield return null;
 
@@ -322,7 +322,7 @@ public class MissionEndingSequence : MonoBehaviour
 
         if (!arrest)
         {
-            missionFlow.CompleteMission(arrested: false);
+            missionFlow.CompleteMission(arrested: false, afterBanner: () => suspectEnemy?.ReturnHome());
             playerHUD?.SetChoiceActive(false);
             RestorePlayerControls();
             yield break;

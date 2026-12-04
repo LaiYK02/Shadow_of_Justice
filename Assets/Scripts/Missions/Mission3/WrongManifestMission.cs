@@ -1,7 +1,6 @@
 using System;
 using System.Collections;
 using TMPro;
-using Unity.Cinemachine;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -39,6 +38,11 @@ public sealed class WrongManifestMission : MonoBehaviour
     private static readonly DialogueLine[] Offer = Lines("Idris",
         "A copy of the original still exists. Imran had it printed in Old Town. Mira will know where it is.",
         "You could file the replacement and walk out paid. Central will sign off on it before morning.");
+    private static readonly DialogueLine[] OfficerReminder = Lines("Fellow Officer",
+        "Mira’s van came through after hours. Check the gate log and compare it with the cargo records at C-17.",
+        "Idris signed for the load. Compare the paperwork before you ask him about it.");
+    private static readonly DialogueLine[] IdrisWaiting = Lines("Idris",
+        "I’m the foreman. If you’re checking a load, bring me the gate log and the paperwork so I know which one.");
 
     [Header("Actors")]
     [SerializeField] private DialogueManager dialogue;
@@ -62,9 +66,6 @@ public sealed class WrongManifestMission : MonoBehaviour
     [SerializeField] private GameObject choicePanel;
     [SerializeField] private Button bothButton;
     [SerializeField] private Button replacementButton;
-
-    [Header("Confrontation Camera")]
-    [SerializeField] private CinemachineCamera idrisCamera;
 
     private ManifestStage stage;
     private MissionBanner banner;
@@ -90,7 +91,6 @@ public sealed class WrongManifestMission : MonoBehaviour
         startPanel.gameObject.SetActive(false);
         completedPanel.gameObject.SetActive(false);
         choicePanel.SetActive(false);
-        idrisCamera.enabled = false;
     }
 
     private void OnEnable()
@@ -105,8 +105,6 @@ public sealed class WrongManifestMission : MonoBehaviour
         SetStage(saved == ManifestStage.Combat ? ManifestStage.Question : saved);
         if (stage == ManifestStage.Evidence && DistrictTravelSession.ManifestEvidence == AllEvidence)
             Run(FinishInvestigation());
-        if (stage is ManifestStage.Choice or ManifestStage.Report or ManifestStage.Complete)
-            idris.gameObject.SetActive(false);
         if (stage == ManifestStage.Choice)
             ShowChoice();
     }
@@ -127,8 +125,8 @@ public sealed class WrongManifestMission : MonoBehaviour
             foreach (var row in evidenceRows)
                 row.Advance(Time.unscaledDeltaTime);
 
-        officerMarker.SetRequested(CanUse(WrongManifestInteraction.Officer));
-        idrisMarker.SetRequested(CanUse(WrongManifestInteraction.Idris));
+        officerMarker.SetRequested(CanInteract && stage is ManifestStage.Briefing or ManifestStage.Report);
+        idrisMarker.SetRequested(CanInteract && stage == ManifestStage.Question);
     }
 
     private void OnDisable()
@@ -140,8 +138,6 @@ public sealed class WrongManifestMission : MonoBehaviour
         StopAllCoroutines();
         busy = false;
         banner?.Close();
-        if (idrisCamera != null)
-            idrisCamera.enabled = false;
         if (choicePanel != null && choicePanel.activeSelf)
         {
             Cursor.lockState = CursorLockMode.Locked;
@@ -163,8 +159,9 @@ public sealed class WrongManifestMission : MonoBehaviour
 
         return target switch
         {
-            WrongManifestInteraction.Officer => stage is ManifestStage.Briefing or ManifestStage.Report,
-            WrongManifestInteraction.Idris => stage == ManifestStage.Question,
+            WrongManifestInteraction.Officer => stage is not (ManifestStage.Combat or ManifestStage.Choice),
+            WrongManifestInteraction.Idris => !idris.IsDead && !idrisEnemy.IsReturningHome &&
+                stage is not (ManifestStage.Combat or ManifestStage.Choice),
             >= 0 and < EvidenceCount => stage == ManifestStage.Evidence && !HasEvidence(target),
             _ => false
         };
@@ -177,8 +174,11 @@ public sealed class WrongManifestMission : MonoBehaviour
 
         Run(target switch
         {
-            WrongManifestInteraction.Officer => stage == ManifestStage.Briefing ? BeginInvestigation() : Debrief(),
-            WrongManifestInteraction.Idris => QuestionIdris(),
+            WrongManifestInteraction.Officer when stage == ManifestStage.Briefing => BeginInvestigation(),
+            WrongManifestInteraction.Officer when stage == ManifestStage.Report => Debrief(),
+            WrongManifestInteraction.Officer => RepeatOfficer(),
+            WrongManifestInteraction.Idris when stage == ManifestStage.Question => QuestionIdris(),
+            WrongManifestInteraction.Idris => RepeatIdris(),
             _ => InspectEvidence(target)
         });
     }
@@ -237,9 +237,7 @@ public sealed class WrongManifestMission : MonoBehaviour
 
     private IEnumerator QuestionIdris()
     {
-        idrisCamera.enabled = true;
         yield return Speak(idris, Confrontation);
-        idrisCamera.enabled = false;
         if (idrisEnemy.TryBeginFight(player))
         {
             idris.SetDamageable(true);
@@ -286,12 +284,13 @@ public sealed class WrongManifestMission : MonoBehaviour
     private IEnumerator CompleteInvestigation(bool submittedBoth)
     {
         reputationText.text = submittedBoth ? "REPUTATION+" : "REPUTATION-";
+        UnlockControls();
         yield return PlayBanner(completedPanel);
+        idrisEnemy.ReturnHome();
         hud.AddRewards(submittedBoth ? 200 : 300, submittedBoth ? 10 : -10);
         DistrictTravelSession.SubmittedBothManifests = submittedBoth;
         SetStage(ManifestStage.Report);
         hud.SetChoiceActive(false);
-        UnlockControls();
     }
 
     private IEnumerator Debrief()
@@ -302,6 +301,31 @@ public sealed class WrongManifestMission : MonoBehaviour
         yield return Speak(officer, Lines("Fellow Officer", response,
             "Someone found out she printed Imran’s copy. Go back to Old Town and meet her at the shop."));
         SetStage(ManifestStage.Complete);
+    }
+
+    private IEnumerator RepeatOfficer()
+    {
+        if (stage != ManifestStage.Complete)
+            return Speak(officer, stage == ManifestStage.Question
+                ? Lines("Fellow Officer", "You have the gate log and both versions of the manifest. Ask Idris why the same cargo has two records.")
+                : OfficerReminder);
+
+        string response = DistrictTravelSession.SubmittedBothManifests
+            ? "I have both forms. I’ll keep them together so nobody can quietly swap one out."
+            : "I filed the form you gave me. I still want to hear what Imran’s copy says.";
+        return Speak(officer, Lines("Fellow Officer", response,
+            "Meet Mira at the print shop in Old Town. Someone knows she printed the copy, so go straight to her."));
+    }
+
+    private IEnumerator RepeatIdris()
+    {
+        if (stage is ManifestStage.Briefing or ManifestStage.Evidence)
+            return Speak(idris, IdrisWaiting);
+
+        string response = DistrictTravelSession.SubmittedBothManifests
+            ? "You put both forms on record. When they ask, tell them the order to move that load came from Central. Mira knows where Imran kept his copy."
+            : "You filed the replacement. Central got what it wanted. If you ever want to see what was on the first form, ask Mira for Imran’s copy.";
+        return Speak(idris, Lines("Idris", response));
     }
 
     private IEnumerator Speak(CharacterCombat speaker, DialogueLine[] lines)

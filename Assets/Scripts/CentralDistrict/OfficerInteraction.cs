@@ -1,13 +1,10 @@
 using System;
-using Unity.Cinemachine;
 using UnityEngine;
 
 public class OfficerInteraction : PlayerInteractable
 {
     [SerializeField] private DialogueManager dialogueManager;
     [SerializeField] private MissionFlowController missionFlow;
-    [SerializeField] private CinemachineBrain cameraBrain;
-    [SerializeField] private CinemachineCamera grabCarCamera;
     [SerializeField]
     private DialogueLine[] firstConversation =
     {
@@ -24,7 +21,7 @@ public class OfficerInteraction : PlayerInteractable
     private static readonly DialogueLine OldTownAssignment = OfficerLine(
         "The officers in Old Town need help with a case.");
     private static readonly DialogueLine GrabCarDirections = OfficerLine(
-        "See that Grab Car Box? Use it to travel to Old Town.");
+        "Use the Grab Car Box to travel to Old Town.");
     private static readonly DialogueLine GoodLuck = OfficerLine(
         "Talk to Mira when you get there. Good luck, officer.");
 
@@ -53,7 +50,6 @@ public class OfficerInteraction : PlayerInteractable
     private bool firstConversationCompleted;
     private bool waitingForFirstConversationToEnd;
     private bool waitingForDebriefToEnd;
-    private int cameraOverride = -1;
     public event Action FirstConversationCompleted;
 
     public override bool CanInteract => dialogueManager != null &&
@@ -67,22 +63,15 @@ public class OfficerInteraction : PlayerInteractable
     {
         base.OnEnable();
         if (dialogueManager != null)
-        {
             dialogueManager.DialogueEnded += HandleDialogueEnded;
-            dialogueManager.DialogueLineShown += HandleDialogueLineShown;
-        }
     }
 
     protected override void OnDisable()
     {
         if (dialogueManager != null)
-        {
             dialogueManager.DialogueEnded -= HandleDialogueEnded;
-            dialogueManager.DialogueLineShown -= HandleDialogueLineShown;
-        }
 
         waitingForDebriefToEnd = false;
-        EndGrabCarShot();
         base.OnDisable();
     }
 
@@ -123,7 +112,6 @@ public class OfficerInteraction : PlayerInteractable
         if (waitingForDebriefToEnd)
         {
             waitingForDebriefToEnd = false;
-            EndGrabCarShot();
             missionFlow.CompleteDebrief();
             return;
         }
@@ -132,31 +120,5 @@ public class OfficerInteraction : PlayerInteractable
         waitingForFirstConversationToEnd = false;
         firstConversationCompleted = true;
         FirstConversationCompleted?.Invoke();
-    }
-
-    private void HandleDialogueLineShown(DialogueLine line)
-    {
-        if (waitingForDebriefToEnd && line == GrabCarDirections && cameraBrain != null && grabCarCamera != null)
-        {
-            grabCarCamera.gameObject.SetActive(true);
-            // Cut directly to the box across the district without moving through the buildings.
-            cameraOverride = cameraBrain.SetCameraOverride(cameraOverride, 0, null, grabCarCamera, 1f, -1f);
-        }
-        else
-        {
-            EndGrabCarShot();
-        }
-    }
-
-    private void EndGrabCarShot()
-    {
-        if (cameraOverride < 0)
-            return;
-
-        if (cameraBrain != null)
-            cameraBrain.ReleaseCameraOverride(cameraOverride);
-        if (grabCarCamera != null)
-            grabCarCamera.gameObject.SetActive(false);
-        cameraOverride = -1;
     }
 }
