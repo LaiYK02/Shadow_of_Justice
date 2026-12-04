@@ -96,7 +96,7 @@ public sealed class EnemySpearAttack : MonoBehaviour
         throwTarget = null;
         nextThrowTime = 0f;
         spearReturnTime = 0f;
-        if (projectile != null)
+        if (projectile != null && projectile.IsEnemySpearOf(combat))
             projectile.Despawn();
         AttachSpear(backSocket);
     }

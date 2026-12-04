@@ -42,6 +42,7 @@ public class PlayerMovement : MonoBehaviour
     private CharacterController characterController;
     private CharacterCombat combat;
     private PlayerCombatLockOn combatLock;
+    private PlayerSpearReturn spearReturn;
     private float verticalVelocity;
     private bool controlsUnlocked;
     private bool hasStarted;
@@ -59,6 +60,8 @@ public class PlayerMovement : MonoBehaviour
     internal float EnergyLockoutFraction => EnergyLocked ? 1f - AvailableEnergy / EnergyRecoveryThreshold : 0f;
     internal float MaxEnergy => energyBar != null ? energyBar.maxValue : 0f;
     internal float EnergyRecoveryPerSecond => energyRecoveryPerSecond;
+    internal Transform CameraTarget => cameraTarget;
+    internal float AttackDuration => attackDuration;
 
     internal void IncreaseMaxEnergy(float amount)
     {
@@ -102,6 +105,8 @@ public class PlayerMovement : MonoBehaviour
         characterController = GetComponent<CharacterController>();
         combat = GetComponent<CharacterCombat>();
         combatLock = GetComponent<PlayerCombatLockOn>();
+        if (!TryGetComponent(out spearReturn))
+            spearReturn = gameObject.AddComponent<PlayerSpearReturn>();
     }
 
     private void OnEnable()
@@ -133,6 +138,7 @@ public class PlayerMovement : MonoBehaviour
         ClearCombatInput();
         sprintWarningShown = false;
         flyingWithoutCollision = false;
+        spearReturn?.CancelCatch();
         combat.CancelActions();
         combatLock?.ReleaseTarget();
 
@@ -150,6 +156,14 @@ public class PlayerMovement : MonoBehaviour
         {
             ClearCombatInput();
             combatLock?.ReleaseTarget();
+            return;
+        }
+
+        if (combat.IsRangedAttacking)
+        {
+            combatLock?.UpdateTarget();
+            ClearCombatInput();
+            MoveWithGravity(Vector3.zero);
             return;
         }
 
@@ -503,6 +517,7 @@ public class PlayerMovement : MonoBehaviour
     {
         controlsUnlocked = false;
         combatLock?.ReleaseTarget();
+        spearReturn?.CancelCatch();
         ClearCombatInput();
         combat.CancelActions();
     }

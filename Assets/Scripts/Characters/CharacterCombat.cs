@@ -20,6 +20,7 @@ public class CharacterCombat : MonoBehaviour
     private const int LastFlyingKickHitFrame = 20;
 
     private static readonly int MeleeAttackState = Animator.StringToHash("Standing Melee Attack");
+    private static readonly int MeleeAttackStatePath = Animator.StringToHash("Base Layer.Standing Melee Attack");
     private static readonly int FlyingKickState = Animator.StringToHash("Flying Kick");
     private static readonly int FlyingKickStatePath = Animator.StringToHash("Base Layer.Flying Kick");
     private static readonly int ParryState = Animator.StringToHash("Blocking");
@@ -38,6 +39,7 @@ public class CharacterCombat : MonoBehaviour
     private static readonly int HitReactionSpeed = Animator.StringToHash("HitReactionSpeed");
     private static readonly int Dead = Animator.StringToHash("IsDead");
     private static readonly int IdleState = Animator.StringToHash("Base Layer.Idle");
+    private static StunStars stunStarsPrefab;
 
     [SerializeField] private CharacterAttackHitbox attackHitbox;
     [SerializeField] private Slider healthBar;
@@ -51,6 +53,7 @@ public class CharacterCombat : MonoBehaviour
 
     private readonly List<AnimatorClipInfo> stateClips = new(1);
     private Animator animator;
+    private StunStars stunStars;
     private bool isPlayer;
     private PlayerHealthBarShake healthBarShake;
     private bool isTalking;
@@ -173,6 +176,7 @@ public class CharacterCombat : MonoBehaviour
     {
         CancelActions();
         SetTalking(false);
+        ClearStun();
     }
 
     public void SetLocomotion(bool moving, bool sprinting)
@@ -194,14 +198,18 @@ public class CharacterCombat : MonoBehaviour
         return TryStartAttack(duration, false);
     }
 
-    internal bool TryRangedAttack(float duration, float animationSpeed)
+    internal bool TryRangedAttack(float duration, float animationSpeed, bool returnFromParry = false)
     {
-        if (!TryAttack(duration / animationSpeed))
+        if (returnFromParry && (!HasAnimator || !animator.HasState(0, MeleeAttackStatePath)))
+            return false;
+        if (!TryStartAttack(duration / animationSpeed, false, returnFromParry))
             return false;
 
         IsRangedAttacking = true;
         animationSpeedBeforeRangedAttack = animator.speed;
         animator.speed *= animationSpeed;
+        if (returnFromParry)
+            animator.Play(MeleeAttackStatePath, 0, 0f);
         return true;
     }
 
@@ -211,12 +219,15 @@ public class CharacterCombat : MonoBehaviour
             TryStartAttack(AnimationEntryTimeout, true);
     }
 
-    private bool TryStartAttack(float duration, bool flyingKick)
+    private bool TryStartAttack(float duration, bool flyingKick, bool returnFromParry = false)
     {
-        if (!CanAct || IsAttacking || IsBlocking || duration <= 0f || !HasAnimator ||
+        bool canAttackFromBlockState = returnFromParry ? blockMode == BlockMode.Parry : !IsBlocking;
+        if (!CanAct || IsAttacking || !canAttackFromBlockState || duration <= 0f || !HasAnimator ||
             attackHitbox == null || !attackHitbox.isActiveAndEnabled)
             return false;
 
+        if (returnFromParry)
+            EndBlock(0f);
         attackEndsAt = Time.time + duration;
         IsFlyingKicking = flyingKick;
         SetLocomotion(false, false);
@@ -304,7 +315,9 @@ public class CharacterCombat : MonoBehaviour
         return true;
     }
 
-    public void EndBlock()
+    public void EndBlock() => EndBlock(BlockRecoveryDuration);
+
+    private void EndBlock(float recoveryDuration)
     {
         if (!IsBlocking)
             return;
@@ -312,7 +325,7 @@ public class CharacterCombat : MonoBehaviour
         int parameter = IsGuarding ? Blocking : Parrying;
         blockMode = BlockMode.None;
         perfectBlockAvailable = false;
-        blockRecoveryEndsAt = Time.time + BlockRecoveryDuration;
+        blockRecoveryEndsAt = Time.time + recoveryDuration;
         SetAnimatorBool(parameter, false);
     }
 
@@ -324,15 +337,14 @@ public class CharacterCombat : MonoBehaviour
     }
 
     /// <returns>True if the hit dealt damage.</returns>
-    public bool ReceiveHit(float damage, CharacterCombat attacker) => ReceiveHit(damage, attacker, 0f);
+    public bool ReceiveHit(float damage, CharacterCombat attacker) => ReceiveHit(damage, attacker, 0f, null);
 
-    internal bool ReceiveHit(float damage, CharacterCombat attacker, float stunDuration)
+    internal bool ReceiveHit(float damage, CharacterCombat attacker, float stunDuration, SpearProjectile spear)
     {
-        if (!isActiveAndEnabled || !canTakeDamage || IsDefeated || damage <= 0f || attacker == this ||
-            (isPlayer && DeveloperMode.Has(DeveloperOption.GodMode)))
+        if (!isActiveAndEnabled || !canTakeDamage || IsDefeated || damage <= 0f || attacker == this)
             return false;
 
-        if (IsBlocking && IsAttackerInFront(attacker))
+        if (IsBlocking && IsAttackerInFront(attacker, spear))
         {
             if (IsGuarding)
             {
@@ -344,11 +356,17 @@ public class CharacterCombat : MonoBehaviour
                 IsWithinAnimationFrames(ParryState, FirstPerfectBlockFrame, LastPerfectBlockFrame))
             {
                 perfectBlockAvailable = false;
-                attacker.ApplyStun(perfectBlockStunDuration);
+                if (spear != null)
+                    spear.TryCatchBy(this);
+                else
+                    attacker?.ApplyStun(perfectBlockStunDuration);
                 PerfectBlocked?.Invoke();
                 return false;
             }
         }
+
+        if (isPlayer && DeveloperMode.Has(DeveloperOption.GodMode))
+            return false;
 
         bool oneHit = !isPlayer && attacker != null && attacker.isPlayer && DeveloperMode.Has(DeveloperOption.OnePunchMan);
         Health = oneHit ? 0f : Mathf.Max(0f, Health - (IsStunned ? damage * 2f : damage));
@@ -367,7 +385,9 @@ public class CharacterCombat : MonoBehaviour
         }
         else
         {
-            if (stunDuration > 0f)
+            if (IsDefeated)
+                ClearStun();
+            if (stunDuration > 0f && !IsDefeated)
             {
                 ApplyStun(stunDuration);
                 preserveStunOnHit = true;
@@ -381,12 +401,13 @@ public class CharacterCombat : MonoBehaviour
         return true;
     }
 
-    private bool IsAttackerInFront(CharacterCombat attacker)
+    private bool IsAttackerInFront(CharacterCombat attacker, SpearProjectile spear)
     {
         if (attacker == null)
             return false;
 
-        Vector3 toAttacker = Vector3.ProjectOnPlane(attacker.transform.position - transform.position, Vector3.up);
+        Vector3 sourceDirection = spear != null ? -spear.transform.forward : attacker.transform.position - transform.position;
+        Vector3 toAttacker = Vector3.ProjectOnPlane(sourceDirection, Vector3.up);
         Vector3 forward = Vector3.ProjectOnPlane(transform.forward, Vector3.up);
         float facingDot = Vector3.Dot(forward.normalized, toAttacker.normalized);
         return facingDot >= MinimumBlockDot || Mathf.Approximately(facingDot, MinimumBlockDot);
@@ -420,6 +441,15 @@ public class CharacterCombat : MonoBehaviour
         ClearHitReaction();
         stunEndsAt = Mathf.Max(stunEndsAt, Time.time + duration);
         SetAnimatorBool(Stunned, true);
+        if (stunStars == null)
+        {
+            if (stunStarsPrefab == null)
+                stunStarsPrefab = Resources.Load<GameObject>("Combat/Stun Stars")?.GetComponent<StunStars>();
+            if (stunStarsPrefab != null)
+                stunStars = Instantiate(stunStarsPrefab, transform);
+        }
+        if (stunStars != null)
+            stunStars.Show(animator);
     }
 
     private void CancelAttack()
@@ -434,7 +464,8 @@ public class CharacterCombat : MonoBehaviour
         if (IsRangedAttacking)
         {
             IsRangedAttacking = false;
-            animator.speed = animationSpeedBeforeRangedAttack;
+            if (animator != null)
+                animator.speed = animationSpeedBeforeRangedAttack;
         }
         IsFlyingKicking = false;
         FlyingKickHasHit = false;
@@ -456,6 +487,8 @@ public class CharacterCombat : MonoBehaviour
         stunEndsAt = 0f;
         preserveStunOnHit = false;
         SetAnimatorBool(Stunned, false);
+        if (stunStars != null)
+            stunStars.gameObject.SetActive(false);
     }
 
     private void UpdateHealthBar()
