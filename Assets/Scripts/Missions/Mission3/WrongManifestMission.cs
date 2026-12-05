@@ -60,6 +60,7 @@ public sealed class WrongManifestMission : MonoBehaviour
     [SerializeField] private TMP_Text[] evidenceLabels;
     [SerializeField] private MissionTargetMarker officerMarker;
     [SerializeField] private MissionTargetMarker idrisMarker;
+    [SerializeField] private MissionTargetMarker returnTravelMarker;
     [SerializeField] private CanvasGroup startPanel;
     [SerializeField] private CanvasGroup completedPanel;
     [SerializeField] private TMP_Text reputationText;
@@ -118,7 +119,9 @@ public sealed class WrongManifestMission : MonoBehaviour
             Run(AfterFight());
         }
 
-        bool panelVisible = StoryAvailable && stage != ManifestStage.Complete && hud.IsVisible && !dialogue.IsPlaying;
+        bool showReturnTrip = stage == ManifestStage.Complete && !DistrictTravelSession.WitnessVisitStarted;
+        bool panelVisible = StoryAvailable && (stage != ManifestStage.Complete || showReturnTrip) &&
+            hud.IsVisible && !dialogue.IsPlaying;
         if (missionPanel.gameObject.activeSelf != panelVisible)
             missionPanel.gameObject.SetActive(panelVisible);
         if (panelVisible && stage == ManifestStage.Evidence)
@@ -127,6 +130,7 @@ public sealed class WrongManifestMission : MonoBehaviour
 
         officerMarker.SetRequested(CanInteract && stage is ManifestStage.Briefing or ManifestStage.Report);
         idrisMarker.SetRequested(CanInteract && stage == ManifestStage.Question);
+        returnTravelMarker?.SetRequested(CanInteract && showReturnTrip);
     }
 
     private void OnDisable()
@@ -347,7 +351,7 @@ public sealed class WrongManifestMission : MonoBehaviour
         missionTitle.SetActive(showHeading);
         var objectiveRow = (RectTransform)objectiveLabel.transform.parent;
         objectiveRow.anchoredPosition = new Vector2(16f, showHeading ? -58f : -7f);
-        float objectiveHeight = stage is ManifestStage.Briefing or ManifestStage.Question ? 76f : 55f;
+        float objectiveHeight = stage is ManifestStage.Briefing or ManifestStage.Question or ManifestStage.Complete ? 76f : 55f;
         objectiveRow.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, objectiveHeight);
         objectiveLabel.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, objectiveHeight);
         missionPanel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,
@@ -359,6 +363,7 @@ public sealed class WrongManifestMission : MonoBehaviour
             ManifestStage.Question => "Question Idris at Loading Bay C-17",
             ManifestStage.Combat => "Defeat Idris",
             ManifestStage.Report => "Report to the Fellow Officer",
+            ManifestStage.Complete => "Return to Old Town via Grab Car Box",
             _ => ""
         };
 

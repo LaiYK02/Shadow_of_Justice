@@ -1,0 +1,438 @@
+using System;
+using System.Collections;
+using TMPro;
+using Unity.Cinemachine;
+using UnityEngine;
+using UnityEngine.UI;
+
+internal enum WitnessStage { Briefing, Evidence, Confront, Combat, Choice, Report, Travel }
+
+[DisallowMultipleComponent]
+public sealed class WitnessMission : MonoBehaviour
+{
+    private const int EvidenceCount = 4;
+    private const int AllEvidence = (1 << EvidenceCount) - 1;
+    private const float FadeTime = 0.5f;
+    private const float BannerTime = 2f;
+
+    private static readonly string[] EvidenceNames =
+    {
+        "Imran’s appointment note", "Carbon copy of the transfer order",
+        "Prepared false statement", "Mira’s signed statement"
+    };
+
+    private static readonly string[] Discoveries =
+    {
+        "Imran planned to meet Mira. After that, he was taking the copy to the Sheriff.",
+        "Captain Malik signed this. The order let the original cargo move through Gate C-17.",
+        "This statement says Mira never got the copy. Someone wants her to sign it and deny what happened.",
+        "Mira signed this herself. Imran gave her the order before he went to report it."
+    };
+
+    private static readonly DialogueLine[] Briefing = Lines("Mira",
+        "A man came by after you left. He knew Imran’s name and exactly which page I’d copied.",
+        "He left a statement for me to sign. It says Imran never gave me anything.",
+        "I wrote down what actually happened. My statement and his copy are still here. Please get them before he comes back.");
+
+    private static readonly DialogueLine[] Confrontation = Lines("Azlan",
+        "Captain Malik wants the copy. Give it here and I’ll leave the printer alone.",
+        "Imran thought someone at the station would protect him. You’ve seen how that ended.");
+
+    private static readonly DialogueLine[] Offer = Lines("Azlan",
+        "You can keep chasing Malik. Use the statement I brought and leave Mira’s evidence out of it.",
+        "Put her real statement on record and I can’t promise what happens next.");
+
+    [Header("Actors and landmarks")]
+    [SerializeField] private DialogueManager dialogue;
+    [SerializeField] private PlayerHUDController hud;
+    [SerializeField] private CharacterCombat player;
+    [SerializeField] private CharacterCombat mira;
+    [SerializeField] private CharacterCombat escortOfficer;
+    [SerializeField] private EnemyCombatController azlan;
+    [SerializeField] private Transform miraWitnessPosition;
+    [SerializeField] private GameObject closedShop;
+    [SerializeField] private WitnessInteraction[] evidence;
+    [SerializeField] private Behaviour[] controls;
+
+    [Header("Old Town mission UI")]
+    [SerializeField] private RectTransform missionPanel;
+    [SerializeField] private TMP_Text missionTitle;
+    [SerializeField] private TMP_Text objectiveLabel;
+    [SerializeField] private TMP_Text[] evidenceLabels;
+    [SerializeField] private TMP_Text treasureHuntLabel;
+    [SerializeField] private MissionTargetMarker miraMarker;
+    [SerializeField] private MissionTargetMarker azlanMarker;
+    [SerializeField] private MissionTargetMarker travelMarker;
+    [SerializeField] private CanvasGroup startPanel;
+    [SerializeField] private TMP_Text missionNumber;
+    [SerializeField] private TMP_Text missionName;
+    [SerializeField] private CanvasGroup completedPanel;
+    [SerializeField] private TMP_Text reputationText;
+    [SerializeField] private GameObject choicePanel;
+    [SerializeField] private Button originalButton;
+    [SerializeField] private Button editedButton;
+
+    [Header("Workshop reveal")]
+    [SerializeField] private CinemachineBrain cameraBrain;
+    [SerializeField] private CinemachineCamera revealCamera;
+
+    private MissionBanner banner;
+    private MissionObjectiveRow[] evidenceRows;
+    private MissionObjectiveRow treasureHuntRow;
+    private WitnessStage stage;
+    private Vector3 azlanHome;
+    private Quaternion azlanFacing;
+    private bool[] controlStates;
+    private float panelHeight;
+    private bool busy;
+    private bool activeVisit;
+
+    internal bool IsAvailable => DistrictTravelSession.WitnessUnlocked;
+    internal bool HasActiveFight => activeVisit && stage == WitnessStage.Combat;
+    private bool CanInteract => activeVisit && !busy && !dialogue.IsPlaying && hud.IsVisible && !player.IsDead;
+    internal bool CanTalkToMira => CanInteract && stage is not (WitnessStage.Combat or WitnessStage.Choice);
+    private CharacterCombat Azlan => azlan.Combat;
+
+    private void Start()
+    {
+        if (!IsAvailable)
+            return;
+
+        activeVisit = true;
+        DistrictTravelSession.WitnessVisitStarted = true;
+        banner = new MissionBanner(hud);
+        evidenceRows = Array.ConvertAll(evidenceLabels, label =>
+            new MissionObjectiveRow(label, (RectTransform)label.transform.parent));
+        treasureHuntRow = new MissionObjectiveRow(treasureHuntLabel, (RectTransform)treasureHuntLabel.transform.parent);
+        originalButton.onClick.AddListener(SubmitOriginal);
+        editedButton.onClick.AddListener(SubmitEdited);
+        mira.transform.SetPositionAndRotation(miraWitnessPosition.position, miraWitnessPosition.rotation);
+        azlanHome = azlan.transform.position;
+        azlanFacing = azlan.transform.rotation;
+        closedShop.SetActive(true);
+        missionTitle.text = "The Witness on Record";
+        missionNumber.text = "MISSION 4";
+        missionName.text = "THE WITNESS ON RECORD";
+        originalButton.GetComponentInChildren<TMP_Text>(true).text = "Use Mira’s original statement";
+        editedButton.GetComponentInChildren<TMP_Text>(true).text = "Use the edited statement";
+
+        WitnessStage saved = DistrictTravelSession.WitnessProgress;
+        SetStage(saved == WitnessStage.Combat ? WitnessStage.Confront : saved);
+        if (stage == WitnessStage.Choice)
+            ShowChoice();
+        else if (stage == WitnessStage.Evidence && DistrictTravelSession.WitnessEvidence == AllEvidence)
+            Run(RevealAzlan());
+    }
+
+    private void LateUpdate()
+    {
+        if (!activeVisit)
+            return;
+
+        if (stage == WitnessStage.Combat && Azlan.IsDefeated && !busy && !player.IsDead)
+        {
+            azlan.EndFight();
+            SetStage(WitnessStage.Choice);
+            Run(OfferChoice());
+        }
+
+        bool visible = hud.IsVisible && !dialogue.IsPlaying &&
+            (stage != WitnessStage.Travel || !DistrictTravelSession.WitnessReturnedToCentral || treasureHuntRow.HasContent);
+        missionPanel.gameObject.SetActive(visible);
+        if (visible && stage == WitnessStage.Evidence)
+            foreach (var row in evidenceRows)
+                row.Advance(Time.unscaledDeltaTime);
+        if (treasureHuntRow.HasContent)
+        {
+            treasureHuntRow.SetListPosition(7f - panelHeight);
+            if (visible)
+                treasureHuntRow.Advance(Time.unscaledDeltaTime);
+        }
+        missionPanel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,
+            panelHeight + (treasureHuntRow.HasContent ? treasureHuntRow.Height : 0f));
+        miraMarker.SetRequested(CanTalkToMira && stage is WitnessStage.Briefing or WitnessStage.Report);
+        azlanMarker.SetRequested(CanInteract && stage == WitnessStage.Confront);
+        travelMarker.SetRequested(CanInteract && stage == WitnessStage.Travel && !DistrictTravelSession.WitnessReturnedToCentral);
+    }
+
+    private void OnDisable()
+    {
+        if (!activeVisit)
+            return;
+
+        activeVisit = false;
+        if (originalButton != null)
+            originalButton.onClick.RemoveListener(SubmitOriginal);
+        if (editedButton != null)
+            editedButton.onClick.RemoveListener(SubmitEdited);
+        StopAllCoroutines();
+        banner.Close();
+        if (revealCamera != null)
+            revealCamera.enabled = false;
+        if (choicePanel != null)
+            choicePanel.SetActive(false);
+        if (hud != null)
+        {
+            hud.SetChoiceActive(false);
+            hud.SetCutsceneActive(false);
+        }
+        UnlockControls();
+    }
+
+    internal bool CanUse(int target)
+    {
+        if (!CanInteract)
+            return false;
+
+        return target == WitnessInteraction.Azlan
+            ? stage == WitnessStage.Confront || (stage is WitnessStage.Report or WitnessStage.Travel && !azlan.IsReturningHome)
+            : target is >= 0 and < EvidenceCount && stage == WitnessStage.Evidence && !HasEvidence(target);
+    }
+
+    internal void Use(int target)
+    {
+        if (!CanUse(target))
+            return;
+
+        Run(target switch
+        {
+            WitnessInteraction.Azlan when stage == WitnessStage.Confront => ConfrontAzlan(),
+            WitnessInteraction.Azlan => Speak(Azlan, Lines("Azlan",
+                DistrictTravelSession.SubmittedOriginalStatement
+                    ? "Her name is on the record now. Malik will know who spoke up."
+                    : "You used the statement I brought. Mira’s name stays out of the report. Leave it that way.")),
+            _ => Inspect(target)
+        });
+    }
+
+    internal void TalkToMira()
+    {
+        if (!CanTalkToMira)
+            return;
+
+        Run(stage switch
+        {
+            WitnessStage.Briefing => BeginInvestigation(),
+            WitnessStage.Confront => Speak(mira, Lines("Mira", "The man who came to the shop is at the workshop. Be careful. I’ll stay here.")),
+            WitnessStage.Report => Debrief(),
+            WitnessStage.Travel => Speak(mira, Lines("Mira", "Imran wanted the Sheriff to see that order. Look for the original in the station’s records.")),
+            _ => Speak(mira, Lines("Mira", "My signed statement is in a pouch by this storefront. Check the print shop for the other papers."))
+        });
+    }
+
+    internal void RetryAfterPlayerDeath()
+    {
+        if (!HasActiveFight)
+            return;
+
+        azlan.EndFight();
+        azlan.transform.SetPositionAndRotation(azlanHome, azlanFacing);
+        Azlan.ResetForRecovery();
+        Azlan.SetDamageable(false);
+        SetStage(WitnessStage.Confront);
+    }
+
+    internal IEnumerator ShowTreasureHuntCompletion() =>
+        TreasureHunt.ShowCompletionRow(treasureHuntRow, this, missionPanel.gameObject);
+
+    private void Run(IEnumerator action)
+    {
+        busy = true;
+        StartCoroutine(Play(action));
+    }
+
+    private IEnumerator Play(IEnumerator action)
+    {
+        yield return action;
+        busy = false;
+    }
+
+    private IEnumerator BeginInvestigation()
+    {
+        yield return Speak(mira, Briefing);
+        yield return PlayBanner(startPanel);
+        SetStage(WitnessStage.Evidence);
+    }
+
+    private IEnumerator Inspect(int index)
+    {
+        dialogue.StartPlayerDialogue(Discoveries[index]);
+        while (dialogue.IsPlaying)
+            yield return null;
+
+        DistrictTravelSession.WitnessEvidence |= 1 << index;
+        evidence[index].gameObject.SetActive(false);
+        evidenceRows[index].MarkComplete(EvidenceNames[index]);
+        if (DistrictTravelSession.WitnessEvidence == AllEvidence)
+            yield return RevealAzlan();
+    }
+
+    private IEnumerator RevealAzlan()
+    {
+        foreach (var row in evidenceRows)
+            row.Dismiss();
+        while (Array.Exists(evidenceRows, row => row.IsDismissing))
+            yield return null;
+
+        SetStage(WitnessStage.Confront);
+        LockControls();
+        hud.SetCutsceneActive(true);
+        revealCamera.enabled = true;
+        yield return new WaitForSecondsRealtime(1.7f);
+        revealCamera.enabled = false;
+        yield return null;
+        while (cameraBrain.IsBlending)
+            yield return null;
+        hud.SetCutsceneActive(false);
+        UnlockControls();
+    }
+
+    private IEnumerator ConfrontAzlan()
+    {
+        yield return Speak(Azlan, Confrontation);
+        if (azlan.TryBeginFight(player))
+        {
+            Azlan.SetDamageable(true);
+            SetStage(WitnessStage.Combat);
+        }
+    }
+
+    private IEnumerator OfferChoice()
+    {
+        LockControls();
+        hud.SetCutsceneActive(true);
+        while (Azlan.IsHitReacting)
+            yield return null;
+        yield return Speak(Azlan, Offer);
+        ShowChoice();
+    }
+
+    private void ShowChoice()
+    {
+        LockControls();
+        hud.SetChoiceActive(true);
+        hud.SetCutsceneActive(false);
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+        choicePanel.SetActive(true);
+        originalButton.Select();
+    }
+
+    private void SubmitOriginal() => Choose(true);
+    private void SubmitEdited() => Choose(false);
+
+    private void Choose(bool original)
+    {
+        if (busy || stage != WitnessStage.Choice || !choicePanel.activeSelf)
+            return;
+
+        choicePanel.SetActive(false);
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
+        Run(CompleteMission(original));
+    }
+
+    private IEnumerator CompleteMission(bool original)
+    {
+        reputationText.text = original ? "REPUTATION+" : "REPUTATION-";
+        UnlockControls();
+        yield return PlayBanner(completedPanel);
+        DistrictTravelSession.SubmittedOriginalStatement = original;
+        hud.AddRewards(original ? 220 : 320, original ? 10 : -10);
+        azlan.ReturnHome();
+        SetStage(WitnessStage.Report);
+        hud.SetChoiceActive(false);
+    }
+
+    private IEnumerator Debrief()
+    {
+        bool original = DistrictTravelSession.SubmittedOriginalStatement;
+        var lines = new System.Collections.Generic.List<DialogueLine>(Lines("Mira",
+            original
+                ? "I was afraid to put my name on it. Imran put his name on the copy anyway. Thank you for taking it seriously."
+                : "He came here because he thought I’d tell the truth. Now the file says I never saw him."));
+        if (original)
+            lines.Add(new DialogueLine { speakerName = "Fellow Officer", speaker = escortOfficer,
+                dialogueText = "I’ll arrange for someone to take you somewhere safe, Mira. We’ll keep the false statement as evidence of what he tried to do." });
+        lines.Add(new DialogueLine { speakerName = "Mira", speaker = mira,
+            dialogueText = "Imran wanted the Sheriff to see that transfer order. The original should still be in the station’s records. That’s where you need to go." });
+        yield return Speak(mira, lines.ToArray());
+        DistrictTravelSession.NextDestination = District.CentralDistrict;
+        SetStage(WitnessStage.Travel);
+    }
+
+    private IEnumerator Speak(CharacterCombat speaker, DialogueLine[] lines)
+    {
+        dialogue.StartDialogue(lines, speaker);
+        while (dialogue.IsPlaying)
+            yield return null;
+    }
+
+    private IEnumerator PlayBanner(CanvasGroup panel) =>
+        banner.Play(panel.gameObject, panel, FadeTime, BannerTime, FadeTime);
+
+    private void SetStage(WitnessStage value)
+    {
+        stage = value;
+        DistrictTravelSession.WitnessProgress = value;
+        bool investigating = stage == WitnessStage.Evidence;
+        bool showHeading = stage is WitnessStage.Evidence or WitnessStage.Confront or WitnessStage.Combat or WitnessStage.Choice;
+        missionTitle.transform.parent.gameObject.SetActive(showHeading);
+        azlan.gameObject.SetActive(stage >= WitnessStage.Confront);
+        escortOfficer.gameObject.SetActive(stage == WitnessStage.Report && DistrictTravelSession.SubmittedOriginalStatement);
+        for (int i = 0; i < EvidenceCount; i++)
+        {
+            evidence[i].gameObject.SetActive(investigating && !HasEvidence(i));
+            if (investigating)
+                evidenceRows[i].Show(HasEvidence(i) ? EvidenceNames[i] : "......", HasEvidence(i));
+            else
+                evidenceLabels[i].transform.parent.gameObject.SetActive(false);
+        }
+
+        objectiveLabel.text = stage switch
+        {
+            WitnessStage.Briefing => "Talk to Mira outside the closed print shop",
+            WitnessStage.Evidence => "Collect the evidence",
+            WitnessStage.Confront => "Confront Azlan at the workshop",
+            WitnessStage.Combat => "Defeat Azlan",
+            WitnessStage.Report => "Talk to Mira",
+            WitnessStage.Travel => "Return to Central District via Grab Car Box",
+            _ => ""
+        };
+        var row = (RectTransform)objectiveLabel.transform.parent;
+        row.anchoredPosition = new Vector2(16f, showHeading ? -58f : -7f);
+        float height = stage is WitnessStage.Briefing or WitnessStage.Confront or WitnessStage.Travel ? 76f : 55f;
+        row.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
+        objectiveLabel.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
+        panelHeight = height + (showHeading ? 70f : 15f) + (investigating ? 42f * EvidenceCount : 0f);
+    }
+
+    private void LockControls()
+    {
+        if (controlStates != null)
+            return;
+
+        controlStates = new bool[controls.Length];
+        for (int i = 0; i < controls.Length; i++)
+        {
+            controlStates[i] = controls[i].enabled;
+            controls[i].enabled = false;
+        }
+        player.CancelActions();
+    }
+
+    private void UnlockControls()
+    {
+        if (controlStates == null)
+            return;
+
+        for (int i = 0; i < controls.Length; i++)
+            if (controls[i] != null)
+                controls[i].enabled = controlStates[i];
+        controlStates = null;
+    }
+
+    private static bool HasEvidence(int index) => (DistrictTravelSession.WitnessEvidence & (1 << index)) != 0;
+    private static DialogueLine[] Lines(string speaker, params string[] lines) =>
+        Array.ConvertAll(lines, text => new DialogueLine { speakerName = speaker, dialogueText = text });
+}

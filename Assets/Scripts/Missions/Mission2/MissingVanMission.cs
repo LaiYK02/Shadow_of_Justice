@@ -47,6 +47,7 @@ public sealed class MissingVanMission : MonoBehaviour
     [SerializeField] private CharacterCombat mira;
     [SerializeField] private CharacterCombat farid;
     [SerializeField] private EnemyCombatController faridEnemy;
+    [SerializeField] private WitnessMission witnessMission;
     [SerializeField] private Behaviour[] controls;
 
     [Header("Mission UI")]
@@ -99,6 +100,8 @@ public sealed class MissingVanMission : MonoBehaviour
 
     private void OnEnable()
     {
+        if (DistrictTravelSession.WitnessUnlocked)
+            return;
         recordButton.onClick.AddListener(RecordTheft);
         falsifyButton.onClick.AddListener(FalsifyRecord);
     }
@@ -106,6 +109,11 @@ public sealed class MissingVanMission : MonoBehaviour
     private void Start()
     {
         MissingVanStage saved = DistrictTravelSession.MissingVanProgress;
+        if (DistrictTravelSession.WitnessUnlocked)
+        {
+            stage = saved;
+            return;
+        }
         SetStage(saved == MissingVanStage.Combat ? MissingVanStage.Question : saved);
         if (stage == MissingVanStage.Evidence && DistrictTravelSession.MissingVanEvidence == AllEvidence)
             Run(FinishInvestigation());
@@ -115,6 +123,9 @@ public sealed class MissingVanMission : MonoBehaviour
 
     private void LateUpdate()
     {
+        if (DistrictTravelSession.WitnessUnlocked)
+            return;
+
         if (stage == MissingVanStage.Combat && farid.IsDefeated && !player.IsDead && !busy)
         {
             SetStage(MissingVanStage.Choice);
@@ -160,8 +171,9 @@ public sealed class MissingVanMission : MonoBehaviour
     }
 
     internal bool CanInspect(int index) => CanInteract && (index == -1
-        ? CanTalkToFarid
-        : stage == MissingVanStage.Evidence && index >= 0 && index < EvidenceNames.Length && !HasEvidence(index));
+        ? CanTalkToFarid && (witnessMission == null || !witnessMission.HasActiveFight)
+        : !DistrictTravelSession.WitnessUnlocked && stage == MissingVanStage.Evidence &&
+          index >= 0 && index < EvidenceNames.Length && !HasEvidence(index));
 
     internal void Inspect(int index)
     {
@@ -309,11 +321,6 @@ public sealed class MissingVanMission : MonoBehaviour
 
     private IEnumerator RepeatMiraReport()
     {
-        if (DistrictTravelSession.ManifestProgress == ManifestStage.Complete)
-            return Speak(mira, Lines("Mira",
-                "You’re back from C-17. Imran came here to print a copy of the original shipping form.",
-                "Someone’s been asking what he printed. I’m glad you came to speak to me in person."));
-
         string response = DistrictTravelSession.RecordedVanTheft
             ? "Thanks for putting the theft on record. The van is back, but Imran’s papers are still missing."
             : "The report says the van came back on time. I know what happened, and I’m keeping my copy.";
@@ -367,7 +374,9 @@ public sealed class MissingVanMission : MonoBehaviour
     }
 
     internal IEnumerator ShowTreasureHuntCompletion() =>
-        TreasureHunt.ShowCompletionRow(treasureHuntRow, this, missionPanel.gameObject);
+        DistrictTravelSession.WitnessUnlocked && witnessMission != null
+            ? witnessMission.ShowTreasureHuntCompletion()
+            : TreasureHunt.ShowCompletionRow(treasureHuntRow, this, missionPanel.gameObject);
 
     private void FitMissionPanel()
     {

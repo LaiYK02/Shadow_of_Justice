@@ -9412,6 +9412,98 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 41.239998, y: 3.24, z: 0.29}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!1 &302190419
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 302190420}
+  - component: {fileID: 302190423}
+  - component: {fileID: 302190422}
+  - component: {fileID: 302190421}
+  m_Layer: 5
+  m_Name: Return to Old Town Target Marker
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &302190420
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 302190419}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1358685453}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 30, y: 35}
+  m_Pivot: {x: 0.5, y: 0.08035714}
+--- !u!114 &302190421
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 302190419}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3aabc4068381c4e4db6f56d893ee189b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MissionTargetMarker
+  worldCamera: {fileID: 1658465474}
+  targetAnchor: {fileID: 947751266}
+  floatHeight: 0.12
+  floatPeriod: 1.6
+--- !u!114 &302190422
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 302190419}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 21300000, guid: fcd31c26cc2244c48baa2d09f0acc841, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 1
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
+--- !u!222 &302190423
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 302190419}
+  m_CullTransparentMesh: 1
 --- !u!1 &305047502 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 954100590426596093, guid: 98f3016e4f84f8e4da38683ba6eb6fd8, type: 3}
@@ -32330,6 +32422,7 @@ MonoBehaviour:
   firstMission: {fileID: 0}
   missingVanMission: {fileID: 0}
   wrongManifestMission: {fileID: 2051207385}
+  witnessMission: {fileID: 0}
 --- !u!4 &935531679
 Transform:
   m_ObjectHideFlags: 0
@@ -32900,6 +32993,11 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: d1718482b4709f948902a238965d121f, type: 3}
+--- !u!4 &947751266 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 305704957613328777, guid: d1718482b4709f948902a238965d121f, type: 3}
+  m_PrefabInstance: {fileID: 947751265}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &948616160
 GameObject:
   m_ObjectHideFlags: 0
@@ -46555,6 +46653,7 @@ RectTransform:
   - {fileID: 967405893}
   - {fileID: 1687092993}
   - {fileID: 1691872222}
+  - {fileID: 302190420}
   m_Father: {fileID: 1098975548}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -68704,6 +68803,7 @@ MonoBehaviour:
   - {fileID: 509603083}
   officerMarker: {fileID: 1687092996}
   idrisMarker: {fileID: 1691872225}
+  returnTravelMarker: {fileID: 302190421}
   startPanel: {fileID: 1982452215}
   completedPanel: {fileID: 1728180618}
   reputationText: {fileID: 2002597093}

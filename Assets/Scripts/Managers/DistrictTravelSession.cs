@@ -21,6 +21,12 @@ internal static class DistrictTravelSession
     internal static ManifestStage ManifestProgress { get; set; }
     internal static int ManifestEvidence { get; set; }
     internal static bool SubmittedBothManifests { get; set; }
+    internal static bool WitnessUnlocked => ManifestProgress == ManifestStage.Complete;
+    internal static bool WitnessVisitStarted { get; set; }
+    internal static WitnessStage WitnessProgress { get; set; }
+    internal static int WitnessEvidence { get; set; }
+    internal static bool SubmittedOriginalStatement { get; set; }
+    internal static bool WitnessReturnedToCentral { get; private set; }
     internal static readonly Dictionary<string, HashSet<string>> CollectedTreasures = new();
 
     private static (District destination, PlayerTravelProgress.State player, bool byGrabCar)? journey;
@@ -46,6 +52,7 @@ internal static class DistrictTravelSession
         ManifestProgress = ManifestStage.Briefing;
         ManifestEvidence = 0;
         SubmittedBothManifests = false;
+        ResetWitness();
         CollectedTreasures.Clear();
         MerchantShop.ResetUpgrades();
         journey = null;
@@ -65,6 +72,10 @@ internal static class DistrictTravelSession
         if (from == to)
             return false;
         if (DeveloperMode.Has(DeveloperOption.AllDistrictTravel))
+            return true;
+        if (WitnessUnlocked && from == District.HarbourDistrict && to == District.OldTown)
+            return true;
+        if (WitnessProgress == WitnessStage.Travel && from == District.OldTown && to == District.CentralDistrict)
             return true;
         if (HasDeveloperCheckpoint || (DeveloperMode.Enabled && from > LatestStoryDistrict))
             return to <= LatestStoryDistrict;
@@ -93,6 +104,7 @@ internal static class DistrictTravelSession
         ManifestProgress = ManifestStage.Briefing;
         ManifestEvidence = 0;
         SubmittedBothManifests = false;
+        ResetWitness();
         NextDestination = null;
         journey = (district, player, false);
         DeveloperMode.RestoreStoryTravel();
@@ -106,10 +118,21 @@ internal static class DistrictTravelSession
             journey = null;
             if (district == District.OldTown && ArrestedFirstSuspect.HasValue)
                 HasVisitedOldTown = true;
+            if (district == District.CentralDistrict && WitnessProgress == WitnessStage.Travel)
+                WitnessReturnedToCentral = true;
             return true;
         }
 
         player = default;
         return false;
+    }
+
+    private static void ResetWitness()
+    {
+        WitnessVisitStarted = false;
+        WitnessProgress = WitnessStage.Briefing;
+        WitnessEvidence = 0;
+        SubmittedOriginalStatement = false;
+        WitnessReturnedToCentral = false;
     }
 }

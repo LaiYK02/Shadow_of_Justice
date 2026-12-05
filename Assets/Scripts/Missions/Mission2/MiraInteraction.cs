@@ -4,10 +4,14 @@ using UnityEngine;
 public sealed class MiraInteraction : PlayerInteractable
 {
     [SerializeField] private MissingVanMission mission;
-    public override bool CanInteract => mission != null && mission.CanTalkToMira;
+    [SerializeField] private WitnessMission witnessMission;
+    private bool WitnessVisit => witnessMission != null && witnessMission.IsAvailable;
+    public override bool CanInteract => WitnessVisit ? witnessMission.CanTalkToMira : mission != null && mission.CanTalkToMira;
     public override void Interact()
     {
-        if (CanInteract)
+        if (WitnessVisit)
+            witnessMission.TalkToMira();
+        else if (CanInteract)
             mission.TalkToMira();
     }
 }
