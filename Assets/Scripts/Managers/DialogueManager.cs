@@ -56,6 +56,7 @@ public class DialogueManager : MonoBehaviour
     private CharacterCombat activeSpeaker;
     private CharacterCombat dialoguePartner;
     private CharacterCombat framedPartner;
+    private CharacterCombat choiceCameraPartner;
     private bool frameSpeakers;
     private int currentLine;
     private bool isPlaying;
@@ -211,6 +212,25 @@ public class DialogueManager : MonoBehaviour
         StartDialogueInternal(lines, false, speaker, true);
     }
 
+    internal void HoldChoiceCamera(CharacterCombat partner)
+    {
+        if (partner == null)
+            return;
+
+        choiceCameraPartner = partner;
+        FramePartner(partner);
+    }
+
+    internal void ReleaseChoiceCamera(CharacterCombat partner)
+    {
+        if (!ReferenceEquals(choiceCameraPartner, partner))
+            return;
+
+        choiceCameraPartner = null;
+        if (!isPlaying)
+            RestoreConversationPresentation();
+    }
+
     internal void StartStagedDialogue(DialogueLine[] lines, CharacterCombat speaker)
     {
         StartDialogueInternal(lines, false, speaker, false);
@@ -286,11 +306,24 @@ public class DialogueManager : MonoBehaviour
             portraitImage.sprite = ResolvePortrait(line.portrait);
             portraitImage.gameObject.SetActive(portraitImage.sprite != null);
         }
-        if (frameSpeakers && dialoguePartner != null && dialoguePartner != framedPartner)
-        {
-            framedPartner = dialoguePartner;
-            conversationCamera.Show(transform, player, dialoguePartner);
-        }
+        if (frameSpeakers)
+            FramePartner(dialoguePartner);
+    }
+
+    private void FramePartner(CharacterCombat partner)
+    {
+        if (partner == null || partner == framedPartner)
+            return;
+
+        framedPartner = partner;
+        conversationCamera.Show(transform, player, partner);
+    }
+
+    private void RestoreConversationPresentation()
+    {
+        framedPartner = null;
+        conversationCamera.Hide();
+        RestoreModelRotations();
     }
 
     private Sprite ResolvePortrait(Sprite linePortrait)
@@ -318,10 +351,9 @@ public class DialogueManager : MonoBehaviour
         activeDialogue = null;
         defaultSpeaker = null;
         dialoguePartner = null;
-        framedPartner = null;
-        conversationCamera.Hide();
         SetActiveSpeaker(null);
-        RestoreModelRotations();
+        if (choiceCameraPartner == null)
+            RestoreConversationPresentation();
 
         if (dialoguePanel != null)
             dialoguePanel.SetActive(false);
@@ -344,10 +376,9 @@ public class DialogueManager : MonoBehaviour
 
     private void OnDisable()
     {
-        framedPartner = null;
-        conversationCamera.Hide();
+        choiceCameraPartner = null;
         SetActiveSpeaker(null);
-        RestoreModelRotations();
+        RestoreConversationPresentation();
     }
 
     private void OnEnable()
@@ -357,11 +388,8 @@ public class DialogueManager : MonoBehaviour
 
         DialogueLine line = activeDialogue[currentLine];
         SetActiveSpeaker(line.speaker != null ? line.speaker : defaultSpeaker);
-        if (frameSpeakers && dialoguePartner != null)
-        {
-            framedPartner = dialoguePartner;
-            conversationCamera.Show(transform, player, dialoguePartner);
-        }
+        if (frameSpeakers)
+            FramePartner(dialoguePartner);
     }
 
     private void SetActiveSpeaker(CharacterCombat speaker)

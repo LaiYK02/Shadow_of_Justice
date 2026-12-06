@@ -55,6 +55,7 @@ public sealed class WrongManifestMission : MonoBehaviour
 
     [Header("Mission UI")]
     [SerializeField] private RectTransform missionPanel;
+    [SerializeField] private TreasureHunt treasureHunt;
     [SerializeField] private GameObject missionTitle;
     [SerializeField] private TMP_Text objectiveLabel;
     [SerializeField] private TMP_Text[] evidenceLabels;
@@ -120,13 +121,18 @@ public sealed class WrongManifestMission : MonoBehaviour
         }
 
         bool showReturnTrip = stage == ManifestStage.Complete && !DistrictTravelSession.WitnessVisitStarted;
-        bool panelVisible = StoryAvailable && (stage != ManifestStage.Complete || showReturnTrip) &&
-            hud.IsVisible && !dialogue.IsPlaying;
-        if (missionPanel.gameObject.activeSelf != panelVisible)
-            missionPanel.gameObject.SetActive(panelVisible);
-        if (panelVisible && stage == ManifestStage.Evidence)
+        bool panelVisible = hud.IsVisible && !dialogue.IsPlaying;
+        bool showStory = StoryAvailable && stage != ManifestStage.Choice &&
+            (stage != ManifestStage.Complete || showReturnTrip);
+        bool evidence = stage == ManifestStage.Evidence;
+        bool heading = showStory && (evidence || stage is ManifestStage.Question or ManifestStage.Combat);
+        missionTitle.SetActive(heading);
+        if (panelVisible && showStory && evidence)
             foreach (var row in evidenceRows)
                 row.Advance(Time.unscaledDeltaTime);
+        float bottom = MissionPanelLayout.ArrangeStory(objectiveLabel, evidenceRows, showStory, heading,
+            evidence, stage is ManifestStage.Briefing or ManifestStage.Question or ManifestStage.Complete);
+        MissionPanelLayout.Present(missionPanel, treasureHunt, panelVisible, bottom);
 
         officerMarker.SetRequested(CanInteract && stage is ManifestStage.Briefing or ManifestStage.Report);
         idrisMarker.SetRequested(CanInteract && stage == ManifestStage.Question);
@@ -140,6 +146,8 @@ public sealed class WrongManifestMission : MonoBehaviour
         if (replacementButton != null)
             replacementButton.onClick.RemoveListener(SubmitReplacement);
         StopAllCoroutines();
+        if (dialogue != null)
+            dialogue.ReleaseChoiceCamera(idris);
         busy = false;
         banner?.Close();
         if (choicePanel != null && choicePanel.activeSelf)
@@ -256,6 +264,7 @@ public sealed class WrongManifestMission : MonoBehaviour
         while (idris.IsHitReacting)
             yield return null;
 
+        dialogue.HoldChoiceCamera(idris);
         yield return Speak(idris, Offer);
         ShowChoice();
     }
@@ -263,6 +272,7 @@ public sealed class WrongManifestMission : MonoBehaviour
     private void ShowChoice()
     {
         LockControls();
+        dialogue.HoldChoiceCamera(idris);
         hud.SetChoiceActive(true);
         hud.SetCutsceneActive(false);
         Cursor.lockState = CursorLockMode.None;
@@ -280,6 +290,7 @@ public sealed class WrongManifestMission : MonoBehaviour
             return;
 
         choicePanel.SetActive(false);
+        dialogue.ReleaseChoiceCamera(idris);
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
         Run(CompleteInvestigation(submittedBoth));
@@ -347,15 +358,6 @@ public sealed class WrongManifestMission : MonoBehaviour
         stage = value;
         DistrictTravelSession.ManifestProgress = value;
         bool evidence = stage == ManifestStage.Evidence;
-        bool showHeading = stage is ManifestStage.Evidence or ManifestStage.Question or ManifestStage.Combat;
-        missionTitle.SetActive(showHeading);
-        var objectiveRow = (RectTransform)objectiveLabel.transform.parent;
-        objectiveRow.anchoredPosition = new Vector2(16f, showHeading ? -58f : -7f);
-        float objectiveHeight = stage is ManifestStage.Briefing or ManifestStage.Question or ManifestStage.Complete ? 76f : 55f;
-        objectiveRow.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, objectiveHeight);
-        objectiveLabel.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, objectiveHeight);
-        missionPanel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,
-            objectiveHeight + (showHeading ? 70f : 15f) + (evidence ? 42f * evidenceRows.Length : 0f));
         objectiveLabel.text = stage switch
         {
             ManifestStage.Briefing => "Talk to the Fellow Officer at the harbour gate",

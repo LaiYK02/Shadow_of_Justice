@@ -59,7 +59,7 @@ public sealed class WitnessMission : MonoBehaviour
     [SerializeField] private TMP_Text missionTitle;
     [SerializeField] private TMP_Text objectiveLabel;
     [SerializeField] private TMP_Text[] evidenceLabels;
-    [SerializeField] private TMP_Text treasureHuntLabel;
+    [SerializeField] private TreasureHunt treasureHunt;
     [SerializeField] private MissionTargetMarker miraMarker;
     [SerializeField] private MissionTargetMarker azlanMarker;
     [SerializeField] private MissionTargetMarker travelMarker;
@@ -78,12 +78,10 @@ public sealed class WitnessMission : MonoBehaviour
 
     private MissionBanner banner;
     private MissionObjectiveRow[] evidenceRows;
-    private MissionObjectiveRow treasureHuntRow;
     private WitnessStage stage;
     private Vector3 azlanHome;
     private Quaternion azlanFacing;
     private bool[] controlStates;
-    private float panelHeight;
     private bool busy;
     private bool activeVisit;
 
@@ -103,7 +101,6 @@ public sealed class WitnessMission : MonoBehaviour
         banner = new MissionBanner(hud);
         evidenceRows = Array.ConvertAll(evidenceLabels, label =>
             new MissionObjectiveRow(label, (RectTransform)label.transform.parent));
-        treasureHuntRow = new MissionObjectiveRow(treasureHuntLabel, (RectTransform)treasureHuntLabel.transform.parent);
         originalButton.onClick.AddListener(SubmitOriginal);
         editedButton.onClick.AddListener(SubmitEdited);
         mira.transform.SetPositionAndRotation(miraWitnessPosition.position, miraWitnessPosition.rotation);
@@ -136,20 +133,18 @@ public sealed class WitnessMission : MonoBehaviour
             Run(OfferChoice());
         }
 
-        bool visible = hud.IsVisible && !dialogue.IsPlaying &&
-            (stage != WitnessStage.Travel || !DistrictTravelSession.WitnessReturnedToCentral || treasureHuntRow.HasContent);
-        missionPanel.gameObject.SetActive(visible);
-        if (visible && stage == WitnessStage.Evidence)
+        bool visible = hud.IsVisible && !dialogue.IsPlaying;
+        bool showStory = stage != WitnessStage.Choice &&
+            (stage != WitnessStage.Travel || !DistrictTravelSession.WitnessReturnedToCentral);
+        bool investigating = stage == WitnessStage.Evidence;
+        bool heading = showStory && (investigating || stage is WitnessStage.Confront or WitnessStage.Combat);
+        missionTitle.transform.parent.gameObject.SetActive(heading);
+        if (visible && showStory && investigating)
             foreach (var row in evidenceRows)
                 row.Advance(Time.unscaledDeltaTime);
-        if (treasureHuntRow.HasContent)
-        {
-            treasureHuntRow.SetListPosition(7f - panelHeight);
-            if (visible)
-                treasureHuntRow.Advance(Time.unscaledDeltaTime);
-        }
-        missionPanel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,
-            panelHeight + (treasureHuntRow.HasContent ? treasureHuntRow.Height : 0f));
+        float bottom = MissionPanelLayout.ArrangeStory(objectiveLabel, evidenceRows, showStory, heading,
+            investigating, stage is WitnessStage.Briefing or WitnessStage.Confront or WitnessStage.Travel);
+        MissionPanelLayout.Present(missionPanel, treasureHunt, visible, bottom);
         miraMarker.SetRequested(CanTalkToMira && stage is WitnessStage.Briefing or WitnessStage.Report);
         azlanMarker.SetRequested(CanInteract && stage == WitnessStage.Confront);
         travelMarker.SetRequested(CanInteract && stage == WitnessStage.Travel && !DistrictTravelSession.WitnessReturnedToCentral);
@@ -166,6 +161,8 @@ public sealed class WitnessMission : MonoBehaviour
         if (editedButton != null)
             editedButton.onClick.RemoveListener(SubmitEdited);
         StopAllCoroutines();
+        if (dialogue != null && azlan != null)
+            dialogue.ReleaseChoiceCamera(Azlan);
         banner.Close();
         if (revealCamera != null)
             revealCamera.enabled = false;
@@ -231,9 +228,6 @@ public sealed class WitnessMission : MonoBehaviour
         Azlan.SetDamageable(false);
         SetStage(WitnessStage.Confront);
     }
-
-    internal IEnumerator ShowTreasureHuntCompletion() =>
-        TreasureHunt.ShowCompletionRow(treasureHuntRow, this, missionPanel.gameObject);
 
     private void Run(IEnumerator action)
     {
@@ -303,6 +297,7 @@ public sealed class WitnessMission : MonoBehaviour
         hud.SetCutsceneActive(true);
         while (Azlan.IsHitReacting)
             yield return null;
+        dialogue.HoldChoiceCamera(Azlan);
         yield return Speak(Azlan, Offer);
         ShowChoice();
     }
@@ -310,6 +305,7 @@ public sealed class WitnessMission : MonoBehaviour
     private void ShowChoice()
     {
         LockControls();
+        dialogue.HoldChoiceCamera(Azlan);
         hud.SetChoiceActive(true);
         hud.SetCutsceneActive(false);
         Cursor.lockState = CursorLockMode.None;
@@ -327,6 +323,7 @@ public sealed class WitnessMission : MonoBehaviour
             return;
 
         choicePanel.SetActive(false);
+        dialogue.ReleaseChoiceCamera(Azlan);
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
         Run(CompleteMission(original));
@@ -376,8 +373,6 @@ public sealed class WitnessMission : MonoBehaviour
         stage = value;
         DistrictTravelSession.WitnessProgress = value;
         bool investigating = stage == WitnessStage.Evidence;
-        bool showHeading = stage is WitnessStage.Evidence or WitnessStage.Confront or WitnessStage.Combat or WitnessStage.Choice;
-        missionTitle.transform.parent.gameObject.SetActive(showHeading);
         azlan.gameObject.SetActive(stage >= WitnessStage.Confront);
         escortOfficer.gameObject.SetActive(stage == WitnessStage.Report && DistrictTravelSession.SubmittedOriginalStatement);
         for (int i = 0; i < EvidenceCount; i++)
@@ -399,12 +394,6 @@ public sealed class WitnessMission : MonoBehaviour
             WitnessStage.Travel => "Return to Central District via Grab Car Box",
             _ => ""
         };
-        var row = (RectTransform)objectiveLabel.transform.parent;
-        row.anchoredPosition = new Vector2(16f, showHeading ? -58f : -7f);
-        float height = stage is WitnessStage.Briefing or WitnessStage.Confront or WitnessStage.Travel ? 76f : 55f;
-        row.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
-        objectiveLabel.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
-        panelHeight = height + (showHeading ? 70f : 15f) + (investigating ? 42f * EvidenceCount : 0f);
     }
 
     private void LockControls()

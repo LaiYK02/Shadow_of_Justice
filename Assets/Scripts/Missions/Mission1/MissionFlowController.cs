@@ -18,7 +18,6 @@ public class MissionFlowController : MonoBehaviour
     private const int ReleaseRewardCoins = 100;
     private const int ReleaseRewardReputation = -10;
     private const int DebriefReputation = 5;
-    private static readonly Vector2 BackdropPadding = new(16f, 12f);
 
     private enum Resolution { Pending, Completing, AwaitingDebrief, Debriefed }
 
@@ -41,12 +40,11 @@ public class MissionFlowController : MonoBehaviour
 
     [Header("Mission Objectives Panel")]
     [SerializeField] private GameObject missionPanel;
-    [SerializeField] private RectTransform missionBackdrop;
     [SerializeField] private GameObject missionTitle;
     [SerializeField] private GameObject missionTitleDivider;
     [SerializeField] private TMP_Text[] objectiveTexts;
     [SerializeField] private TMP_Text chaseObjectiveText;
-    [SerializeField] private TMP_Text treasureHuntObjectiveText;
+    [SerializeField] private TreasureHunt treasureHunt;
 
     [Header("Mission Details")]
     [SerializeField] private string missionNumber = "MISSION 1";
@@ -82,11 +80,9 @@ public class MissionFlowController : MonoBehaviour
     };
 
     private MissionObjectiveRow[] evidenceRows;
-    private readonly Vector3[] backdropCorners = new Vector3[4];
+    private RectTransform storyRows;
     private MissionObjectiveRow sharedObjectiveRow;
-    private MissionObjectiveRow treasureHuntRow;
     private bool[] objectivesCompleted;
-    private float topRowY;
     private bool showMissionTitle;
     private bool officerObjectiveActive;
     private bool missionStarted;
@@ -166,8 +162,8 @@ public class MissionFlowController : MonoBehaviour
                 evidenceRows[i] = CreateRow(objectiveTexts[i]);
         }
         sharedObjectiveRow = CreateRow(chaseObjectiveText);
-        treasureHuntRow = CreateRow(treasureHuntObjectiveText);
-        topRowY = (Array.Find(evidenceRows, row => row != null) ?? sharedObjectiveRow)?.ListPositionY ?? 0f;
+        if (chaseObjectiveText != null)
+            storyRows = chaseObjectiveText.rectTransform.parent.parent as RectTransform;
     }
 
     private void Start()
@@ -225,13 +221,15 @@ public class MissionFlowController : MonoBehaviour
         if (grabCarMarker != null)
             grabCarMarker.SetRequested(canShow && travelObjectiveActive);
 
-        bool hasRows = false;
+        float storyBottom = MissionPanelLayout.TopPadding;
         if (canShow)
         {
             float deltaTime = Time.unscaledDeltaTime;
-            float nextRowY = topRowY;
+            float nextRowY = 0f;
+            if (sharedObjectiveRow?.HasContent == true)
+                MissionPanelLayout.SizeObjective(chaseObjectiveText, travelObjectiveActive);
             bool sharedRowActive = AdvanceRow(sharedObjectiveRow, deltaTime, ref nextRowY);
-            hasRows = sharedRowActive;
+            bool hasRows = sharedRowActive;
             evidenceInstructionActive &= sharedRowActive;
             foreach (var row in evidenceRows)
                 hasRows |= AdvanceRow(row, deltaTime, ref nextRowY);
@@ -244,63 +242,14 @@ public class MissionFlowController : MonoBehaviour
             if (missionTitleDivider != null)
                 missionTitleDivider.SetActive(showMainTitle);
 
-            hasRows |= AdvanceRow(treasureHuntRow, deltaTime, ref nextRowY);
-        }
-
-        bool showPanel = canShow && hasRows;
-        if (missionPanel.activeSelf != showPanel)
-            missionPanel.SetActive(showPanel);
-        if (showPanel && missionBackdrop != null)
-            FitMissionBackdrop();
-    }
-
-    private void FitMissionBackdrop()
-    {
-        Vector2 min = Vector2.positiveInfinity;
-        Vector2 max = Vector2.negativeInfinity;
-        Matrix4x4 worldToPanel = missionPanel.transform.worldToLocalMatrix;
-
-        void IncludeCorners()
-        {
-            foreach (Vector3 corner in backdropCorners)
+            if (hasRows && storyRows != null)
             {
-                Vector2 point = worldToPanel.MultiplyPoint3x4(corner);
-                min = Vector2.Min(min, point);
-                max = Vector2.Max(max, point);
+                float storyTop = MissionPanelLayout.StoryTop(showMainTitle);
+                MissionPanelLayout.SetTop(storyRows, storyTop);
+                storyBottom = storyTop - nextRowY - MissionPanelLayout.RowGap;
             }
         }
-
-        void IncludeTitlePart(GameObject part)
-        {
-            if (part != null && part.activeSelf && part.transform is RectTransform rect)
-            {
-                rect.GetWorldCorners(backdropCorners);
-                IncludeCorners();
-            }
-        }
-
-        void IncludeRow(MissionObjectiveRow row)
-        {
-            if (row?.HasContent == true)
-            {
-                row.GetRestingWorldCorners(backdropCorners);
-                IncludeCorners();
-            }
-        }
-
-        IncludeTitlePart(missionTitle);
-        IncludeTitlePart(missionTitleDivider);
-        IncludeRow(sharedObjectiveRow);
-        foreach (MissionObjectiveRow row in evidenceRows)
-            IncludeRow(row);
-        IncludeRow(treasureHuntRow);
-
-        Vector2 topRight = max + BackdropPadding;
-        Vector2 size = topRight - (min - BackdropPadding);
-        if (missionBackdrop.anchoredPosition != topRight)
-            missionBackdrop.anchoredPosition = topRight;
-        if (missionBackdrop.sizeDelta != size)
-            missionBackdrop.sizeDelta = size;
+        MissionPanelLayout.Present((RectTransform)missionPanel.transform, treasureHunt, canShow, storyBottom);
     }
 
     private static bool AdvanceRow(MissionObjectiveRow row, float deltaTime, ref float nextRowY)
@@ -313,12 +262,9 @@ public class MissionFlowController : MonoBehaviour
         if (!row.HasContent)
             return false;
 
-        nextRowY -= row.Height;
+        nextRowY -= row.Height + MissionPanelLayout.RowGap;
         return true;
     }
-
-    internal IEnumerator ShowTreasureHuntCompletion() =>
-        TreasureHunt.ShowCompletionRow(treasureHuntRow, this, missionPanel);
 
     private void DismissCompletedEvidence()
     {

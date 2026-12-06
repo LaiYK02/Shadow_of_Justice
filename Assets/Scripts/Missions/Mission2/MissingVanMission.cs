@@ -55,7 +55,7 @@ public sealed class MissingVanMission : MonoBehaviour
     [SerializeField] private GameObject missionTitle;
     [SerializeField] private TMP_Text objectiveLabel;
     [SerializeField] private TMP_Text[] evidenceLabels;
-    [SerializeField] private TMP_Text treasureHuntObjectiveText;
+    [SerializeField] private TreasureHunt treasureHunt;
     [SerializeField] private MissionTargetMarker miraMarker;
     [SerializeField] private MissionTargetMarker faridMarker;
     [SerializeField] private MissionTargetMarker travelMarker;
@@ -69,8 +69,6 @@ public sealed class MissingVanMission : MonoBehaviour
     private MissingVanStage stage;
     private MissionBanner banner;
     private MissionObjectiveRow[] evidenceRows;
-    private MissionObjectiveRow treasureHuntRow;
-    private float missionPanelBaseHeight;
     private bool busy;
     private bool controlsLocked;
     private bool[] controlsWereEnabled;
@@ -87,8 +85,6 @@ public sealed class MissingVanMission : MonoBehaviour
     {
         banner = new MissionBanner(hud);
         evidenceRows = Array.ConvertAll(evidenceLabels, label => new MissionObjectiveRow(label, (RectTransform)label.transform.parent));
-        if (treasureHuntObjectiveText != null && treasureHuntObjectiveText.transform.parent is RectTransform treasureRow)
-            treasureHuntRow = new MissionObjectiveRow(treasureHuntObjectiveText, treasureRow);
         controlsWereEnabled = new bool[controls.Length];
         startPanel.gameObject.SetActive(false);
         completedPanel.gameObject.SetActive(false);
@@ -132,19 +128,17 @@ public sealed class MissingVanMission : MonoBehaviour
             Run(OfferChoice());
         }
 
-        bool visible = StoryAvailable && hud.IsVisible && !dialogue.IsPlaying;
-        if (missionPanel.gameObject.activeSelf != visible)
-            missionPanel.gameObject.SetActive(visible);
-        if (visible && stage == MissingVanStage.Evidence)
+        bool visible = hud.IsVisible && !dialogue.IsPlaying;
+        bool showStory = StoryAvailable && stage != MissingVanStage.Choice;
+        bool evidence = stage == MissingVanStage.Evidence;
+        bool heading = showStory && (evidence || stage is MissingVanStage.Question or MissingVanStage.Combat);
+        missionTitle.SetActive(heading);
+        if (visible && showStory && evidence)
             foreach (var row in evidenceRows)
                 row.Advance(Time.unscaledDeltaTime);
-        if (treasureHuntRow?.HasContent == true)
-        {
-            treasureHuntRow.SetListPosition(7f - missionPanelBaseHeight);
-            if (visible)
-                treasureHuntRow.Advance(Time.unscaledDeltaTime);
-        }
-        FitMissionPanel();
+        float bottom = MissionPanelLayout.ArrangeStory(objectiveLabel, evidenceRows, showStory, heading,
+            evidence, stage is MissingVanStage.Briefing or MissingVanStage.Travel);
+        MissionPanelLayout.Present(missionPanel, treasureHunt, visible, bottom);
         miraMarker.SetRequested(CanTalkToMira && stage is MissingVanStage.Briefing or MissingVanStage.Report);
         faridMarker.SetRequested(CanInteract && stage == MissingVanStage.Question);
         travelMarker.SetRequested(CanInteract && stage == MissingVanStage.Travel &&
@@ -158,6 +152,8 @@ public sealed class MissingVanMission : MonoBehaviour
         if (falsifyButton != null)
             falsifyButton.onClick.RemoveListener(FalsifyRecord);
         StopAllCoroutines();
+        if (dialogue != null)
+            dialogue.ReleaseChoiceCamera(farid);
         busy = false;
         banner?.Close();
         UnlockControls();
@@ -268,6 +264,7 @@ public sealed class MissingVanMission : MonoBehaviour
         while (farid.IsHitReacting)
             yield return null;
         FacePlayer();
+        dialogue.HoldChoiceCamera(farid);
         yield return Speak(farid, Offer);
         hud.SetChoiceActive(true);
         hud.SetCutsceneActive(false);
@@ -285,6 +282,7 @@ public sealed class MissingVanMission : MonoBehaviour
         if (busy || stage != MissingVanStage.Choice || !choicePanel.activeSelf)
             return;
         choicePanel.SetActive(false);
+        dialogue.ReleaseChoiceCamera(farid);
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
         Run(CompleteMission(record));
@@ -343,18 +341,6 @@ public sealed class MissingVanMission : MonoBehaviour
         stage = value;
         DistrictTravelSession.MissingVanProgress = value;
         bool evidence = stage == MissingVanStage.Evidence;
-        bool travel = stage == MissingVanStage.Travel;
-        bool showHeading = stage is MissingVanStage.Evidence or MissingVanStage.Question
-            or MissingVanStage.Combat or MissingVanStage.Choice;
-        missionTitle.SetActive(showHeading);
-        var objectiveRow = (RectTransform)objectiveLabel.transform.parent;
-        objectiveRow.anchoredPosition = new Vector2(16f, showHeading ? -58f : -7f);
-        float objectiveHeight = travel ? 76f : 55f;
-        objectiveRow.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, objectiveHeight);
-        objectiveLabel.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, objectiveHeight);
-        float panelHeight = objectiveHeight + (showHeading ? 70f : 15f);
-        missionPanelBaseHeight = panelHeight + (evidence ? 42f * evidenceRows.Length : 0f);
-        FitMissionPanel();
         objectiveLabel.text = stage switch
         {
             MissingVanStage.Briefing => "Talk to Mira outside the print shop",
@@ -371,20 +357,6 @@ public sealed class MissingVanMission : MonoBehaviour
         else
             foreach (var label in evidenceLabels)
                 label.transform.parent.gameObject.SetActive(false);
-    }
-
-    internal IEnumerator ShowTreasureHuntCompletion() =>
-        DistrictTravelSession.WitnessUnlocked && witnessMission != null
-            ? witnessMission.ShowTreasureHuntCompletion()
-            : TreasureHunt.ShowCompletionRow(treasureHuntRow, this, missionPanel.gameObject);
-
-    private void FitMissionPanel()
-    {
-        float height = missionPanelBaseHeight;
-        if (treasureHuntRow?.HasContent == true)
-            height += treasureHuntRow.Height;
-        if (!Mathf.Approximately(missionPanel.rect.height, height))
-            missionPanel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
     }
 
     private static bool HasEvidence(int index) => (DistrictTravelSession.MissingVanEvidence & (1 << index)) != 0;

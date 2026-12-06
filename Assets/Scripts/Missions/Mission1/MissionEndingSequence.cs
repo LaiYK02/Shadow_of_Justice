@@ -137,6 +137,8 @@ public class MissionEndingSequence : MonoBehaviour
             letGoButton.onClick.RemoveListener(ChooseRelease);
 
         StopAllCoroutines();
+        if (dialogueManager != null)
+            dialogueManager.ReleaseChoiceCamera(suspectCombat);
         if (choicePanel != null)
             choicePanel.SetActive(false);
         if (playerHUD != null)
@@ -281,6 +283,7 @@ public class MissionEndingSequence : MonoBehaviour
             }
         }
 
+        dialogueManager.HoldChoiceCamera(suspectCombat);
         dialogueManager.StartDialogue(caughtSuspectDialogue, suspectCombat);
         while (dialogueManager.IsPlaying)
             yield return null;
@@ -291,7 +294,10 @@ public class MissionEndingSequence : MonoBehaviour
     private void ShowChoiceButtons()
     {
         if (choicePanel == null || arrestChoiceText == null || letGoChoiceText == null)
+        {
+            dialogueManager.ReleaseChoiceCamera(suspectCombat);
             return;
+        }
 
         arrestChoiceText.text = arrestChoiceLabel;
         letGoChoiceText.text = letGoChoiceLabel;
@@ -322,6 +328,7 @@ public class MissionEndingSequence : MonoBehaviour
 
         if (!arrest)
         {
+            dialogueManager.ReleaseChoiceCamera(suspectCombat);
             missionFlow.CompleteMission(arrested: false, afterBanner: () => suspectEnemy?.ReturnHome());
             playerHUD?.SetChoiceActive(false);
             RestorePlayerControls();
@@ -330,6 +337,7 @@ public class MissionEndingSequence : MonoBehaviour
 
         playerHUD?.SetChoiceActive(false);
         dialogueManager.StartDialogue(arrestDialogue, suspectCombat);
+        dialogueManager.ReleaseChoiceCamera(suspectCombat);
         while (dialogueManager.IsPlaying)
             yield return null;
 

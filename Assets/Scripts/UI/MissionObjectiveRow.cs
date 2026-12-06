@@ -24,7 +24,6 @@ internal sealed class MissionObjectiveRow
     public bool HasContent => stage != Stage.Hidden || nextText != null;
     public bool IsShowingCompletion => stage == Stage.ShowingCompletion;
     public bool IsDismissing => dismissRequested;
-    public float ListPositionY => restingPosition.y;
     public float Height => row.rect.height;
 
     public MissionObjectiveRow(TMP_Text label, RectTransform row)
@@ -78,14 +77,6 @@ internal sealed class MissionObjectiveRow
 
         row.anchoredPosition += Vector2.up * (y - restingPosition.y);
         restingPosition.y = y;
-    }
-
-    public void GetRestingWorldCorners(Vector3[] corners)
-    {
-        row.GetWorldCorners(corners);
-        Vector3 offset = row.parent.TransformVector(restingPosition - row.anchoredPosition);
-        for (int i = 0; i < corners.Length; i++)
-            corners[i] += offset;
     }
 
     // The owner advances the row only while its HUD panel is visible.

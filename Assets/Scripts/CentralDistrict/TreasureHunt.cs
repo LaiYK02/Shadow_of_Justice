@@ -10,15 +10,17 @@ public sealed class TreasureHunt : MonoBehaviour
     private const float PopupDuration = 1.75f;
     private const float PopupFadeDuration = 0.25f;
     private const float CompletionHold = 3f;
-    private const string FindTreasures = "Find all the treasures.";
+    private const string Objective = "Collect all the treasures";
 
     [SerializeField] private CanvasGroup progressPanel;
     [SerializeField] private TMP_Text progressText;
-    [SerializeField] private MissionFlowController missionFlow;
-    [SerializeField] private MissingVanMission missingVanMission;
+    [SerializeField] private CanvasGroup objectiveSection;
+    [SerializeField] private TMP_Text objectiveText;
     [SerializeField] private bool awardCompletionBonus = true;
 
     private int totalTreasures;
+    private int foundTreasures;
+    private bool showingCompletion;
     private bool completionRewardPending;
     private Coroutine progressRoutine;
 
@@ -39,6 +41,9 @@ public sealed class TreasureHunt : MonoBehaviour
     private void Awake()
     {
         totalTreasures = GetComponentsInChildren<TreasureInteractable>(true).Length;
+        foundTreasures = Pickups.Count;
+        if (objectiveText != null)
+            objectiveText.text = Objective;
         if (progressPanel != null)
             progressPanel.gameObject.SetActive(false);
     }
@@ -50,7 +55,7 @@ public sealed class TreasureHunt : MonoBehaviour
         if (!Pickups.Add(treasureName))
             return;
 
-        int foundTreasures = Pickups.Count;
+        foundTreasures = Pickups.Count;
         if (progressPanel != null && progressText != null)
         {
             progressText.text = $"{foundTreasures}/{totalTreasures}";
@@ -59,10 +64,10 @@ public sealed class TreasureHunt : MonoBehaviour
             progressRoutine = StartCoroutine(ShowProgress(playerHUD));
         }
 
-        if (awardCompletionBonus && foundTreasures == totalTreasures)
+        if (foundTreasures == totalTreasures)
         {
-            completionRewardPending = true;
-            StartCoroutine(AwardCompletionBonus(playerHUD));
+            completionRewardPending = awardCompletionBonus;
+            StartCoroutine(ShowCompletion(playerHUD));
         }
     }
 
@@ -85,34 +90,41 @@ public sealed class TreasureHunt : MonoBehaviour
         progressRoutine = null;
     }
 
-    private IEnumerator AwardCompletionBonus(PlayerHUDController playerHUD)
-    {
-        if (missionFlow != null)
-            yield return missionFlow.ShowTreasureHuntCompletion();
-        else if (missingVanMission != null)
-            yield return missingVanMission.ShowTreasureHuntCompletion();
+    internal bool HasObjective => objectiveSection != null && totalTreasures > 0 &&
+        (showingCompletion || foundTreasures < totalTreasures);
 
-        SettleCompletionReward(playerHUD);
+    internal float LayoutObjective(float top)
+    {
+        bool visible = HasObjective;
+        if (objectiveSection == null)
+            return top;
+        if (objectiveSection.gameObject.activeSelf != visible)
+            objectiveSection.gameObject.SetActive(visible);
+        if (!visible)
+            return top;
+
+        var rect = (RectTransform)objectiveSection.transform;
+        MissionPanelLayout.SetTop(rect, top);
+        return top + rect.rect.height;
     }
 
-    internal static IEnumerator ShowCompletionRow(MissionObjectiveRow row, Behaviour presenter, GameObject panel)
+    private IEnumerator ShowCompletion(PlayerHUDController playerHUD)
     {
-        if (row == null)
-            yield break;
-
-        row.Show(FindTreasures, completed: true);
-
-        float remaining = CompletionHold;
-        while (presenter.isActiveAndEnabled && remaining > 0f)
+        if (objectiveSection != null && objectiveText != null)
         {
-            yield return null;
-            if (panel.activeInHierarchy && row.IsShowingCompletion)
-                remaining -= Time.unscaledDeltaTime;
+            showingCompletion = true;
+            objectiveText.fontStyle |= FontStyles.Strikethrough;
+            float remaining = CompletionHold + PopupFadeDuration;
+            while (remaining > 0f)
+            {
+                yield return null;
+                if (objectiveSection.gameObject.activeInHierarchy && playerHUD.IsVisible)
+                    remaining -= Time.unscaledDeltaTime;
+                objectiveSection.alpha = Mathf.Clamp01(remaining / PopupFadeDuration);
+            }
+            showingCompletion = false;
         }
-
-        row.Dismiss();
-        while (presenter.isActiveAndEnabled && row.HasContent)
-            yield return null;
+        SettleCompletionReward(playerHUD);
     }
 
     internal void SettleCompletionReward(PlayerHUDController playerHUD)
