@@ -15,7 +15,10 @@ public sealed class GameSoundEffects : MonoBehaviour
     [SerializeField] private AudioClip hover;
     [SerializeField] private AudioClip press;
     [SerializeField] private AudioClip coinAdded;
-    [SerializeField] private AudioClip dying;
+    [SerializeField] private AudioClip dyingMale;
+    [SerializeField] private AudioClip dyingFemale;
+    [SerializeField] private AudioClip panelPopUp;
+    [SerializeField] private AudioClip purchase;
     [SerializeField] private AudioClip hit;
     [SerializeField] private AudioClip footstep;
     [SerializeField] private AudioClip sprint;
@@ -78,7 +81,14 @@ public sealed class GameSoundEffects : MonoBehaviour
     internal void PlayHover() => oneShots.PlayOneShot(hover);
     internal void PlayPress() => oneShots.PlayOneShot(press);
     internal void PlayCoinAdded() => oneShots.PlayOneShot(coinAdded, 0.55f);
-    internal void PlayDying() => oneShots.PlayOneShot(dying, 0.8f);
+    internal void PlayDying()
+    {
+        AudioClip clip = PlayerCharacterAppearance.SelectedCharacter == PlayableCharacter.Female ? dyingFemale : dyingMale;
+        oneShots.PlayOneShot(clip, 0.8f);
+    }
+
+    internal void PlayPanelPopUp() => oneShots.PlayOneShot(panelPopUp, 0.6f);
+    internal void PlayPurchase() => oneShots.PlayOneShot(purchase, 0.8f);
     internal void PlayHit() => oneShots.PlayOneShot(hit, 0.8f);
 
     internal void StartTyping(TypewriterEffect owner)

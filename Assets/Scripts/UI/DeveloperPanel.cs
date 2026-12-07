@@ -55,6 +55,7 @@ public sealed class DeveloperPanel : MonoBehaviour
             RefreshOption(option);
 
         gameObject.SetActive(true);
+        GameSoundEffects.Instance?.PlayPanelPopUp();
         backButton.Select();
     }
 

@@ -26,6 +26,7 @@ internal static class DistrictTravelSession
     internal static WitnessStage WitnessProgress { get; set; }
     internal static int WitnessEvidence { get; set; }
     internal static bool SubmittedOriginalStatement { get; set; }
+    internal static bool WitnessEscortDeparted { get; private set; }
     internal static bool WitnessReturnedToCentral { get; private set; }
     internal static readonly Dictionary<string, HashSet<string>> CollectedTreasures = new();
 
@@ -58,9 +59,11 @@ internal static class DistrictTravelSession
         journey = null;
     }
 
-    internal static void Depart(District destination, PlayerTravelProgress.State player)
+    internal static void Depart(District origin, District destination, PlayerTravelProgress.State player)
     {
         journey = (destination, player, true);
+        if (origin == District.OldTown && WitnessProgress == WitnessStage.Travel && SubmittedOriginalStatement)
+            WitnessEscortDeparted = true;
         if (destination == District.CentralDistrict)
             returningToCentralDistrict = true;
         if (NextDestination == destination)
@@ -133,6 +136,7 @@ internal static class DistrictTravelSession
         WitnessProgress = WitnessStage.Briefing;
         WitnessEvidence = 0;
         SubmittedOriginalStatement = false;
+        WitnessEscortDeparted = false;
         WitnessReturnedToCentral = false;
     }
 }

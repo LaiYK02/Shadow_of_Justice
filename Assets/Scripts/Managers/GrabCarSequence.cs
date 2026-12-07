@@ -95,7 +95,7 @@ public sealed class GrabCarSequence : MonoBehaviour
         yield return departure;
 
         changingScene = true;
-        DistrictTravelSession.Depart(destination, progress);
+        DistrictTravelSession.Depart(district, destination, progress);
         SceneManager.LoadSceneAsync(destination.ToString());
     }
 
@@ -168,13 +168,20 @@ public sealed class GrabCarSequence : MonoBehaviour
         if (changingScene)
             return;
 
-        playerModel.gameObject.SetActive(true);
-        player.SetLocomotion(false, false);
-        controller.enabled = controllerWasEnabled;
-        movement.enabled = true;
-        look.enabled = true;
-        interaction.enabled = interactionWasEnabled;
-        hud.SetTravelMenuActive(false);
+        if (playerModel != null)
+            playerModel.gameObject.SetActive(true);
+        if (player != null)
+            player.SetLocomotion(false, false);
+        if (controller != null)
+            controller.enabled = controllerWasEnabled;
+        if (movement != null)
+            movement.enabled = true;
+        if (look != null)
+            look.enabled = true;
+        if (interaction != null)
+            interaction.enabled = interactionWasEnabled;
+        if (hud != null)
+            hud.SetTravelMenuActive(false);
         if (tutorial != null)
             tutorial.SetTravelActive(false);
         Time.timeScale = gameplayTimeScale;

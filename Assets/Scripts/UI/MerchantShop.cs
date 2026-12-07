@@ -223,6 +223,7 @@ public sealed class MerchantShop : MonoBehaviour
         }
 
         purchases[index]++;
+        GameSoundEffects.Instance?.PlayPurchase();
         balanceFrom = displayedBalance;
         balanceTo = hud.Coins;
         balanceElapsed = 0;

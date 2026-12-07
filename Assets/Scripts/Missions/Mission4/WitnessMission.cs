@@ -89,6 +89,8 @@ public sealed class WitnessMission : MonoBehaviour
     internal bool HasActiveFight => activeVisit && stage == WitnessStage.Combat;
     private bool CanInteract => activeVisit && !busy && !dialogue.IsPlaying && hud.IsVisible && !player.IsDead;
     internal bool CanTalkToMira => CanInteract && stage is not (WitnessStage.Combat or WitnessStage.Choice);
+    private bool EscortStationed => DistrictTravelSession.SubmittedOriginalStatement &&
+        (stage == WitnessStage.Report || (stage == WitnessStage.Travel && !DistrictTravelSession.WitnessEscortDeparted));
     private CharacterCombat Azlan => azlan.Combat;
 
     private void Start()
@@ -181,9 +183,13 @@ public sealed class WitnessMission : MonoBehaviour
         if (!CanInteract)
             return false;
 
-        return target == WitnessInteraction.Azlan
-            ? stage == WitnessStage.Confront || (stage is WitnessStage.Report or WitnessStage.Travel && !azlan.IsReturningHome)
-            : target is >= 0 and < EvidenceCount && stage == WitnessStage.Evidence && !HasEvidence(target);
+        return target switch
+        {
+            WitnessInteraction.EscortOfficer => EscortStationed,
+            WitnessInteraction.Azlan => stage == WitnessStage.Confront ||
+                (stage is WitnessStage.Report or WitnessStage.Travel && !azlan.IsReturningHome),
+            _ => target is >= 0 and < EvidenceCount && stage == WitnessStage.Evidence && !HasEvidence(target)
+        };
     }
 
     internal void Use(int target)
@@ -193,6 +199,10 @@ public sealed class WitnessMission : MonoBehaviour
 
         Run(target switch
         {
+            WitnessInteraction.EscortOfficer => Speak(escortOfficer, Lines("Fellow Officer",
+                stage == WitnessStage.Report
+                    ? "Mira’s waiting for you. Talk to her first. I’ll stay close while we arrange a safe place for her."
+                    : "I’ll stay with Mira until her ride gets here. Head to the station and ask the Sheriff about the original transfer order.")),
             WitnessInteraction.Azlan when stage == WitnessStage.Confront => ConfrontAzlan(),
             WitnessInteraction.Azlan => Speak(Azlan, Lines("Azlan",
                 DistrictTravelSession.SubmittedOriginalStatement
@@ -373,11 +383,12 @@ public sealed class WitnessMission : MonoBehaviour
         stage = value;
         DistrictTravelSession.WitnessProgress = value;
         bool investigating = stage == WitnessStage.Evidence;
+        bool showEvidence = stage is WitnessStage.Briefing or WitnessStage.Evidence;
         azlan.gameObject.SetActive(stage >= WitnessStage.Confront);
-        escortOfficer.gameObject.SetActive(stage == WitnessStage.Report && DistrictTravelSession.SubmittedOriginalStatement);
+        escortOfficer.gameObject.SetActive(EscortStationed);
         for (int i = 0; i < EvidenceCount; i++)
         {
-            evidence[i].gameObject.SetActive(investigating && !HasEvidence(i));
+            evidence[i].gameObject.SetActive(showEvidence && !HasEvidence(i));
             if (investigating)
                 evidenceRows[i].Show(HasEvidence(i) ? EvidenceNames[i] : "......", HasEvidence(i));
             else

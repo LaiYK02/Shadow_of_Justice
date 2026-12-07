@@ -1633,6 +1633,11 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 300265532}
   m_CullTransparentMesh: 1
+--- !u!1 &315629972 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 8807409001322560406, guid: 33096624ec611874e80d369a2cedfee9, type: 3}
+  m_PrefabInstance: {fileID: 6623428216668341805}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &321745997
 GameObject:
   m_ObjectHideFlags: 0
@@ -6289,6 +6294,18 @@ RectTransform:
   m_CorrespondingSourceObject: {fileID: 3578027379741814086, guid: 33096624ec611874e80d369a2cedfee9, type: 3}
   m_PrefabInstance: {fileID: 6623428216668341805}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &1134909018
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 315629972}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 719d8ebbbf3a84041959728c29d46f0e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PanelPopUpSound
 --- !u!1001 &1167998203
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -9423,6 +9440,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2099830338}
+  - component: {fileID: 2099830339}
   m_Layer: 5
   m_Name: CharacterSelectionPanel
   m_TagString: Untagged
@@ -9452,6 +9470,18 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &2099830339
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2099830337}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 719d8ebbbf3a84041959728c29d46f0e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PanelPopUpSound
 --- !u!1 &2112950064
 GameObject:
   m_ObjectHideFlags: 0
@@ -9779,6 +9809,9 @@ PrefabInstance:
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 8807409001322560406, guid: 33096624ec611874e80d369a2cedfee9, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1134909018}
     - targetCorrespondingSourceObject: {fileID: 2977191464958963664, guid: 33096624ec611874e80d369a2cedfee9, type: 3}
       insertIndex: -1
       addedObject: {fileID: 6623428216668341811}

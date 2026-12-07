@@ -4,6 +4,7 @@ using UnityEngine;
 public sealed class WitnessInteraction : PlayerInteractable
 {
     internal const int Azlan = -1;
+    internal const int EscortOfficer = -2;
 
     [SerializeField] private WitnessMission mission;
     [SerializeField] private int target;
