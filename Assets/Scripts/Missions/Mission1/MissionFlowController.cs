@@ -416,6 +416,8 @@ public class MissionFlowController : MonoBehaviour
     private IEnumerator ReadEvidence(string objectiveId, int index)
     {
         readingEvidence = true;
+        if (objectiveId == "victim")
+            GameSoundEffects.Instance?.PlayPlayerIncidentReaction();
         dialogueManager.StartPlayerDialogue(evidenceFindings[index]);
         while (dialogueManager.IsPlaying)
             yield return null;
@@ -440,6 +442,7 @@ public class MissionFlowController : MonoBehaviour
             return;
 
         objectivesCompleted[index] = true;
+        GameSoundEffects.Instance?.PlayEvidenceCollected();
         evidenceRows[index]?.MarkComplete(objectiveNames[index]);
         Debug.Log("Objective completed: " + objectiveNames[index]);
 

@@ -11,12 +11,14 @@ public abstract class PlayerInteractable : MonoBehaviour
     [SerializeField] private Collider targetCollider;
     [Tooltip("World Space Canvas or ButtonHint object.")]
     [SerializeField] private GameObject interactionPrompt;
+    [SerializeField] private NpcGreeting greeting;
 
     public float InteractionRange => interactionRange;
     public Collider TargetCollider => targetCollider;
     public GameObject Prompt => interactionPrompt;
     public abstract bool CanInteract { get; }
     public abstract void Interact();
+    internal void PlayGreeting() => GameSoundEffects.Instance?.PlayGreeting(greeting);
     internal virtual bool AllowsSightPast(Collider obstruction) => false;
 
     protected virtual void Awake()

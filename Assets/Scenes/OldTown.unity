@@ -240,6 +240,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 719d8ebbbf3a84041959728c29d46f0e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PanelPopUpSound
+  cue: 0
 --- !u!1 &4445061
 GameObject:
   m_ObjectHideFlags: 0
@@ -5393,6 +5394,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 719d8ebbbf3a84041959728c29d46f0e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PanelPopUpSound
+  cue: 2
 --- !u!1001 &166990682
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -5825,6 +5827,7 @@ MonoBehaviour:
   interactionRange: 2.5
   targetCollider: {fileID: 176667068}
   interactionPrompt: {fileID: 410079116}
+  greeting: 2
   shop: {fileID: 1388341584}
 --- !u!136 &176667068
 CapsuleCollider:
@@ -9455,6 +9458,7 @@ MonoBehaviour:
   interactionRange: 3
   targetCollider: {fileID: 261092160}
   interactionPrompt: {fileID: 827926549}
+  greeting: 1
   mission: {fileID: 1073507664}
   target: -2
   supportingSurface: {fileID: 0}
@@ -14341,6 +14345,7 @@ MonoBehaviour:
   interactionRange: 3
   targetCollider: {fileID: 465687040}
   interactionPrompt: {fileID: 1632866722}
+  greeting: 0
   mission: {fileID: 1073507664}
   target: 3
   supportingSurface: {fileID: 0}
@@ -15031,6 +15036,7 @@ MonoBehaviour:
   interactionRange: 2.8
   targetCollider: {fileID: 1090620204}
   interactionPrompt: {fileID: 1404019148}
+  greeting: 0
   mission: {fileID: 1073507663}
   evidenceIndex: 0
   overlappingProp: {fileID: 0}
@@ -19872,6 +19878,7 @@ MonoBehaviour:
   interactionRange: 3
   targetCollider: {fileID: 667319016}
   interactionPrompt: {fileID: 1789306686}
+  greeting: 0
   mission: {fileID: 1073507664}
   target: 0
   supportingSurface: {fileID: 0}
@@ -20121,6 +20128,7 @@ MonoBehaviour:
   interactionRange: 3
   targetCollider: {fileID: 709197340}
   interactionPrompt: {fileID: 1654153739}
+  greeting: 1
   mission: {fileID: 1073507663}
   evidenceIndex: -1
   overlappingProp: {fileID: 0}
@@ -25980,6 +25988,7 @@ MonoBehaviour:
   interactionRange: 2.8
   targetCollider: {fileID: 352798682}
   interactionPrompt: {fileID: 911327334}
+  greeting: 0
   mission: {fileID: 1073507663}
   evidenceIndex: 3
   overlappingProp: {fileID: 0}
@@ -26592,6 +26601,7 @@ MonoBehaviour:
   interactionRange: 3
   targetCollider: {fileID: 1182150928}
   interactionPrompt: {fileID: 91517832}
+  greeting: 2
   mission: {fileID: 1073507664}
   target: -1
   supportingSurface: {fileID: 0}
@@ -26768,6 +26778,7 @@ MonoBehaviour:
   interactionRange: 3
   targetCollider: {fileID: 889026039}
   interactionPrompt: {fileID: 1393198401}
+  greeting: 0
   mission: {fileID: 1073507664}
   target: 2
   supportingSurface: {fileID: 0}
@@ -39919,6 +39930,7 @@ MonoBehaviour:
   interactionRange: 3
   targetCollider: {fileID: 1787772322}
   interactionPrompt: {fileID: 1983725580}
+  greeting: 3
   mission: {fileID: 1073507663}
   witnessMission: {fileID: 1073507664}
 --- !u!1 &1345025951
@@ -40136,6 +40148,7 @@ MonoBehaviour:
   interactionRange: 3
   targetCollider: {fileID: 1349282726}
   interactionPrompt: {fileID: 1793209847}
+  greeting: 0
   mission: {fileID: 1073507664}
   target: 1
   supportingSurface: {fileID: 1376234792}
@@ -46775,6 +46788,7 @@ MonoBehaviour:
   interactionRange: 2.8
   targetCollider: {fileID: 105870998}
   interactionPrompt: {fileID: 116796887}
+  greeting: 0
   mission: {fileID: 1073507663}
   evidenceIndex: 1
   overlappingProp: {fileID: 0}
@@ -53280,6 +53294,7 @@ MonoBehaviour:
   interactionRange: 2.8
   targetCollider: {fileID: 1664525430}
   interactionPrompt: {fileID: 145650061}
+  greeting: 0
   mission: {fileID: 1073507663}
   evidenceIndex: 2
   overlappingProp: {fileID: 1187611278}
@@ -55310,6 +55325,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 719d8ebbbf3a84041959728c29d46f0e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PanelPopUpSound
+  cue: 1
 --- !u!1001 &1864397440
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -61420,6 +61436,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 719d8ebbbf3a84041959728c29d46f0e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PanelPopUpSound
+  cue: 0
 --- !u!1 &2034986338
 GameObject:
   m_ObjectHideFlags: 0

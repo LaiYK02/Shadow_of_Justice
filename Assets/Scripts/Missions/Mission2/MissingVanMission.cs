@@ -221,6 +221,7 @@ public sealed class MissingVanMission : MonoBehaviour
     {
         yield return Speak(player, Lines("You", Discoveries[index]));
         DistrictTravelSession.MissingVanEvidence |= 1 << index;
+        GameSoundEffects.Instance?.PlayEvidenceCollected();
         evidenceRows[index].MarkComplete(EvidenceNames[index]);
         if (DistrictTravelSession.MissingVanEvidence == AllEvidence)
             yield return FinishInvestigation();

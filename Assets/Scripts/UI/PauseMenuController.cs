@@ -210,15 +210,16 @@ public sealed class PauseMenuController : MonoBehaviour
         }
     }
 
-    private void JumpToMission(District district)
+    private void JumpToMission(StoryMission mission)
     {
-        if (!isPaused || !DeveloperMode.Enabled || playerProgress == null || !Application.CanStreamedLevelBeLoaded(district.ToString()))
+        string sceneName = DistrictTravelSession.DistrictFor(mission).ToString();
+        if (!isPaused || !DeveloperMode.Enabled || playerProgress == null || !Application.CanStreamedLevelBeLoaded(sceneName))
             return;
 
-        DistrictTravelSession.JumpToMission(district, playerProgress.Capture());
+        DistrictTravelSession.JumpToMission(mission, playerProgress.Capture());
         RestoreGameplay();
         Time.timeScale = 1f;
-        SceneManager.LoadScene(district.ToString());
+        SceneManager.LoadScene(sceneName);
     }
 
     private void BackToMainMenu()

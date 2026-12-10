@@ -9,7 +9,8 @@ public sealed class DeveloperPanel : MonoBehaviour
     [Serializable]
     private sealed class MissionButton
     {
-        public District district;
+        [UnityEngine.Serialization.FormerlySerializedAs("district")]
+        public StoryMission mission;
         public Button button;
         public GameObject currentMarker;
     }
@@ -32,10 +33,10 @@ public sealed class DeveloperPanel : MonoBehaviour
     private static readonly Color OnText = new Color32(199, 255, 228, 255);
     private static readonly Color OffText = new Color32(174, 197, 214, 255);
 
-    internal void Initialize(Action<District> jump, Action<DeveloperOption> toggle, Action back)
+    internal void Initialize(Action<StoryMission> jump, Action<DeveloperOption> toggle, Action back)
     {
         foreach (MissionButton mission in missions)
-            mission.button.onClick.AddListener(() => jump(mission.district));
+            mission.button.onClick.AddListener(() => jump(mission.mission));
 
         foreach (OptionButton option in options)
             option.button.onClick.AddListener(() =>
@@ -50,7 +51,7 @@ public sealed class DeveloperPanel : MonoBehaviour
     internal void Open()
     {
         foreach (MissionButton mission in missions)
-            mission.currentMarker.SetActive(mission.district == DistrictTravelSession.LatestStoryDistrict);
+            mission.currentMarker.SetActive(mission.mission == DistrictTravelSession.LatestStoryMission);
         foreach (OptionButton option in options)
             RefreshOption(option);
 

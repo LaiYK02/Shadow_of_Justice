@@ -29,5 +29,6 @@ public sealed class FirstAidKit : MonoBehaviour
         availableAt = Time.time + respawnDelay;
         body.SetActive(false);
         recoveryOverlay.PlayHealingEffect();
+        GameSoundEffects.Instance?.PlayHealing();
     }
 }

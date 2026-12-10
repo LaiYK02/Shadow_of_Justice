@@ -8,6 +8,8 @@ internal enum District
     HarbourDistrict
 }
 
+internal enum StoryMission { MurderersTrail, MissingVan, WrongManifest, WitnessOnRecord, LastReport }
+
 internal static class DistrictTravelSession
 {
     internal static bool? ArrestedFirstSuspect { get; set; }
@@ -40,6 +42,18 @@ internal static class DistrictTravelSession
     internal static District LatestStoryDistrict => MissingVanProgress == MissingVanStage.Travel
         ? District.HarbourDistrict
         : ArrestedFirstSuspect.HasValue ? District.OldTown : District.CentralDistrict;
+
+    internal static StoryMission LatestStoryMission => LastReportUnlocked ? StoryMission.LastReport
+        : WitnessUnlocked ? StoryMission.WitnessOnRecord
+        : MissingVanProgress == MissingVanStage.Travel ? StoryMission.WrongManifest
+        : ArrestedFirstSuspect.HasValue ? StoryMission.MissingVan : StoryMission.MurderersTrail;
+
+    internal static District DistrictFor(StoryMission mission) => mission switch
+    {
+        StoryMission.MissingVan or StoryMission.WitnessOnRecord => District.OldTown,
+        StoryMission.WrongManifest => District.HarbourDistrict,
+        _ => District.CentralDistrict
+    };
 
     internal static bool IsStoryAvailable(District district) => !DeveloperMode.Enabled || district <= LatestStoryDistrict;
 
@@ -96,11 +110,16 @@ internal static class DistrictTravelSession
 
     internal static bool IsArriving(District district) => journey is { byGrabCar: true } trip && trip.destination == district;
 
-    internal static void JumpToMission(District district, PlayerTravelProgress.State player)
+    internal static void JumpToMission(StoryMission mission, PlayerTravelProgress.State player)
     {
-        bool skipFirst = district >= District.OldTown;
-        bool skipSecond = district == District.HarbourDistrict;
+        bool skipFirst = mission >= StoryMission.MissingVan;
+        bool skipSecond = mission >= StoryMission.WrongManifest;
+        bool skipThird = mission >= StoryMission.WitnessOnRecord;
+        bool skipFourth = mission >= StoryMission.LastReport;
         bool secondWasFinished = MissingVanProgress == MissingVanStage.Travel;
+        bool thirdWasFinished = ManifestProgress is ManifestStage.Report or ManifestStage.Complete;
+        bool originalStatement = WitnessProgress is not (WitnessStage.Report or WitnessStage.Travel) ||
+            SubmittedOriginalStatement;
 
         HasDeveloperCheckpoint = true;
         ArrestedFirstSuspect = skipFirst ? ArrestedFirstSuspect ?? true : null;
@@ -108,12 +127,20 @@ internal static class DistrictTravelSession
         MissingVanProgress = skipSecond ? MissingVanStage.Travel : MissingVanStage.Briefing;
         MissingVanEvidence = skipSecond ? MissingVanMission.AllEvidence : 0;
         RecordedVanTheft = skipSecond && (!secondWasFinished || RecordedVanTheft);
-        ManifestProgress = ManifestStage.Briefing;
-        ManifestEvidence = 0;
-        SubmittedBothManifests = false;
+        ManifestProgress = skipThird ? ManifestStage.Complete : ManifestStage.Briefing;
+        ManifestEvidence = skipThird ? WrongManifestMission.AllEvidence : 0;
+        SubmittedBothManifests = skipThird && (!thirdWasFinished || SubmittedBothManifests);
         ResetWitness();
+        if (skipFourth)
+        {
+            WitnessVisitStarted = true;
+            WitnessProgress = WitnessStage.Travel;
+            WitnessEvidence = WitnessMission.AllEvidence;
+            SubmittedOriginalStatement = originalStatement;
+            WitnessEscortDeparted = originalStatement;
+        }
         NextDestination = null;
-        journey = (district, player, false);
+        journey = (DistrictFor(mission), player, false);
         DeveloperMode.RestoreStoryTravel();
     }
 

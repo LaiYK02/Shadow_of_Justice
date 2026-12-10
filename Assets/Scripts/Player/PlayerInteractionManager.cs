@@ -40,7 +40,11 @@ public class PlayerInteractionManager : MonoBehaviour
             PlayerInteractable target = selected;
             selected = null;
             SetPromptTarget(null);
-            if (target != null && target.isActiveAndEnabled && target.CanInteract) target.Interact();
+            if (target != null && target.isActiveAndEnabled && target.CanInteract)
+            {
+                target.PlayGreeting();
+                target.Interact();
+            }
         }
     }
 

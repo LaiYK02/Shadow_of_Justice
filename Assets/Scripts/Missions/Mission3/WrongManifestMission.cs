@@ -10,7 +10,7 @@ internal enum ManifestStage { Briefing, Evidence, Question, Combat, Choice, Repo
 public sealed class WrongManifestMission : MonoBehaviour
 {
     private const int EvidenceCount = 4;
-    private const int AllEvidence = (1 << EvidenceCount) - 1;
+    internal const int AllEvidence = (1 << EvidenceCount) - 1;
     private const float BannerFade = 0.5f;
     private const float BannerHold = 2f;
 
@@ -233,6 +233,7 @@ public sealed class WrongManifestMission : MonoBehaviour
             yield return null;
 
         DistrictTravelSession.ManifestEvidence |= 1 << index;
+        GameSoundEffects.Instance?.PlayEvidenceCollected();
         evidenceRows[index].MarkComplete(EvidenceNames[index]);
         if (DistrictTravelSession.ManifestEvidence == AllEvidence)
             yield return FinishInvestigation();

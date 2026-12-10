@@ -11,7 +11,7 @@ internal enum WitnessStage { Briefing, Evidence, Confront, Combat, Choice, Repor
 public sealed class WitnessMission : MonoBehaviour
 {
     private const int EvidenceCount = 4;
-    private const int AllEvidence = (1 << EvidenceCount) - 1;
+    internal const int AllEvidence = (1 << EvidenceCount) - 1;
     private const float FadeTime = 0.5f;
     private const float BannerTime = 2f;
 
@@ -265,6 +265,7 @@ public sealed class WitnessMission : MonoBehaviour
             yield return null;
 
         DistrictTravelSession.WitnessEvidence |= 1 << index;
+        GameSoundEffects.Instance?.PlayEvidenceCollected();
         evidence[index].gameObject.SetActive(false);
         evidenceRows[index].MarkComplete(EvidenceNames[index]);
         if (DistrictTravelSession.WitnessEvidence == AllEvidence)

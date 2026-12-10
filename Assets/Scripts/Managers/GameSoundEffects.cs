@@ -1,5 +1,7 @@
 using UnityEngine;
 
+internal enum NpcGreeting { None, MaleHello1, MaleHello2, FemaleHello1, FemaleHello2 }
+
 [DisallowMultipleComponent]
 public sealed class GameSoundEffects : MonoBehaviour
 {
@@ -22,6 +24,16 @@ public sealed class GameSoundEffects : MonoBehaviour
     [SerializeField] private AudioClip hit;
     [SerializeField] private AudioClip footstep;
     [SerializeField] private AudioClip sprint;
+    [SerializeField] private AudioClip evidenceCollected;
+    [SerializeField] private AudioClip healing;
+    [SerializeField] private AudioClip missionStart;
+    [SerializeField] private AudioClip missionCompleted;
+    [SerializeField] private AudioClip hello1Male;
+    [SerializeField] private AudioClip hello2Male;
+    [SerializeField] private AudioClip hello1Female;
+    [SerializeField] private AudioClip hello2Female;
+    [SerializeField] private AudioClip ohNoMale;
+    [SerializeField] private AudioClip ohNoFemale;
 
     [SerializeField] private Transform player;
 
@@ -90,6 +102,29 @@ public sealed class GameSoundEffects : MonoBehaviour
     internal void PlayPanelPopUp() => oneShots.PlayOneShot(panelPopUp, 0.6f);
     internal void PlayPurchase() => oneShots.PlayOneShot(purchase, 0.8f);
     internal void PlayHit() => oneShots.PlayOneShot(hit, 0.8f);
+
+    internal void PlayEvidenceCollected() => PlayCue(evidenceCollected, 0.65f);
+    internal void PlayHealing() => PlayCue(healing, 0.75f);
+    internal void PlayMissionStart() => PlayCue(missionStart, 0.8f);
+    internal void PlayMissionCompleted() => PlayCue(missionCompleted, 0.8f);
+
+    internal void PlayGreeting(NpcGreeting greeting) => PlayCue(greeting switch
+    {
+        NpcGreeting.MaleHello1 => hello1Male,
+        NpcGreeting.MaleHello2 => hello2Male,
+        NpcGreeting.FemaleHello1 => hello1Female,
+        NpcGreeting.FemaleHello2 => hello2Female,
+        _ => null
+    }, 0.8f);
+
+    internal void PlayPlayerIncidentReaction() => PlayCue(
+        PlayerCharacterAppearance.SelectedCharacter == PlayableCharacter.Female ? ohNoFemale : ohNoMale, 0.8f);
+
+    private void PlayCue(AudioClip clip, float volume)
+    {
+        if (clip != null)
+            oneShots.PlayOneShot(clip, volume);
+    }
 
     internal void StartTyping(TypewriterEffect owner)
     {

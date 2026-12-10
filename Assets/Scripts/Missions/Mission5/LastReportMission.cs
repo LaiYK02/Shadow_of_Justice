@@ -239,6 +239,7 @@ public sealed class LastReportMission : MonoBehaviour
             yield return null;
 
         DistrictTravelSession.LastReportEvidence |= 1 << index;
+        GameSoundEffects.Instance?.PlayEvidenceCollected();
         evidenceSites[index].SetActive(false);
         evidenceRows[index].MarkComplete(Clues[index].Name);
         if (DistrictTravelSession.LastReportEvidence != AllEvidence)
