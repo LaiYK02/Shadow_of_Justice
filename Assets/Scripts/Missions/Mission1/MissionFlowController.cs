@@ -206,7 +206,7 @@ public class MissionFlowController : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (missionPanel == null)
+        if (missionPanel == null || DistrictTravelSession.LastReportUnlocked)
             return;
 
         bool canShow = (playerHUD == null || playerHUD.IsVisible) &&

@@ -119,6 +119,9 @@ public class MissionEndingSequence : MonoBehaviour
 
     private void OnEnable()
     {
+        if (DistrictTravelSession.LastReportUnlocked)
+            return;
+
         if (missionFlow != null)
             missionFlow.MissionCompleted += HandleMissionCompleted;
         if (arrestButton != null)
@@ -129,6 +132,9 @@ public class MissionEndingSequence : MonoBehaviour
 
     private void OnDisable()
     {
+        if (DistrictTravelSession.LastReportUnlocked)
+            return;
+
         if (missionFlow != null)
             missionFlow.MissionCompleted -= HandleMissionCompleted;
         if (arrestButton != null)
@@ -304,6 +310,7 @@ public class MissionEndingSequence : MonoBehaviour
         letGoChoiceText.text = letGoChoiceLabel;
         playerHUD?.SetChoiceActive(true);
         choicePanel.SetActive(true);
+        arrestButton?.Select();
 
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;

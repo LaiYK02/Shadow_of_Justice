@@ -28,6 +28,10 @@ internal static class DistrictTravelSession
     internal static bool SubmittedOriginalStatement { get; set; }
     internal static bool WitnessEscortDeparted { get; private set; }
     internal static bool WitnessReturnedToCentral { get; private set; }
+    internal static bool LastReportUnlocked => WitnessProgress == WitnessStage.Travel;
+    internal static LastReportStage LastReportProgress { get; set; }
+    internal static int LastReportEvidence { get; set; }
+    internal static bool? FiledFullReport { get; set; }
     internal static readonly Dictionary<string, HashSet<string>> CollectedTreasures = new();
 
     private static (District destination, PlayerTravelProgress.State player, bool byGrabCar)? journey;
@@ -138,5 +142,8 @@ internal static class DistrictTravelSession
         SubmittedOriginalStatement = false;
         WitnessEscortDeparted = false;
         WitnessReturnedToCentral = false;
+        LastReportProgress = LastReportStage.Briefing;
+        LastReportEvidence = 0;
+        FiledFullReport = null;
     }
 }

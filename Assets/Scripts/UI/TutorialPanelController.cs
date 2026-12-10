@@ -28,7 +28,6 @@ public class TutorialPanelController : MonoBehaviour
 
     private RectTransform panelRect;
     private Vector2 originalPosition;
-    private Vector2 originalSize;
     private Vector3 originalScale;
     private Coroutine tutorialCoroutine;
     private float panelAlpha;
@@ -83,7 +82,6 @@ public class TutorialPanelController : MonoBehaviour
         }
 
         originalPosition = panelRect.anchoredPosition;
-        originalSize = panelRect.sizeDelta;
         originalScale = panelRect.localScale;
         SetPanelAlpha(0f);
         tutorialPanel.SetActive(false);
@@ -163,7 +161,6 @@ public class TutorialPanelController : MonoBehaviour
     private void ResetPanel()
     {
         tutorialPanel.SetActive(false);
-        panelRect.sizeDelta = originalSize;
         panelRect.anchoredPosition = originalPosition;
         panelRect.localScale = originalScale;
         SetPanelAlpha(0f);
@@ -172,9 +169,6 @@ public class TutorialPanelController : MonoBehaviour
 
     private void SetTutorialContent(GameObject content)
     {
-        panelRect.sizeDelta = content == rewardsTutorialContent && content != null
-            ? ((RectTransform)content.transform).sizeDelta
-            : originalSize;
         if (firstTutorialContent != null)
             firstTutorialContent.SetActive(firstTutorialContent == content);
 

@@ -19,6 +19,7 @@ public sealed class DeathRespawnManager : MonoBehaviour
     [SerializeField] private MissingVanMission missingVanMission;
     [SerializeField] private WrongManifestMission wrongManifestMission;
     [SerializeField] private WitnessMission witnessMission;
+    [SerializeField] private LastReportMission lastReportMission;
 
     private const int RespawnCost = 50;
     private const float SlowSpeed = 0.22f;
@@ -147,6 +148,7 @@ public sealed class DeathRespawnManager : MonoBehaviour
         missingVanMission?.RetryAfterPlayerDeath();
         wrongManifestMission?.RetryAfterPlayerDeath();
         witnessMission?.RetryAfterPlayerDeath();
+        lastReportMission?.RetryAfterPlayerDeath();
         hud.AddRewards(-RespawnCost, 0);
         PositionAtRecoveryPoint();
         respawnCamera.enabled = true;
