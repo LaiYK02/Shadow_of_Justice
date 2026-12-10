@@ -82,6 +82,7 @@ public sealed class PauseMenuController : MonoBehaviour
 
     private void Pause()
     {
+        PlayerHitStop.ReleaseForTimeScaleChange();
         if (Time.timeScale <= 0f || (playerHud != null && !playerHud.IsVisible))
             return;
 

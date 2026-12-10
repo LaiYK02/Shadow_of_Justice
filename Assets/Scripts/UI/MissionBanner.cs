@@ -13,6 +13,7 @@ internal sealed class MissionBanner
 
     public IEnumerator Play(GameObject panel, CanvasGroup fade, float fadeIn, float hold, float fadeOut)
     {
+        PlayerHitStop.ReleaseForTimeScaleChange();
         activePanel = panel;
         previousTimeScale = Time.timeScale;
         previousFixedDeltaTime = Time.fixedDeltaTime;

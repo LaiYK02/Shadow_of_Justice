@@ -354,7 +354,10 @@ public class MissionFlowController : MonoBehaviour
         }
 
         if (playerHUD != null)
+        {
             playerHUD.AddRewards(coins, reputation);
+            playerHUD.GetComponentInParent<TutorialPanelController>()?.ShowRewardsTutorial();
+        }
 
         showMissionTitle = false;
         officerObjectiveActive = true;

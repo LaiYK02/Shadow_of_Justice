@@ -152,10 +152,12 @@ public class PlayerMovement : MonoBehaviour
     private void Update()
     {
         RefreshDeveloperEnergy();
-        if (!controlsUnlocked || cameraTarget == null || combat.IsDead || Time.timeScale <= 0f)
+        bool canControlPlayer = controlsUnlocked && cameraTarget != null && !combat.IsDead;
+        if (!canControlPlayer || Time.timeScale <= 0f)
         {
             ClearCombatInput();
-            combatLock?.ReleaseTarget();
+            if (!canControlPlayer || !PlayerHitStop.IsActive)
+                combatLock?.ReleaseTarget();
             return;
         }
 

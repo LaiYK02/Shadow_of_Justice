@@ -70,7 +70,8 @@ public class CharacterCombat : MonoBehaviour
     public event System.Action PerfectBlocked;
     public event System.Action GuardBlocked;
     internal event System.Action Died;
-    internal event System.Action SurvivedCharacterHit;
+    internal event System.Action TookCharacterHit;
+    internal event System.Action<bool> LandedCharacterHit;
 
     public float Health { get; private set; }
     internal float MaxHealth => maxHealth;
@@ -256,6 +257,8 @@ public class CharacterCombat : MonoBehaviour
             FlyingKickHasHit = true;
     }
 
+    internal void ReportLandedHit(bool flyingKick) => LandedCharacterHit?.Invoke(flyingKick);
+
     private bool TryGetAnimationState(int stateHash, out AnimatorStateInfo state)
     {
         state = default;
@@ -368,6 +371,7 @@ public class CharacterCombat : MonoBehaviour
         if (isPlayer && DeveloperMode.Has(DeveloperOption.GodMode))
             return false;
 
+        bool flyingKick = spear == null && attacker != null && attacker.IsFlyingKicking;
         bool oneHit = !isPlayer && attacker != null && attacker.isPlayer && DeveloperMode.Has(DeveloperOption.OnePunchMan);
         Health = oneHit ? 0f : Mathf.Max(0f, Health - (IsStunned ? damage * 2f : damage));
         UpdateHealthBar();
@@ -394,10 +398,13 @@ public class CharacterCombat : MonoBehaviour
             }
             else if (!preserveStunOnHit)
                 PlayHitReaction(attacker);
-            if (attacker != null)
-                SurvivedCharacterHit?.Invoke();
         }
 
+        if (attacker != null)
+        {
+            TookCharacterHit?.Invoke();
+            attacker.ReportLandedHit(flyingKick);
+        }
         return true;
     }
 

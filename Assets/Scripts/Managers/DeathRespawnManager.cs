@@ -39,6 +39,7 @@ public sealed class DeathRespawnManager : MonoBehaviour
     private PlayerInteractionManager interaction;
     private ThirdPersonCameraLook look;
     private PlayerHitCameraShake hitShake;
+    private PlayerHitStop hitStop;
     private bool playing;
     private bool movementWasEnabled;
     private bool interactionWasEnabled;
@@ -72,7 +73,8 @@ public sealed class DeathRespawnManager : MonoBehaviour
     private void OnEnable()
     {
         player.Died += BeginRespawn;
-        player.SurvivedCharacterHit += ShakeOnHit;
+        player.TookCharacterHit += PlayDamageFeedback;
+        player.LandedCharacterHit += PlayAttackFeedback;
     }
 
     private void OnDisable()
@@ -80,25 +82,49 @@ public sealed class DeathRespawnManager : MonoBehaviour
         if (player != null)
         {
             player.Died -= BeginRespawn;
-            player.SurvivedCharacterHit -= ShakeOnHit;
+            player.TookCharacterHit -= PlayDamageFeedback;
+            player.LandedCharacterHit -= PlayAttackFeedback;
         }
         if (hitShake != null)
             hitShake.Stop();
+        if (hitStop != null)
+            hitStop.Stop();
+        if (overlay != null)
+            overlay.StopDamageVignette();
         StopAllCoroutines();
         RestoreGameplay();
     }
 
-    private void ShakeOnHit()
+    private PlayerHitCameraShake GetHitShake()
     {
         if (hitShake == null && !followCamera.TryGetComponent(out hitShake))
             hitShake = followCamera.gameObject.AddComponent<PlayerHitCameraShake>();
-        hitShake.Play();
+        return hitShake;
+    }
+
+    private void PlayDamageFeedback()
+    {
+        overlay.PlayDamageVignette();
+        if (!player.IsDead)
+            GetHitShake().Play();
+    }
+
+    private void PlayAttackFeedback(bool flyingKick)
+    {
+        if (player.IsDead || !hud.IsVisible)
+            return;
+
+        GetHitShake().PlayAttackImpact(flyingKick);
+        if (hitStop == null)
+            hitStop = gameObject.AddComponent<PlayerHitStop>();
+        hitStop.Play(flyingKick);
     }
 
     private void BeginRespawn()
     {
         if (playing)
             return;
+        PlayerHitStop.ReleaseForTimeScaleChange();
 
         GameSoundEffects.Instance?.PlayDying();
         if (hitShake != null)

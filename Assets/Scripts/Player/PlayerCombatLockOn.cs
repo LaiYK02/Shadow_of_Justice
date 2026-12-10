@@ -141,7 +141,8 @@ public sealed class PlayerCombatLockOn : MonoBehaviour
         Vector3 viewport = playerCamera.WorldToViewportPoint(AimPoint);
         if (!IsInView(viewport))
         {
-            ReleaseTarget();
+            if (marker != null)
+                marker.gameObject.SetActive(false);
             return;
         }
 

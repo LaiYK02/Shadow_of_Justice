@@ -33396,6 +33396,7 @@ GameObject:
   m_Component:
   - component: {fileID: 967405893}
   - component: {fileID: 967405892}
+  - component: {fileID: 967405894}
   m_Layer: 5
   m_Name: ReputationBar
   m_TagString: Untagged
@@ -33476,6 +33477,18 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 22}
   m_SizeDelta: {x: 640, y: 44}
   m_Pivot: {x: 0.5, y: 0}
+--- !u!225 &967405894
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 967405891}
+  m_Enabled: 1
+  m_Alpha: 1
+  m_Interactable: 0
+  m_BlocksRaycasts: 0
+  m_IgnoreParentGroups: 0
 --- !u!1 &968869877 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: -6775926396019252032, guid: 215b6075165b3ba48b711f36fa101d0f, type: 3}
@@ -45917,6 +45930,8 @@ MonoBehaviour:
   coinText: {fileID: 1464312051}
   coinChangeText: {fileID: 1314899225}
   reputationBar: {fileID: 967405892}
+  coinPanel: {fileID: 1636768324}
+  reputationPanel: {fileID: 967405894}
   startingCoins: 10
   startingReputation: 50
 --- !u!224 &1358685453
@@ -54303,6 +54318,7 @@ GameObject:
   - component: {fileID: 1636768321}
   - component: {fileID: 1636768323}
   - component: {fileID: 1636768322}
+  - component: {fileID: 1636768324}
   m_Layer: 5
   m_Name: CoinCounter
   m_TagString: Untagged
@@ -54369,6 +54385,18 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1636768320}
   m_CullTransparentMesh: 1
+--- !u!225 &1636768324
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1636768320}
+  m_Enabled: 1
+  m_Alpha: 1
+  m_Interactable: 0
+  m_BlocksRaycasts: 0
+  m_IgnoreParentGroups: 0
 --- !u!1 &1638023108
 GameObject:
   m_ObjectHideFlags: 0

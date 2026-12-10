@@ -12,12 +12,14 @@ public class TutorialPanelController : MonoBehaviour
     [SerializeField] private GameObject firstTutorialContent;
     [SerializeField] private GameObject secondTutorialContent;
     [SerializeField] private GameObject thirdTutorialContent;
+    [SerializeField] private GameObject rewardsTutorialContent;
 
     [Header("Display Settings")]
     [SerializeField, Min(0f)] private float firstDisplayDuration = 10f;
     [SerializeField, Min(0f)] private float delayBeforeSecondTutorial = 1f;
     [SerializeField, Min(0f)] private float secondDisplayDuration = 5f;
     [SerializeField, Min(0f)] private float thirdDisplayDuration = 6f;
+    [SerializeField, Min(0f)] private float rewardsDisplayDuration = 6f;
 
     [Header("Transition Settings")]
     [SerializeField, Min(0.01f)] private float transitionDuration = 0.4f;
@@ -26,6 +28,7 @@ public class TutorialPanelController : MonoBehaviour
 
     private RectTransform panelRect;
     private Vector2 originalPosition;
+    private Vector2 originalSize;
     private Vector3 originalScale;
     private Coroutine tutorialCoroutine;
     private float panelAlpha;
@@ -80,18 +83,12 @@ public class TutorialPanelController : MonoBehaviour
         }
 
         originalPosition = panelRect.anchoredPosition;
+        originalSize = panelRect.sizeDelta;
         originalScale = panelRect.localScale;
         SetPanelAlpha(0f);
         tutorialPanel.SetActive(false);
 
-        if (firstTutorialContent != null)
-            firstTutorialContent.SetActive(true);
-
-        if (secondTutorialContent != null)
-            secondTutorialContent.SetActive(false);
-
-        if (thirdTutorialContent != null)
-            thirdTutorialContent.SetActive(false);
+        SetTutorialContent(firstTutorialContent);
     }
 
     private void OnEnable()
@@ -120,43 +117,34 @@ public class TutorialPanelController : MonoBehaviour
         tutorialCoroutine = StartCoroutine(PlayTutorialSequence());
     }
 
-    public void ShowChaseTutorial()
-    {
-        if (thirdTutorialContent == null || tutorialPanel == null || canvasGroup == null)
-        {
-            Debug.LogWarning("TutorialPanelController: Assign the third tutorial content.", this);
-            return;
-        }
+    public void ShowChaseTutorial() => ShowSingleTutorial(thirdTutorialContent, thirdDisplayDuration);
 
+    internal void ShowRewardsTutorial() => ShowSingleTutorial(rewardsTutorialContent, rewardsDisplayDuration);
+
+    private void ShowSingleTutorial(GameObject content, float duration)
+    {
+        if (content == null || !isActiveAndEnabled)
+            return;
         if (tutorialCoroutine != null)
             StopCoroutine(tutorialCoroutine);
 
-        tutorialCoroutine = StartCoroutine(PlayChaseTutorial());
+        tutorialCoroutine = StartCoroutine(PlaySingleTutorial(content, duration));
     }
 
-    private IEnumerator PlayChaseTutorial()
+    private IEnumerator PlaySingleTutorial(GameObject content, float duration)
     {
-        if (firstTutorialContent != null)
-            firstTutorialContent.SetActive(false);
-        if (secondTutorialContent != null)
-            secondTutorialContent.SetActive(false);
-        thirdTutorialContent.SetActive(true);
-
+        SetTutorialContent(content);
         yield return ShowPanel();
-        yield return WaitWhileVisible(thirdDisplayDuration);
+        yield return WaitWhileVisible(duration);
         yield return HidePanel();
 
-        tutorialPanel.SetActive(false);
-        thirdTutorialContent.SetActive(false);
-        panelRect.anchoredPosition = originalPosition;
-        panelRect.localScale = originalScale;
-        SetPanelAlpha(0f);
-        tutorialCoroutine = null;
+        content.SetActive(false);
+        ResetPanel();
     }
 
     private IEnumerator PlayTutorialSequence()
     {
-        SetTutorialContent(true);
+        SetTutorialContent(firstTutorialContent);
         yield return ShowPanel();
         yield return WaitWhileVisible(firstDisplayDuration);
         yield return HidePanel();
@@ -164,25 +152,38 @@ public class TutorialPanelController : MonoBehaviour
 
         yield return WaitWhileVisible(delayBeforeSecondTutorial);
 
-        SetTutorialContent(false);
+        SetTutorialContent(secondTutorialContent);
         yield return ShowPanel();
         yield return WaitWhileVisible(secondDisplayDuration);
         yield return HidePanel();
 
+        ResetPanel();
+    }
+
+    private void ResetPanel()
+    {
         tutorialPanel.SetActive(false);
+        panelRect.sizeDelta = originalSize;
         panelRect.anchoredPosition = originalPosition;
         panelRect.localScale = originalScale;
         SetPanelAlpha(0f);
         tutorialCoroutine = null;
     }
 
-    private void SetTutorialContent(bool showFirst)
+    private void SetTutorialContent(GameObject content)
     {
+        panelRect.sizeDelta = content == rewardsTutorialContent && content != null
+            ? ((RectTransform)content.transform).sizeDelta
+            : originalSize;
         if (firstTutorialContent != null)
-            firstTutorialContent.SetActive(showFirst);
+            firstTutorialContent.SetActive(firstTutorialContent == content);
 
         if (secondTutorialContent != null)
-            secondTutorialContent.SetActive(!showFirst);
+            secondTutorialContent.SetActive(secondTutorialContent == content);
+        if (thirdTutorialContent != null)
+            thirdTutorialContent.SetActive(thirdTutorialContent == content);
+        if (rewardsTutorialContent != null)
+            rewardsTutorialContent.SetActive(rewardsTutorialContent == content);
     }
 
     private IEnumerator WaitWhileVisible(float duration)

@@ -236,6 +236,7 @@ public class MissionEndingSequence : MonoBehaviour
         if (combatTutorialPanel == null)
             yield break;
 
+        PlayerHitStop.ReleaseForTimeScaleChange();
         timeScaleBeforeTutorial = Time.timeScale;
         Time.timeScale = 0f;
         combatTutorialPanel.SetActive(true);

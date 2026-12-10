@@ -97,6 +97,7 @@ public class CharacterAttackHitbox : MonoBehaviour
             {
                 suspectTarget.StopEscaping();
                 target.PlayHitReaction(owner);
+                owner.ReportLandedHit(owner.IsFlyingKicking);
             }
             else
                 hitLanded = target.ReceiveHit(owner.IsFlyingKicking ? FlyingKickDamage : AttackDamage, owner);

@@ -4,6 +4,9 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+#endif
 
 /// <summary>Shows player HUD elements only during active gameplay.</summary>
 public class PlayerHUDController : MonoBehaviour
@@ -15,6 +18,8 @@ public class PlayerHUDController : MonoBehaviour
     [SerializeField] private TMP_Text coinText;
     [SerializeField] private TMP_Text coinChangeText;
     [SerializeField] private Slider reputationBar;
+    [SerializeField] private CanvasGroup coinPanel;
+    [SerializeField] private CanvasGroup reputationPanel;
     [SerializeField, Min(0)] private int startingCoins = 10;
     [SerializeField, Range(0, 100)] private int startingReputation = 50;
 
@@ -25,6 +30,8 @@ public class PlayerHUDController : MonoBehaviour
     private const float CoinTravelDistance = 50f;
     private const float ReputationZoomDuration = 0.25f;
     private const float ReputationScale = 1.15f;
+    private const float RewardIdleDelay = 3f;
+    private const float RewardFadeDuration = 0.25f;
     private static readonly Color CoinGainColor = new Color32(255, 213, 92, 255);
     private static readonly Color CoinLossColor = new Color32(255, 96, 87, 255);
 
@@ -43,6 +50,9 @@ public class PlayerHUDController : MonoBehaviour
     private Coroutine reputationAnimation;
     private Vector2 coinChangeDestination;
     private Vector3 normalReputationScale;
+    private float coinTimeRemaining = RewardIdleDelay;
+    private float reputationTimeRemaining = RewardIdleDelay;
+    private double lastRewardUpdate;
 
     internal int RegularCoins { get; private set; }
     public int Coins => DeveloperMode.Has(DeveloperOption.Millionaire) ? DeveloperMode.MillionaireBalance : RegularCoins;
@@ -68,6 +78,7 @@ public class PlayerHUDController : MonoBehaviour
 
     private void OnEnable()
     {
+        lastRewardUpdate = Time.realtimeSinceStartupAsDouble;
         if (dialogueManager != null)
         {
             dialogueActive = dialogueManager.IsPlaying;
@@ -76,6 +87,43 @@ public class PlayerHUDController : MonoBehaviour
         }
 
         RefreshVisibility();
+    }
+
+    private void Update()
+    {
+        // A scene can become active partway through a frame that includes loading time.
+        double now = Time.realtimeSinceStartupAsDouble;
+        float elapsed = (float)(now - lastRewardUpdate);
+        lastRewardUpdate = now;
+        if (!IsVisible)
+            return;
+
+        bool tabPressed = TabPressed();
+        UpdateRewardPanel(coinPanel, ref coinTimeRemaining, tabPressed || coinAnimation != null, elapsed);
+        UpdateRewardPanel(reputationPanel, ref reputationTimeRemaining, tabPressed || reputationAnimation != null, elapsed);
+    }
+
+    private static void UpdateRewardPanel(CanvasGroup panel, ref float remaining, bool show, float elapsed)
+    {
+        if (panel == null)
+            return;
+
+        remaining = show ? RewardIdleDelay : Mathf.Max(0f, remaining - elapsed);
+        panel.alpha = Mathf.MoveTowards(panel.alpha, remaining > 0f ? 1f : 0f,
+            elapsed / RewardFadeDuration);
+    }
+
+    private static bool TabPressed()
+    {
+#if ENABLE_INPUT_SYSTEM
+        if (Keyboard.current != null && Keyboard.current.tabKey.wasPressedThisFrame)
+            return true;
+#endif
+#if ENABLE_LEGACY_INPUT_MANAGER
+        return Input.GetKeyDown(KeyCode.Tab);
+#else
+        return false;
+#endif
     }
 
     private void OnDisable()
@@ -173,6 +221,8 @@ public class PlayerHUDController : MonoBehaviour
         pendingCoinBalances.Clear();
         if (coinChangeText != null)
             coinChangeText.gameObject.SetActive(false);
+        if (Coins != displayedCoins)
+            coinTimeRemaining = RewardIdleDelay;
         ShowCoins(Coins);
     }
 
