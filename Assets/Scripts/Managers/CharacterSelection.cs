@@ -30,15 +30,20 @@ public sealed class CharacterSelection : MonoBehaviour
             plate.color = focused ? FocusedPlate : RegularPlate;
             accent.enabled = focused;
 
-            Material material = body.sharedMaterial;
-            int colorId = material.HasProperty(BaseColor) ? BaseColor : ColorProperty;
-            if (!material.HasProperty(colorId)) return;
-
+            var materials = body.sharedMaterials;
             var properties = new MaterialPropertyBlock();
-            body.GetPropertyBlock(properties);
-            Color original = material.GetColor(colorId);
-            properties.SetColor(colorId, focused ? Color.Lerp(original, Color.white, 0.22f) : original);
-            body.SetPropertyBlock(properties);
+            for (int i = 0; i < materials.Length; i++)
+            {
+                Material material = materials[i];
+                if (!material) continue;
+                int colorId = material.HasProperty(BaseColor) ? BaseColor : ColorProperty;
+                if (!material.HasProperty(colorId)) continue;
+
+                body.GetPropertyBlock(properties, i);
+                Color original = material.GetColor(colorId);
+                properties.SetColor(colorId, focused ? Color.Lerp(original, Color.white, 0.22f) : original);
+                body.SetPropertyBlock(properties, i);
+            }
         }
     }
 
