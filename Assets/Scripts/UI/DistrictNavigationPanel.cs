@@ -94,8 +94,6 @@ public sealed class DistrictNavigationPanel : MonoBehaviour
         interaction.enabled = false;
         hud.SetTravelMenuActive(true);
         ShowCursor();
-        overlay.SetActive(true);
-        FitFrame();
         map.Show(currentDistrict);
         notice.text = "";
         Button first = close;
@@ -112,7 +110,9 @@ public sealed class DistrictNavigationPanel : MonoBehaviour
             if (available)
                 first = destination.mapButton;
         }
-        first.Select();
+        PanelButtonFocus.Begin(first);
+        overlay.SetActive(true);
+        FitFrame();
     }
 
     private void Update()

@@ -72,6 +72,7 @@ public sealed class LastReportMission : MonoBehaviour
 
     private void Start()
     {
+        evidenceTables.SetActive(true);
         if (!DistrictTravelSession.LastReportUnlocked)
             return;
 
@@ -303,8 +304,8 @@ public sealed class LastReportMission : MonoBehaviour
         Cursor.visible = true;
         fullReportButton.GetComponentInChildren<TMP_Text>(true).text = "File the full report";
         falseReportButton.GetComponentInChildren<TMP_Text>(true).text = "Sign the false report";
+        PanelButtonFocus.Begin(fullReportButton);
         choicePanel.SetActive(true);
-        fullReportButton.Select();
     }
 
     private void FileFullReport() => Choose(true);
@@ -334,6 +335,7 @@ public sealed class LastReportMission : MonoBehaviour
         hud.SetChoiceActive(false);
         hud.AddRewards(0, reputation);
         malik.ReturnHome();
+        GameSave.Autosave();
     }
 
     private IEnumerator Speak(CharacterCombat speaker, string speakerName, params string[] lines)
@@ -354,11 +356,10 @@ public sealed class LastReportMission : MonoBehaviour
         stage = value;
         DistrictTravelSession.LastReportProgress = value;
         malik.gameObject.SetActive(stage >= LastReportStage.Confront);
-        evidenceTables.SetActive(stage >= LastReportStage.Evidence);
         for (int i = 0; i < Clues.Length; i++)
         {
             bool collected = HasEvidence(i);
-            evidenceSites[i].SetActive(stage == LastReportStage.Evidence && !collected);
+            evidenceSites[i].SetActive((stage is LastReportStage.Briefing or LastReportStage.Evidence) && !collected);
             if (stage == LastReportStage.Evidence)
                 evidenceRows[i].Show(collected ? Clues[i].Name : "......", collected);
             else

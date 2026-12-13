@@ -125,6 +125,7 @@ public sealed class TreasureHunt : MonoBehaviour
             showingCompletion = false;
         }
         SettleCompletionReward(playerHUD);
+        GameSave.Autosave();
     }
 
     internal void SettleCompletionReward(PlayerHUDController playerHUD)

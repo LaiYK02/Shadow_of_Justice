@@ -12,6 +12,19 @@ public sealed class SettingsPanelController : MonoBehaviour
     };
 
     private GameObject[] mainMenuButtons;
+    internal Button NewGameButton => mainMenuButtons?[0]?.GetComponent<Button>();
+
+    internal void InsertLoadButton(Button load)
+    {
+        mainMenuButtons = new[] { mainMenuButtons[0], load.gameObject, mainMenuButtons[1], mainMenuButtons[2] };
+        for (int i = 0; i < mainMenuButtons.Length; i++)
+        {
+            var rect = (RectTransform)mainMenuButtons[i].transform;
+            rect.anchorMin = rect.anchorMax = new Vector2(rect.anchorMin.x, 0.5f);
+            rect.anchoredPosition = new Vector2(0, -96f * i);
+        }
+    }
+
     private GameObject mainMenuArtwork;
     private GameObject settingsPanel;
     private GameObject gameplaySettingsPanel;
@@ -144,9 +157,9 @@ public sealed class SettingsPanelController : MonoBehaviour
             return;
 
         SetMainMenuVisible(false);
+        PanelButtonFocus.Begin(gameplayTabButton);
         settingsPanel.SetActive(true);
         SetSettingsTab(true);
-        gameplayTabButton.Select();
     }
 
     internal void CloseSettings()
@@ -178,13 +191,16 @@ public sealed class SettingsPanelController : MonoBehaviour
         audioSettingsPanel.SetActive(!showGameplay);
     }
 
-    private void SetMainMenuVisible(bool active)
+    internal void SetMainMenuVisible(bool active)
     {
         if (mainMenuArtwork != null)
             mainMenuArtwork.SetActive(active);
 
         if (mainMenuButtons == null)
             return;
+
+        if (active)
+            PanelButtonFocus.Begin(mainMenuButtons[0].GetComponent<Button>());
 
         foreach (GameObject button in mainMenuButtons)
         {

@@ -99,7 +99,8 @@ public class MissionEndingSequence : MonoBehaviour
         if (suspectEscapeTarget != null)
             suspectCombat = suspectEscapeTarget.GetComponentInParent<CharacterCombat>();
 
-        if (DistrictTravelSession.HasVisitedOldTown && DistrictTravelSession.ArrestedFirstSuspect == true && suspectCombat != null)
+        if (suspectCombat != null && (DistrictTravelSession.ArrestedFirstSuspect == true ||
+            GameSave.Loading is { awaitingOfficer: true, arrested: true }))
             suspectCombat.gameObject.SetActive(false);
 
         if (choicePanel != null)
@@ -309,8 +310,8 @@ public class MissionEndingSequence : MonoBehaviour
         arrestChoiceText.text = arrestChoiceLabel;
         letGoChoiceText.text = letGoChoiceLabel;
         playerHUD?.SetChoiceActive(true);
+        PanelButtonFocus.Begin(arrestButton);
         choicePanel.SetActive(true);
-        arrestButton?.Select();
 
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;

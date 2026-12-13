@@ -127,13 +127,26 @@ public class MissionFlowController : MonoBehaviour
 
     public event Action MissionCompleted;
 
+    private GameSave.Data checkpoint;
+
+    internal void CaptureFirstMission(GameSave.Data save)
+    {
+        save.firstStarted = missionStarted;
+        save.awaitingOfficer = IsDebriefAvailable;
+        save.arrested = suspectArrested;
+        for (int i = 0; i < objectivesCompleted.Length; i++)
+            if (objectivesCompleted[i])
+                save.firstEvidence |= 1 << i;
+    }
+
     private void Awake()
     {
         banner = new MissionBanner(playerHUD);
         objectivesCompleted = new bool[objectiveIds.Length];
         evidenceRows = new MissionObjectiveRow[objectiveIds.Length];
 
-        if (DistrictTravelSession.HasVisitedOldTown && DistrictTravelSession.ArrestedFirstSuspect is bool arrested)
+        checkpoint = GameSave.Loading;
+        if (DistrictTravelSession.ArrestedFirstSuspect is bool arrested)
         {
             Array.Fill(objectivesCompleted, true);
             missionStarted = true;
@@ -168,6 +181,43 @@ public class MissionFlowController : MonoBehaviour
 
     private void Start()
     {
+        if (HasCompletedDebrief && DistrictTravelSession.NextDestination == District.OldTown)
+        {
+            travelObjectiveActive = true;
+            sharedObjectiveRow?.Show(TravelToOldTown);
+        }
+        else if (!missionStarted && checkpoint?.firstStarted == true)
+        {
+            missionStarted = true;
+            if (checkpoint.awaitingOfficer)
+            {
+                Array.Fill(objectivesCompleted, true);
+                investigationCompleted = true;
+                resolution = Resolution.AwaitingDebrief;
+                suspectArrested = checkpoint.arrested;
+                officerObjectiveActive = true;
+                sharedObjectiveRow?.Show(ReturnToOfficer);
+            }
+            else
+            {
+                showMissionTitle = evidenceInstructionActive = true;
+                sharedObjectiveRow?.Show(CollectEvidence);
+                for (int i = 0; i < evidenceRows.Length; i++)
+                {
+                    bool done = (checkpoint.firstEvidence & (1 << i)) != 0;
+                    objectivesCompleted[i] = done;
+                    evidenceRows[i]?.Show(done ? objectiveNames[i] : HiddenObjective, done);
+                }
+                // Resume a chase from its introduction, never midway through navigation.
+                if (Array.TrueForAll(objectivesCompleted, done => done))
+                {
+                    investigationCompleted = true;
+                    sharedObjectiveRow?.MarkComplete(CollectEvidence);
+                    MissionCompleted?.Invoke();
+                }
+            }
+        }
+        checkpoint = null;
         if (DistrictTravelSession.SkipCentralIntroduction && !missionStarted)
             ShowTalkToOfficerObjective();
     }
@@ -364,6 +414,7 @@ public class MissionFlowController : MonoBehaviour
         sharedObjectiveRow?.Show(ReturnToOfficer);
         resolution = Resolution.AwaitingDebrief;
         afterBanner?.Invoke();
+        GameSave.Autosave();
     }
 
     internal void CompleteDebrief()

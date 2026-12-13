@@ -1,6 +1,8 @@
 
 using UnityEngine;
 using UnityEngine.Audio;
+using UnityEngine.UI;
+using TMPro;
 
 public class MainMenuManager : MonoBehaviour
 {
@@ -20,6 +22,8 @@ public class MainMenuManager : MonoBehaviour
 
     private SettingsPanelController settingsPanelController;
     private bool menuReady;
+    private GameObject overwritePanel;
+    private Button cancelNewGame;
 
     private void Awake()
     {
@@ -39,6 +43,39 @@ public class MainMenuManager : MonoBehaviour
             settingsPanelController = gameObject.AddComponent<SettingsPanelController>();
 
         settingsPanelController.Initialize(settingsService);
+        ConfigureGameButtons();
+    }
+
+    private void ConfigureGameButtons()
+    {
+        var start = settingsPanelController.NewGameButton;
+        if (start == null)
+            return;
+        start.GetComponentInChildren<TMP_Text>(true).text = "New Game";
+        if (GameSave.Read() == null)
+            return;
+
+        var load = Instantiate(start, start.transform.parent, false);
+        load.name = "Load_Button";
+        load.transform.SetSiblingIndex(start.transform.GetSiblingIndex() + 1);
+        load.onClick = new Button.ButtonClickedEvent();
+        load.GetComponentInChildren<TMP_Text>(true).text = "Load Game";
+        load.onClick.AddListener(() =>
+        {
+            if (!menuReady || settingsPanelController.IsOpen)
+                return;
+            var save = GameSave.Read();
+            if (save == null)
+            {
+                load.GetComponentInChildren<TMP_Text>().text = "Save unavailable";
+                load.interactable = false;
+                return;
+            }
+            menuReady = false;
+            DistrictTravelSession.RestoreStory(save);
+            sceneLoader.LoadScene(save.district.ToString());
+        });
+        settingsPanelController.InsertLoadButton(load);
     }
 
     private void Start()
@@ -75,7 +112,7 @@ public class MainMenuManager : MonoBehaviour
 
     public void StartGame()
     {
-        if (!menuReady)
+        if (!menuReady || settingsPanelController.IsOpen || (overwritePanel != null && overwritePanel.activeSelf))
             return;
 
         if (sceneLoader == null || characterSelection == null)
@@ -84,6 +121,92 @@ public class MainMenuManager : MonoBehaviour
             return;
         }
 
+        if (GameSave.Read() == null)
+        {
+            BeginNewGame();
+            return;
+        }
+
+        if (overwritePanel == null)
+            CreateOverwritePanel();
+
+        PanelButtonFocus.Begin(cancelNewGame);
+        settingsPanelController.SetMainMenuVisible(false);
+        overwritePanel.SetActive(true);
+    }
+
+    private void CreateOverwritePanel()
+    {
+        var start = settingsPanelController.NewGameButton;
+        overwritePanel = new GameObject("Confirm New Game", typeof(RectTransform), typeof(Image));
+        overwritePanel.SetActive(false);
+        var backdrop = (RectTransform)overwritePanel.transform;
+        backdrop.SetParent(start.transform.parent, false);
+        backdrop.anchorMin = Vector2.zero;
+        backdrop.anchorMax = Vector2.one;
+        backdrop.offsetMin = backdrop.offsetMax = Vector2.zero;
+        backdrop.GetComponent<Image>().color = new Color32(4, 10, 18, 155);
+
+        var card = new GameObject("Warning", typeof(RectTransform), typeof(Image)).GetComponent<RectTransform>();
+        card.SetParent(backdrop, false);
+        card.sizeDelta = new Vector2(820, 356);
+        card.GetComponent<Image>().color = new Color32(14, 28, 40, 251);
+
+        var label = start.GetComponentInChildren<TMP_Text>(true);
+        void AddText(string message, float y, float size, Color color)
+        {
+            var text = Instantiate(label, card, false);
+            var rect = text.rectTransform;
+            rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.one * 0.5f;
+            rect.sizeDelta = new Vector2(748, 94);
+            rect.anchoredPosition = Vector2.up * y;
+            text.alignment = TextAlignmentOptions.Center;
+            text.enableAutoSizing = false;
+            text.fontSize = size;
+            text.color = color;
+            text.text = message;
+        }
+        AddText("Start a new game?", 110, 46, new Color32(255, 204, 119, 255));
+        AddText("Your next save or autosave will overwrite\nyour current progress.", 17, 31, Color.white);
+
+        Button AddOption(string title, float x, UnityEngine.Events.UnityAction action)
+        {
+            var button = Instantiate(start, card, false);
+            button.name = title;
+            button.onClick = new Button.ButtonClickedEvent();
+            button.onClick.AddListener(action);
+            var rect = (RectTransform)button.transform;
+            rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.one * 0.5f;
+            rect.sizeDelta = new Vector2(348, 78);
+            rect.anchoredPosition = new Vector2(x, -97);
+            var text = button.GetComponentInChildren<TMP_Text>(true);
+            text.alignment = TextAlignmentOptions.Center;
+            text.rectTransform.anchoredPosition = Vector2.zero;
+            text.text = title;
+            return button;
+        }
+
+        AddOption("Yes", -187, BeginNewGame);
+        cancelNewGame = AddOption("No", 187, CancelNewGame);
+    }
+
+    private void Update()
+    {
+        if (overwritePanel != null && overwritePanel.activeSelf &&
+            UnityEngine.InputSystem.Keyboard.current?.escapeKey.wasPressedThisFrame == true)
+            CancelNewGame();
+    }
+
+    private void CancelNewGame()
+    {
+        overwritePanel.SetActive(false);
+        settingsPanelController.SetMainMenuVisible(true);
+    }
+
+    private void BeginNewGame()
+    {
+        if (overwritePanel != null)
+            overwritePanel.SetActive(false);
         characterSelection.Show(() =>
         {
             DistrictTravelSession.Reset();

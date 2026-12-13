@@ -35,14 +35,23 @@ public sealed class PauseMenuController : MonoBehaviour
     private Button developerButton;
     private PlayerTravelProgress playerProgress;
 
+    private Button saveButton;
+    private GameObject confirmation;
+    private Button confirmSave;
+    private TMP_Text prompt;
+    private bool quitting;
+    private bool exiting;
+
     private void Awake()
     {
         settings.Initialize(GameSettingsService.GetOrCreate(), settingsPanel, ShowPauseButtons);
 
         resumeButton.onClick.AddListener(RequestResume);
         settingsButton.onClick.AddListener(OpenSettings);
-        mainMenuButton.onClick.AddListener(BackToMainMenu);
-        quitButton.onClick.AddListener(Quit);
+        mainMenuButton.onClick.AddListener(() => ConfirmExit(false));
+        quitButton.onClick.AddListener(() => ConfirmExit(true));
+        playerProgress = FindFirstObjectByType<PlayerTravelProgress>();
+        CreateSaveControls();
         if (DeveloperMode.Enabled)
             AddDeveloperControls();
         overlay.SetActive(false);
@@ -52,11 +61,13 @@ public sealed class PauseMenuController : MonoBehaviour
 
     private void Update()
     {
-        if (!EscapePressed())
+        if (exiting || !EscapePressed())
             return;
 
         if (!isPaused)
             Pause();
+        else if (confirmation.activeSelf)
+            CancelExit();
         else if (settings.IsOpen)
             settings.CloseSettings();
         else if (developerPanel != null && developerPanel.gameObject.activeSelf)
@@ -103,9 +114,11 @@ public sealed class PauseMenuController : MonoBehaviour
             tutorial.SetPauseMenuActive(true);
 
         ShowCursor();
+        SetSaveAvailable(saveButton, playerProgress != null && !playerProgress.InCombat);
+        confirmation.SetActive(false);
+        PanelButtonFocus.Begin(resumeButton);
         overlay.SetActive(true);
         menu.SetActive(true);
-        resumeButton.Select();
     }
 
     private void RequestResume() => resumeRequested = isPaused;
@@ -144,8 +157,8 @@ public sealed class PauseMenuController : MonoBehaviour
         if (!isPaused)
             return;
 
+        PanelButtonFocus.Begin(settingsButton);
         menu.SetActive(true);
-        settingsButton.Select();
     }
 
     private void AddDeveloperControls()
@@ -153,10 +166,6 @@ public sealed class PauseMenuController : MonoBehaviour
         var panelPrefab = Resources.Load<GameObject>("UI/Developer Panel");
         if (panelPrefab == null || !panelPrefab.TryGetComponent(out DeveloperPanel panel))
             return;
-
-        playerProgress = interaction != null ? interaction.GetComponentInParent<PlayerTravelProgress>() : null;
-        if (playerProgress == null)
-            playerProgress = FindFirstObjectByType<PlayerTravelProgress>();
 
         developerPanel = Instantiate(panel, overlay.transform, false);
         developerPanel.Initialize(JumpToMission, ToggleDeveloperOption, CloseDeveloperPanel);
@@ -188,8 +197,8 @@ public sealed class PauseMenuController : MonoBehaviour
     private void CloseDeveloperPanel()
     {
         developerPanel.gameObject.SetActive(false);
+        PanelButtonFocus.Begin(developerButton);
         menu.SetActive(true);
-        developerButton.Select();
     }
 
     private void ToggleDeveloperOption(DeveloperOption option)
@@ -220,6 +229,121 @@ public sealed class PauseMenuController : MonoBehaviour
         RestoreGameplay();
         Time.timeScale = 1f;
         SceneManager.LoadScene(sceneName);
+    }
+
+    private Button MakeButton(Transform parent, string label, int row, UnityEngine.Events.UnityAction action)
+    {
+        var button = Instantiate(settingsButton, parent, false);
+        button.name = label;
+        button.onClick = new Button.ButtonClickedEvent();
+        button.onClick.AddListener(action);
+        var text = button.GetComponentInChildren<TMP_Text>(true);
+        text.text = label;
+        text.enableAutoSizing = true;
+        text.fontSizeMax = 33;
+        text.fontSizeMin = 22;
+        ((RectTransform)button.transform).anchoredPosition =
+            ((RectTransform)resumeButton.transform).anchoredPosition + Vector2.down * (91 * row);
+        return button;
+    }
+
+    private void CreateSaveControls()
+    {
+        var rect = (RectTransform)menu.transform;
+        rect.sizeDelta += Vector2.up * 91;
+        foreach (var button in new[] { settingsButton, mainMenuButton, quitButton })
+            ((RectTransform)button.transform).anchoredPosition += Vector2.down * 91;
+
+        saveButton = MakeButton(rect, "Save Game", 1, () =>
+        {
+            if (GameSave.Write(playerProgress))
+            {
+                SaveIndicator.Show();
+                RequestResume();
+            }
+            else
+                SaveIndicator.ShowError();
+        });
+        saveButton.transform.SetSiblingIndex(resumeButton.transform.GetSiblingIndex() + 1);
+        saveButton.gameObject.AddComponent<SaveCombatTooltip>();
+
+        confirmation = new GameObject("Confirm Exit", typeof(RectTransform));
+        var box = (RectTransform)confirmation.transform;
+        box.SetParent(overlay.transform, false);
+        box.anchorMin = rect.anchorMin;
+        box.anchorMax = rect.anchorMax;
+        box.pivot = rect.pivot;
+        box.anchoredPosition = rect.anchoredPosition;
+        box.sizeDelta = new Vector2(rect.sizeDelta.x, 400);
+        Instantiate(rect.Find("TitleAccent"), box, false);
+        prompt = Instantiate(rect.Find("Heading").GetComponent<TMP_Text>(), box, false);
+        prompt.enableAutoSizing = true;
+        prompt.fontSizeMin = 24;
+        prompt.fontSizeMax = 43;
+        confirmSave = MakeButton(box, "Save and Exit", 0, () => FinishExit(true));
+        MakeButton(box, "Don't Save", 1, () => FinishExit(false));
+        MakeButton(box, "Cancel", 2, CancelExit);
+        confirmation.SetActive(false);
+    }
+
+    private void SetSaveAvailable(Button button, bool available)
+    {
+        button.interactable = available;
+        // The pause buttons use sprite swaps, so Unity's disabled color is ignored.
+        button.targetGraphic.color = available ? settingsButton.targetGraphic.color : new Color32(168, 168, 168, 190);
+        button.GetComponentInChildren<TMP_Text>(true).color = available
+            ? settingsButton.GetComponentInChildren<TMP_Text>(true).color
+            : new Color32(151, 151, 151, 255);
+    }
+
+    private void ConfirmExit(bool desktop)
+    {
+        quitting = desktop;
+        bool available = playerProgress != null && !playerProgress.InCombat;
+        SetSaveAvailable(confirmSave, available);
+        prompt.text = available ? "Save progress?" : desktop ? "Quit to desktop?" : "Return to main menu?";
+        confirmSave.GetComponentInChildren<TMP_Text>(true).text = desktop ? "Save and Quit" : "Save and Return";
+        PanelButtonFocus.Begin(available ? confirmSave : confirmation.transform.Find("Cancel").GetComponent<Button>());
+        menu.SetActive(false);
+        confirmation.SetActive(true);
+    }
+
+    private void CancelExit()
+    {
+        confirmation.SetActive(false);
+        PanelButtonFocus.Begin(quitting ? quitButton : mainMenuButton);
+        menu.SetActive(true);
+    }
+
+    private void FinishExit(bool save)
+    {
+        if (save && !GameSave.Write(playerProgress))
+        {
+            prompt.text = "Save failed. Retry?";
+            return;
+        }
+        if (save)
+            StartCoroutine(ShowSaveBeforeExit());
+        else
+            ExitGame();
+    }
+
+    private System.Collections.IEnumerator ShowSaveBeforeExit()
+    {
+        exiting = true;
+        confirmation.SetActive(false);
+        SaveIndicator.Show();
+        yield return new WaitForSecondsRealtime(SaveIndicator.SpinDuration);
+        exiting = false;
+        ExitGame();
+    }
+
+    private void ExitGame()
+    {
+        if (quitting)
+            Quit();
+        else
+            BackToMainMenu();
     }
 
     private void BackToMainMenu()

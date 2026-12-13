@@ -96,7 +96,7 @@ public class OfficerInteraction : PlayerInteractable
         {
             dialogueManager.StartDialogue(OldTownReminder, speaker);
         }
-        else if (firstConversationCompleted)
+        else if (firstConversationCompleted || missionFlow != null && missionFlow.CanInteract)
         {
             dialogueManager.StartDialogue(repeatConversation, speaker);
         }

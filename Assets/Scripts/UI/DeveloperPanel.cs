@@ -55,9 +55,9 @@ public sealed class DeveloperPanel : MonoBehaviour
         foreach (OptionButton option in options)
             RefreshOption(option);
 
+        PanelButtonFocus.Begin(backButton);
         gameObject.SetActive(true);
         GameSoundEffects.Instance?.PlayPanelPopUp();
-        backButton.Select();
     }
 
     private static void RefreshOption(OptionButton option)

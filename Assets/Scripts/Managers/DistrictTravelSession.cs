@@ -60,6 +60,7 @@ internal static class DistrictTravelSession
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     internal static void Reset()
     {
+        GameSave.Loading = null;
         ArrestedFirstSuspect = null;
         NextDestination = null;
         HasVisitedOldTown = false;
@@ -90,22 +91,8 @@ internal static class DistrictTravelSession
 
     internal static bool CanTravel(District from, District to)
     {
-        if (from == to)
-            return false;
-        if (DeveloperMode.Has(DeveloperOption.AllDistrictTravel))
-            return true;
-        if (WitnessUnlocked && from == District.HarbourDistrict && to == District.OldTown)
-            return true;
-        if (WitnessProgress == WitnessStage.Travel && from == District.OldTown && to == District.CentralDistrict)
-            return true;
-        if (HasDeveloperCheckpoint || (DeveloperMode.Enabled && from > LatestStoryDistrict))
-            return to <= LatestStoryDistrict;
-        if (NextDestination == to)
-            return to != District.HarbourDistrict || from == District.OldTown;
-
-        return HasVisitedOldTown &&
-            (from == District.CentralDistrict && to == District.OldTown ||
-             from == District.OldTown && to == District.CentralDistrict);
+        // NextDestination guides the objective. Completed story milestones keep routes open.
+        return from != to && (to <= LatestStoryDistrict || DeveloperMode.Has(DeveloperOption.AllDistrictTravel));
     }
 
     internal static bool IsArriving(District district) => journey is { byGrabCar: true } trip && trip.destination == district;
@@ -159,6 +146,101 @@ internal static class DistrictTravelSession
 
         player = default;
         return false;
+    }
+
+    [System.Serializable]
+    internal sealed class Story
+    {
+        public int suspectDecision, reportDecision, nextDistrict;
+        public bool HasVisitedOldTown;
+        public bool HasDeveloperCheckpoint;
+        public MissingVanStage MissingVanProgress;
+        public int MissingVanEvidence;
+        public bool RecordedVanTheft;
+        public ManifestStage ManifestProgress;
+        public int ManifestEvidence;
+        public bool SubmittedBothManifests;
+        public bool WitnessVisitStarted;
+        public WitnessStage WitnessProgress;
+        public int WitnessEvidence;
+        public bool SubmittedOriginalStatement;
+        public bool WitnessEscortDeparted;
+        public bool WitnessReturnedToCentral;
+        public LastReportStage LastReportProgress;
+        public int LastReportEvidence;
+        public List<TreasureList> treasures = new();
+    }
+
+    [System.Serializable]
+    internal sealed class TreasureList
+    {
+        public string scene;
+        public string[] pickups;
+    }
+
+    internal static Story CaptureStory()
+    {
+        var story = new Story
+        {
+            suspectDecision = Encode(ArrestedFirstSuspect),
+            reportDecision = Encode(FiledFullReport),
+            nextDistrict = NextDestination.HasValue ? (int)NextDestination.Value : -1,
+            HasVisitedOldTown = HasVisitedOldTown,
+            HasDeveloperCheckpoint = HasDeveloperCheckpoint,
+            MissingVanProgress = MissingVanProgress,
+            MissingVanEvidence = MissingVanEvidence,
+            RecordedVanTheft = RecordedVanTheft,
+            ManifestProgress = ManifestProgress,
+            ManifestEvidence = ManifestEvidence,
+            SubmittedBothManifests = SubmittedBothManifests,
+            WitnessVisitStarted = WitnessVisitStarted,
+            WitnessProgress = WitnessProgress,
+            WitnessEvidence = WitnessEvidence,
+            SubmittedOriginalStatement = SubmittedOriginalStatement,
+            WitnessEscortDeparted = WitnessEscortDeparted,
+            WitnessReturnedToCentral = WitnessReturnedToCentral,
+            LastReportProgress = LastReportProgress,
+            LastReportEvidence = LastReportEvidence,
+        };
+        foreach (var pair in CollectedTreasures)
+            story.treasures.Add(new TreasureList { scene = pair.Key, pickups = new List<string>(pair.Value).ToArray() });
+        return story;
+    }
+
+    // Zero preserves the distinction between an unanswered choice and a negative answer.
+    private static int Encode(bool? choice) => choice == null ? 0 : choice.Value ? 1 : -1;
+    private static bool? Decode(int value) => value == 0 ? null : value > 0;
+
+    internal static void RestoreStory(GameSave.Data save)
+    {
+        Reset();
+        var story = save.story;
+        ArrestedFirstSuspect = Decode(story.suspectDecision);
+        FiledFullReport = Decode(story.reportDecision);
+        NextDestination = story.nextDistrict < 0 ? null : (District)story.nextDistrict;
+        HasVisitedOldTown = story.HasVisitedOldTown;
+        HasDeveloperCheckpoint = story.HasDeveloperCheckpoint;
+        MissingVanProgress = story.MissingVanProgress;
+        MissingVanEvidence = story.MissingVanEvidence;
+        RecordedVanTheft = story.RecordedVanTheft;
+        ManifestProgress = story.ManifestProgress;
+        ManifestEvidence = story.ManifestEvidence;
+        SubmittedBothManifests = story.SubmittedBothManifests;
+        WitnessVisitStarted = story.WitnessVisitStarted;
+        WitnessProgress = story.WitnessProgress;
+        WitnessEvidence = story.WitnessEvidence;
+        SubmittedOriginalStatement = story.SubmittedOriginalStatement;
+        WitnessEscortDeparted = story.WitnessEscortDeparted;
+        WitnessReturnedToCentral = story.WitnessReturnedToCentral;
+        LastReportProgress = story.LastReportProgress;
+        LastReportEvidence = story.LastReportEvidence;
+        foreach (var list in story.treasures)
+            CollectedTreasures[list.scene] = new HashSet<string>(list.pickups);
+        MerchantShop.RestoreUpgrades(save.upgrades);
+        PlayerCharacterAppearance.SelectedCharacter = save.character;
+        returningToCentralDistrict = true;
+        journey = (save.district, save.player, false);
+        GameSave.Loading = save;
     }
 
     private static void ResetWitness()

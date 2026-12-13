@@ -271,8 +271,8 @@ public sealed class MissingVanMission : MonoBehaviour
         hud.SetCutsceneActive(false);
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
+        PanelButtonFocus.Begin(recordButton);
         choicePanel.SetActive(true);
-        recordButton.Select();
     }
 
     private void RecordTheft() => Choose(true);
@@ -298,6 +298,7 @@ public sealed class MissingVanMission : MonoBehaviour
         hud.AddRewards(record ? 160 : 240, record ? 10 : -10);
         DistrictTravelSession.RecordedVanTheft = record;
         SetStage(MissingVanStage.Report);
+        GameSave.Autosave();
         hud.SetChoiceActive(false);
     }
 

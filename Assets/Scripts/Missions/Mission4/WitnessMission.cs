@@ -321,8 +321,8 @@ public sealed class WitnessMission : MonoBehaviour
         hud.SetCutsceneActive(false);
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
+        PanelButtonFocus.Begin(originalButton);
         choicePanel.SetActive(true);
-        originalButton.Select();
     }
 
     private void SubmitOriginal() => Choose(true);
@@ -349,6 +349,7 @@ public sealed class WitnessMission : MonoBehaviour
         hud.AddRewards(original ? 220 : 320, original ? 10 : -10);
         azlan.ReturnHome();
         SetStage(WitnessStage.Report);
+        GameSave.Autosave();
         hud.SetChoiceActive(false);
     }
 

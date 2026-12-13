@@ -66,6 +66,11 @@ public sealed class MerchantShop : MonoBehaviour
 
     private static readonly int[] purchases = new int[StatNames.Length];
 
+    internal static int[] CaptureUpgrades() => (int[])purchases.Clone();
+    internal static void RestoreUpgrades(int[] saved) => saved.CopyTo(purchases, 0);
+    internal static bool ValidUpgrades(int[] saved) => saved != null && saved.Length == purchases.Length &&
+        System.Array.TrueForAll(saved, tier => tier >= 0 && tier < MaxLevel);
+
     internal static void ResetUpgrades() => System.Array.Clear(purchases, 0, purchases.Length);
     private Stat selected;
     private bool open;
@@ -125,6 +130,7 @@ public sealed class MerchantShop : MonoBehaviour
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
 
+        PanelButtonFocus.Begin(rows[0].button);
         panel.SetActive(true);
         FitWindow();
         displayedBalance = balanceFrom = balanceTo = hud.Coins;
@@ -133,7 +139,7 @@ public sealed class MerchantShop : MonoBehaviour
         RenderBalance();
         ResetFeedback();
         Select(Stat.Health);
-        rows[0].button.Select();
+        rows[0].accent.enabled = false;
     }
 
     private void Update()
@@ -223,6 +229,7 @@ public sealed class MerchantShop : MonoBehaviour
         }
 
         purchases[index]++;
+        GameSave.Autosave();
         GameSoundEffects.Instance?.PlayPurchase();
         balanceFrom = displayedBalance;
         balanceTo = hud.Coins;
@@ -232,7 +239,7 @@ public sealed class MerchantShop : MonoBehaviour
         ShowFeedback("Upgrade purchased", true);
         Refresh();
         if (!purchase.interactable)
-            rows[index].button.Select();
+            PanelButtonFocus.Begin(rows[index].button);
     }
 
     private bool CanUpgrade(Stat stat) => stat switch
@@ -406,9 +413,25 @@ public sealed class MerchantShop : MonoBehaviour
 
     private void RenderBalance() => balance.text = $"{displayedBalance:N0} coins";
 
-    private static void GrowBar(RectTransform bar)
+    internal static void RestoreBarWidths(PlayerHUDController hud)
+    {
+        // Apply the saved tiers once to the newly loaded district's default HUD.
+        foreach (Slider slider in hud.GetComponentsInChildren<Slider>(true))
+        {
+            int tiers = slider.name switch
+            {
+                "HPBar" => purchases[(int)Stat.Health],
+                "EnergyBar" => purchases[(int)Stat.Energy],
+                _ => 0
+            };
+            if (tiers > 0)
+                GrowBar((RectTransform)slider.transform, tiers);
+        }
+    }
+
+    private static void GrowBar(RectTransform bar, int tiers = 1)
     {
         if (bar != null)
-            bar.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, bar.rect.width + BarGrowth);
+            bar.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, bar.rect.width + BarGrowth * tiers);
     }
 }

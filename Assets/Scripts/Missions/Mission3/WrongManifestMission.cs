@@ -278,8 +278,8 @@ public sealed class WrongManifestMission : MonoBehaviour
         hud.SetCutsceneActive(false);
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
+        PanelButtonFocus.Begin(bothButton);
         choicePanel.SetActive(true);
-        bothButton.Select();
     }
 
     private void SubmitBoth() => Choose(true);
@@ -306,6 +306,7 @@ public sealed class WrongManifestMission : MonoBehaviour
         hud.AddRewards(submittedBoth ? 200 : 300, submittedBoth ? 10 : -10);
         DistrictTravelSession.SubmittedBothManifests = submittedBoth;
         SetStage(ManifestStage.Report);
+        GameSave.Autosave();
         hud.SetChoiceActive(false);
     }
 

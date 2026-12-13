@@ -125,6 +125,7 @@ public sealed class GrabCarSequence : MonoBehaviour
         yield return Blend(travelCamera, followCamera);
         yield return departure;
         UnlockGameplay();
+        GameSave.Autosave();
     }
 
     private void LockGameplay(float timeScale, bool restoreInteraction)
