@@ -32,8 +32,8 @@ public class DialogueManager : MonoBehaviour
     [Header("Character Portraits")]
     [SerializeField] private Sprite malePlayerPortrait;
     [SerializeField] private Sprite femalePlayerPortrait;
-    [SerializeField] private CharacterCombat portraitCharacter;
-    [SerializeField] private Sprite characterPortrait;
+    [Tooltip("NPC portrait sprite names match the speaker names used in dialogue.")]
+    [SerializeField] private Sprite[] npcPortraits = Array.Empty<Sprite>();
 
     [Header("Opening Dialogue")]
     [SerializeField] private DialogueLine[] openingDialogue;
@@ -303,7 +303,7 @@ public class DialogueManager : MonoBehaviour
 
         if (portraitImage != null)
         {
-            portraitImage.sprite = ResolvePortrait(line.portrait);
+            portraitImage.sprite = ResolvePortrait(line);
             portraitImage.gameObject.SetActive(portraitImage.sprite != null);
         }
         if (frameSpeakers)
@@ -326,18 +326,19 @@ public class DialogueManager : MonoBehaviour
         RestoreModelRotations();
     }
 
-    private Sprite ResolvePortrait(Sprite linePortrait)
+    private Sprite ResolvePortrait(DialogueLine line)
     {
-        if (linePortrait != null && linePortrait != defaultPortrait)
-            return linePortrait;
+        if (line.portrait != null && line.portrait != defaultPortrait)
+            return line.portrait;
         if (activeSpeaker != null && activeSpeaker == player)
         {
             Sprite playerPortrait = PlayerCharacterAppearance.SelectedCharacter == PlayableCharacter.Female
                 ? femalePlayerPortrait : malePlayerPortrait;
             return playerPortrait != null ? playerPortrait : defaultPortrait;
         }
-        if (activeSpeaker != null && activeSpeaker == portraitCharacter && characterPortrait != null)
-            return characterPortrait;
+        foreach (Sprite portrait in npcPortraits)
+            if (portrait != null && portrait.name == line.speakerName)
+                return portrait;
 
         return defaultPortrait;
     }
