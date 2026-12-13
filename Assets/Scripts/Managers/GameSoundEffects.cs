@@ -28,6 +28,8 @@ public sealed class GameSoundEffects : MonoBehaviour
     [SerializeField] private AudioClip healing;
     [SerializeField] private AudioClip missionStart;
     [SerializeField] private AudioClip missionCompleted;
+    [SerializeField] private AudioClip travelSweep;
+    [SerializeField] private AudioClip travelArrival;
     [SerializeField] private AudioClip hello1Male;
     [SerializeField] private AudioClip hello2Male;
     [SerializeField] private AudioClip hello1Female;
@@ -107,6 +109,7 @@ public sealed class GameSoundEffects : MonoBehaviour
     internal void PlayHealing() => PlayCue(healing, 0.75f);
     internal void PlayMissionStart() => PlayCue(missionStart, 0.8f);
     internal void PlayMissionCompleted() => PlayCue(missionCompleted, 0.8f);
+    internal void PlayTravelSweep(bool destination) => PlayCue(destination ? travelArrival : travelSweep, 0.7f);
 
     internal void PlayGreeting(NpcGreeting greeting) => PlayCue(greeting switch
     {

@@ -14,15 +14,19 @@ public sealed class DistrictNavigationPanel : MonoBehaviour
     private sealed class Destination
     {
         public District district;
-        public TMP_Text status;
         public Image mapMarker;
         public Button mapButton;
-        public Button button;
+        public TMP_Text label;
+        [NonSerialized] public Button hotspot;
     }
 
     [SerializeField] private District currentDistrict;
     [SerializeField] private GameObject overlay;
     [SerializeField] private Button close;
+    [SerializeField] private DistrictMapFocus map;
+    [SerializeField] private TMP_Text location;
+    [SerializeField] private TMP_Text notice;
+    [SerializeField] private RectTransform frame;
     [SerializeField] private Destination[] destinations;
     [SerializeField] private PlayerHUDController hud;
     [SerializeField] private PlayerInteractionManager interaction;
@@ -36,6 +40,7 @@ public sealed class DistrictNavigationPanel : MonoBehaviour
     private static readonly Color Locked = new Color32(182, 199, 209, 255);
 
     private bool open;
+    private float noticeUntil;
     private bool closeRequested;
     private bool loading;
     private float previousTimeScale;
@@ -51,7 +56,27 @@ public sealed class DistrictNavigationPanel : MonoBehaviour
         close.onClick.AddListener(RequestClose);
         foreach (Destination destination in destinations)
         {
-            destination.button.onClick.AddListener(() => Travel(destination.district));
+            var area = new GameObject(destination.district + " Area", typeof(RectTransform), typeof(Image), typeof(Button));
+            area.layer = map.gameObject.layer;
+            var bounds = DistrictMapFocus.Region(destination.district);
+            var rect = (RectTransform)area.transform;
+            rect.SetParent(map.transform, false);
+            rect.SetAsFirstSibling();
+            rect.anchorMin = bounds.min;
+            rect.anchorMax = bounds.max;
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+            area.GetComponent<Image>().color = Color.clear;
+            var hotspot = destination.hotspot = area.GetComponent<Button>();
+            hotspot.transition = Selectable.Transition.None;
+            hotspot.navigation = new Navigation { mode = Navigation.Mode.None };
+            hotspot.onClick.AddListener(() => Travel(destination.district));
+            if (destination.district == currentDistrict) continue;
+            foreach (var target in new[] { hotspot, destination.mapButton })
+            {
+                var hover = target.gameObject.AddComponent<DistrictHover>();
+                hover.map = map;
+                hover.district = destination.district;
+            }
             destination.mapButton.onClick.AddListener(() => Travel(destination.district));
         }
     }
@@ -70,28 +95,40 @@ public sealed class DistrictNavigationPanel : MonoBehaviour
         hud.SetTravelMenuActive(true);
         ShowCursor();
         overlay.SetActive(true);
-
+        FitFrame();
+        map.Show(currentDistrict);
+        notice.text = "";
         Button first = close;
         foreach (Destination destination in destinations)
         {
             bool here = destination.district == currentDistrict;
             bool available = DistrictTravelSession.CanTravel(currentDistrict, destination.district);
             Color color = here ? Current : available ? Available : Locked;
-            destination.status.text = here ? "You are here" : available ? "Ready to go" : "Locked";
-            destination.status.color = color;
+            if (here) location.text = "Current city   <color=#FFD174>" + destination.label.text + "</color>";
+            destination.label.color = here ? Current : available ? Color.white : Locked;
             destination.mapMarker.color = color;
-            destination.mapButton.interactable = available;
-            destination.button.interactable = available;
+            map.SetLocked(destination.district, !here && !available);
+            destination.mapButton.interactable = destination.hotspot.interactable = !here;
             if (available)
-                first = destination.button;
+                first = destination.mapButton;
         }
         first.Select();
     }
 
     private void Update()
     {
-        if (open && !loading && EscapePressed())
+        if (!open) return;
+        FitFrame();
+        if (Time.unscaledTime >= noticeUntil && notice.text.Length != 0) notice.text = "";
+        if (!loading && EscapePressed())
             RequestClose();
+    }
+
+    private void FitFrame()
+    {
+        var space = ((RectTransform)frame.parent).rect.size;
+        frame.localScale = Vector3.one * Mathf.Min(1f, .96f * space.x / frame.rect.width,
+            .96f * space.y / frame.rect.height);
     }
 
     private void LateUpdate()
@@ -121,18 +158,24 @@ public sealed class DistrictNavigationPanel : MonoBehaviour
         Time.timeScale = previousTimeScale;
         if (!loading)
         {
-            interaction.enabled = true;
-            hud.SetTravelMenuActive(false);
+            if (interaction != null) interaction.enabled = true;
+            if (hud != null && hud.isActiveAndEnabled) hud.SetTravelMenuActive(false);
             Cursor.lockState = previousCursorLock;
             Cursor.visible = previousCursorVisibility;
-            overlay.SetActive(false);
+            if (overlay != null && overlay.activeInHierarchy) overlay.SetActive(false);
         }
     }
 
     private void Travel(District district)
     {
-        if (!open || loading || closeRequested || !DistrictTravelSession.CanTravel(currentDistrict, district))
+        if (!open || loading || closeRequested || district == currentDistrict)
             return;
+        if (!DistrictTravelSession.CanTravel(currentDistrict, district))
+        {
+            notice.text = "You can't travel to " + Array.Find(destinations, d => d.district == district).label.text + " yet.";
+            noticeUntil = Time.unscaledTime + 3f;
+            return;
+        }
 
         string scene = district.ToString();
         if (!Application.CanStreamedLevelBeLoaded(scene))

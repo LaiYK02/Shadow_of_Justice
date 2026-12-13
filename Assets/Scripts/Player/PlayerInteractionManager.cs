@@ -68,7 +68,8 @@ public class PlayerInteractionManager : MonoBehaviour
                 if (distanceFromPlayer > candidate.InteractionRange || toTarget.sqrMagnitude < 0.0001f) continue;
 
                 float angle = Vector3.Angle(playerCamera.transform.forward, toTarget);
-                if (angle <= bestHintAngle)
+                // A treasure prompt promises immediate pickup. Only show it after the sight check.
+                if (!(candidate is TreasureInteractable) && angle <= bestHintAngle)
                 {
                     bestHint = candidate;
                     bestHintAngle = angle;

@@ -161,8 +161,6 @@ public class OpeningSequenceManager : MonoBehaviour,
 
     private void ShowCurrentParagraph()
     {
-        openingText.alignment = TextAlignmentOptions.Center;
-
         typewriter.StartTyping(
             openingParagraphs[currentParagraph]
         );

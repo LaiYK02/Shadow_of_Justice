@@ -88,11 +88,11 @@ public sealed class GrabCarSequence : MonoBehaviour
         player.SetLocomotion(false, false);
         travelLabel.text = TravelText(destination);
         fade.gameObject.SetActive(true);
-        Coroutine departure = StartCoroutine(Drive(arrivingAtStop: false));
+        StartCoroutine(Drive(arrivingAtStop: false));
         yield return new WaitForSecondsRealtime(0.55f);
         yield return FadeTo(1f);
-        travelLabel.gameObject.SetActive(true);
-        yield return departure;
+        yield return AnimateDestination();
+        yield return new WaitForSecondsRealtime(3f);
 
         changingScene = true;
         DistrictTravelSession.Depart(district, destination, progress);
@@ -110,8 +110,8 @@ public sealed class GrabCarSequence : MonoBehaviour
         player.transform.position = Seat;
         SpawnCar(laneStop.position - LaneOffset);
         yield return new WaitForSecondsRealtime(0.4f);
-        travelLabel.gameObject.SetActive(false);
         yield return FadeTo(0f);
+        travelLabel.gameObject.SetActive(false);
         fade.gameObject.SetActive(false);
 
         yield return Drive(arrivingAtStop: true);
@@ -190,7 +190,54 @@ public sealed class GrabCarSequence : MonoBehaviour
     private void OnDisable()
     {
         StopAllCoroutines();
+        if (travelLabel != null)
+            travelLabel.OnPreRenderText -= SlideLetters;
         UnlockGameplay();
+    }
+
+    private int enteringLine;
+    private float slideProgress;
+
+    private IEnumerator AnimateDestination()
+    {
+        enteringLine = 0;
+        slideProgress = 0;
+        travelLabel.OnPreRenderText += SlideLetters;
+        travelLabel.gameObject.SetActive(true);
+        for (enteringLine = 0; enteringLine < 2; enteringLine++)
+        {
+            GameSoundEffects.Instance?.PlayTravelSweep(enteringLine == 1);
+            float duration = enteringLine == 0 ? .47f : .64f;
+            float start = Time.unscaledTime;
+            do
+            {
+                slideProgress = Mathf.Clamp01((Time.unscaledTime - start) / duration);
+                travelLabel.ForceMeshUpdate();
+                yield return null;
+            } while (slideProgress < 1f);
+        }
+        travelLabel.OnPreRenderText -= SlideLetters;
+        travelLabel.ForceMeshUpdate();
+    }
+
+    // Offset the two lines on the original TMP mesh so arrival uses the identical resting layout.
+    private void SlideLetters(TMP_TextInfo info)
+    {
+        float distance = travelLabel.canvas.rootCanvas.pixelRect.width / travelLabel.canvas.scaleFactor;
+        for (int i = 0; i < info.characterCount; i++)
+        {
+            var c = info.characterInfo[i];
+            if (!c.isVisible || c.lineNumber < enteringLine) continue;
+            var line = info.lineInfo[c.lineNumber];
+            float order = (float)(line.lastCharacterIndex - i) / Mathf.Max(1, line.characterCount - 1);
+            float t = c.lineNumber > enteringLine ? 0 : Mathf.Clamp01((slideProgress - .16f * order) / .84f);
+            float remaining = 1f - t;
+            float offset = -distance * remaining * remaining * remaining * remaining
+                + (enteringLine == 0 ? 16f : 32f) * Mathf.Sin(Mathf.PI * t) * remaining;
+            var vertices = info.meshInfo[c.materialReferenceIndex].vertices;
+            for (int j = c.vertexIndex; j < c.vertexIndex + 4; j++)
+                vertices[j].x += offset + (vertices[j].y - c.baseLine) * .45f * remaining;
+        }
     }
 
     private void SpawnCar(Vector3 start)
@@ -284,10 +331,14 @@ public sealed class GrabCarSequence : MonoBehaviour
         }
     }
 
-    private static string TravelText(District destination) => destination switch
+    private static string TravelText(District destination)
     {
-        District.OldTown => "Travelling to Old Town...",
-        District.HarbourDistrict => "Travelling to Harbour District...",
-        _ => "Travelling to Central District..."
-    };
+        string districtName = destination switch
+        {
+            District.OldTown => "Old Town",
+            District.HarbourDistrict => "Harbour District",
+            _ => "Central District"
+        };
+        return "<color=#FFD184><size=50%><cspace=4>TRAVELLING TO</cspace></size></color>\n" + districtName;
+    }
 }

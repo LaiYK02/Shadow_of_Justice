@@ -1,14 +1,14 @@
 # Shadow of Justice
 
-## Plugin defaults for this project
+## When to use project skills
 
-At the start of each task, check which enabled plugin skills apply. Read and follow the matching skills automatically when available. The user does not need to name a plugin or skill.
+Use matching skills when the task needs them; the user does not need to name them.
 
-- **Unity** for Editor operations, Unity UI, assets, audio, physics, and other tasks covered by its Unity workflows.
-- **Superpowers** for planning substantial changes, debugging, and verifying implementation. Match the workflow to the size and needs of the task.
-- **GitNexus** for tracing code, checking dependencies before refactors, and reviewing changes when the project index is available.
-- **claude-mem** for recalling previous project decisions or implementation details when they matter to the current task.
-- **Humanizer** for revising logbook entries or other prose when the user wants more natural wording.
-- **Cloud Environment** for tasks that use a Codex cloud workspace or a shared cloud desktop.
+- **Unity:** Consult the relevant workflow when changing Editor setup, scenes, asset imports, physics, or runtime gameplay. Use Play Mode checks when needed to verify the affected behavior.
+- **Superpowers:** Use the relevant workflow for substantial changes, hard-to-reproduce defects, or implementation verification. For a clear, small change, run the relevant checks without adding a separate planning or approval round.
+- **GitNexus:** Use an available index when tracing cross-file dependencies, reviewing shared interface changes, or assessing refactor impact.
+- **claude-mem:** Consult past decisions when they affect the task and current project evidence is insufficient.
+- **Humanizer:** Use when the user asks to make logbook entries or other prose sound more natural.
+- **Cloud Environment:** Use when the task requires a Codex cloud workspace or shared cloud desktop.
 
 If a matching plugin is unavailable in the current session, use the available tools and continue the task.
