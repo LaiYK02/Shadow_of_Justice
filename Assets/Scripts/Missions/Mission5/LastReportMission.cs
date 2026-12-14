@@ -114,19 +114,25 @@ public sealed class LastReportMission : MonoBehaviour
         }
 
         bool visible = hud.IsVisible && !dialogue.IsPlaying;
-        bool showStory = stage != LastReportStage.Complete;
+        bool returning = stage == LastReportStage.Complete;
+        if (returning && CanInteract && Time.timeScale > 0 && !player.IsAttacking &&
+            Vector3.Distance(player.transform.position, sheriff.transform.position) < 4.6f)
+        {
+            Run(EndAtStation());
+            visible = false;
+        }
         bool investigating = stage == LastReportStage.Evidence;
-        bool heading = showStory && stage != LastReportStage.Briefing;
+        bool heading = !returning && stage != LastReportStage.Briefing;
         missionTitle.gameObject.SetActive(heading);
         titleDivider.SetActive(heading);
         if (visible && investigating)
             foreach (MissionObjectiveRow row in evidenceRows)
                 row.Advance(Time.unscaledDeltaTime);
 
-        float bottom = MissionPanelLayout.ArrangeStory(objectiveLabel, evidenceRows, showStory, heading,
-            investigating, stage is LastReportStage.Briefing or LastReportStage.Confront);
+        float bottom = MissionPanelLayout.ArrangeStory(objectiveLabel, evidenceRows, true, heading,
+            investigating, returning || stage is LastReportStage.Briefing or LastReportStage.Confront);
         MissionPanelLayout.Present(missionPanel, treasureHunt, visible, bottom);
-        sheriffMarker.SetRequested(CanInteract && stage == LastReportStage.Briefing);
+        sheriffMarker.SetRequested(CanInteract && (returning || stage == LastReportStage.Briefing));
         malikMarker.SetRequested(CanInteract && stage is LastReportStage.Confront or LastReportStage.Verdict);
         for (int i = 0; i < evidenceMarkers.Length; i++)
             evidenceMarkers[i].SetRequested(CanInteract && investigating && !HasEvidence(i));
@@ -355,6 +361,8 @@ public sealed class LastReportMission : MonoBehaviour
     {
         stage = value;
         DistrictTravelSession.LastReportProgress = value;
+        if (stage == LastReportStage.Complete)
+            fellowOfficer.transform.SetPositionAndRotation(sheriff.transform.position + Vector3.left * 1.45f, sheriff.transform.rotation);
         malik.gameObject.SetActive(stage >= LastReportStage.Confront);
         for (int i = 0; i < Clues.Length; i++)
         {
@@ -373,8 +381,17 @@ public sealed class LastReportMission : MonoBehaviour
             LastReportStage.Confront => "Confront Captain Malik at Melaka Mega Mall",
             LastReportStage.Combat => "Defeat Captain Malik",
             LastReportStage.Verdict => "Decide which report to file",
+            LastReportStage.Complete => "Meet the Sheriff and Fellow Officer at the police station",
             _ => ""
         };
+    }
+
+    private IEnumerator EndAtStation()
+    {
+        LockControls();
+        hud.SetCutsceneActive(true);
+        var ending = Instantiate(Resources.Load<StationEnding>("Station Ending"));
+        yield return ending.Play(dialogue, sheriff.ModelTransform, hud.Reputation, objectiveLabel.font);
     }
 
     private void LockControls()
