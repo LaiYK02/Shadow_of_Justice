@@ -14,6 +14,7 @@ public class EnemyCombatController : MonoBehaviour
     [SerializeField] private CharacterCombat combat;
     [SerializeField] private DialogueManager dialogueManager;
     [SerializeField] private Canvas healthDisplay;
+    [SerializeField] private CombatArena arena;
     [SerializeField, Min(0.1f)] private float attackRange = 1f;
     [SerializeField, Min(0.1f)] private float attackDuration = 1f;
     [SerializeField, Min(0f)] private float attackCooldown = 0.65f;
@@ -62,6 +63,8 @@ public class EnemyCombatController : MonoBehaviour
         }
 
         target = opponent;
+        if (arena != null)
+            arena.Open(target.transform, transform.position);
         nextRepathTime = Time.time;
         nextAttackTime = Time.time;
         if (healthDisplay != null)
@@ -150,6 +153,8 @@ public class EnemyCombatController : MonoBehaviour
 
     internal void EndFight()
     {
+        if (arena != null)
+            arena.Close();
         target = null;
         StopReturningHome();
         if (agent != null && agent.enabled)

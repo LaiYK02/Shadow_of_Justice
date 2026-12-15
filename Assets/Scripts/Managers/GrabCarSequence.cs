@@ -77,7 +77,7 @@ public sealed class GrabCarSequence : MonoBehaviour
     private IEnumerator Depart(District destination, PlayerTravelProgress.State progress)
     {
         travelCamera.enabled = true;
-        SpawnCar(laneStop.position - LaneOffset);
+        SpawnCar(laneStop.position - LaneOffset, CameraBlendTime);
         yield return Blend(followCamera, travelCamera);
         yield return Drive(arrivingAtStop: true);
 
@@ -108,8 +108,9 @@ public sealed class GrabCarSequence : MonoBehaviour
         Quaternion facing = arrivalPoint != null ? arrivalPoint.rotation : player.transform.rotation;
         playerModel.gameObject.SetActive(false);
         player.transform.position = Seat;
-        SpawnCar(laneStop.position - LaneOffset);
-        yield return new WaitForSecondsRealtime(0.4f);
+        const float arrivalHold = 0.4f;
+        SpawnCar(laneStop.position - LaneOffset, arrivalHold + FadeTime);
+        yield return new WaitForSecondsRealtime(arrivalHold);
         yield return FadeTo(0f);
         travelLabel.gameObject.SetActive(false);
         fade.gameObject.SetActive(false);
@@ -241,8 +242,9 @@ public sealed class GrabCarSequence : MonoBehaviour
         }
     }
 
-    private void SpawnCar(Vector3 start)
+    private void SpawnCar(Vector3 start, float leadTime)
     {
+        GameSoundEffects.Instance?.PlayCarApproach(leadTime + DriveTime);
         // The prefab faces local -X and its model is offset from the prefab pivot.
         Quaternion rotation = laneStop.rotation * Quaternion.Euler(0f, 90f, 0f);
         car = Instantiate(carPrefab, start, rotation).transform;
@@ -254,6 +256,8 @@ public sealed class GrabCarSequence : MonoBehaviour
 
     private IEnumerator Drive(bool arrivingAtStop)
     {
+        if (!arrivingAtStop)
+            GameSoundEffects.Instance?.PlayCarDeparture();
         Vector3 from = car.position;
         Vector3 to = from + LaneOffset;
         float elapsed = 0f;

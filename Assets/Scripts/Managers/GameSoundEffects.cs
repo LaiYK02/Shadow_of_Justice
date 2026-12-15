@@ -12,6 +12,7 @@ public sealed class GameSoundEffects : MonoBehaviour
     [SerializeField] private AudioSource oneShots;
     [SerializeField] private AudioSource locomotion;
     [SerializeField] private AudioSource typing;
+    [SerializeField] private AudioSource car;
 
     [Header("Clips")]
     [SerializeField] private AudioClip hover;
@@ -30,6 +31,8 @@ public sealed class GameSoundEffects : MonoBehaviour
     [SerializeField] private AudioClip missionCompleted;
     [SerializeField] private AudioClip travelSweep;
     [SerializeField] private AudioClip travelArrival;
+    [SerializeField] private AudioClip carApproach;
+    [SerializeField] private AudioClip carDeparture;
     [SerializeField] private AudioClip hello1Male;
     [SerializeField] private AudioClip hello2Male;
     [SerializeField] private AudioClip hello1Female;
@@ -110,6 +113,19 @@ public sealed class GameSoundEffects : MonoBehaviour
     internal void PlayMissionStart() => PlayCue(missionStart, 0.8f);
     internal void PlayMissionCompleted() => PlayCue(missionCompleted, 0.8f);
     internal void PlayTravelSweep(bool destination) => PlayCue(destination ? travelArrival : travelSweep, 0.7f);
+
+    internal void PlayCarApproach(float secondsToStop)
+    {
+        if (!car || !carApproach)
+            return;
+
+        // The stop in the recording lands at 4.3 seconds, before the quiet tail.
+        car.clip = carApproach;
+        car.time = Mathf.Max(0f, 4.3f - secondsToStop);
+        car.Play();
+    }
+
+    internal void PlayCarDeparture() => PlayCue(carDeparture, 1f);
 
     internal void PlayGreeting(NpcGreeting greeting) => PlayCue(greeting switch
     {

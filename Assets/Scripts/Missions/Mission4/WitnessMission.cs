@@ -44,6 +44,8 @@ public sealed class WitnessMission : MonoBehaviour
 
     [Header("Actors and landmarks")]
     [SerializeField] private DialogueManager dialogue;
+    [SerializeField] private AudioSource districtMusic;
+    [SerializeField] private AudioClip briefingMusic;
     [SerializeField] private PlayerHUDController hud;
     [SerializeField] private CharacterCombat player;
     [SerializeField] private CharacterCombat mira;
@@ -253,9 +255,29 @@ public sealed class WitnessMission : MonoBehaviour
 
     private IEnumerator BeginInvestigation()
     {
+        StartCoroutine(PlayBriefingMusic());
         yield return Speak(mira, Briefing);
         yield return PlayBanner(startPanel);
         SetStage(WitnessStage.Evidence);
+    }
+
+    private IEnumerator PlayBriefingMusic()
+    {
+        if (!districtMusic || !briefingMusic)
+            yield break;
+
+        var original = districtMusic.clip;
+        districtMusic.clip = briefingMusic;
+        districtMusic.loop = false;
+        districtMusic.Play();
+        while (districtMusic.isPlaying || AudioListener.pause)
+            yield return null;
+
+        if (districtMusic.clip != briefingMusic)
+            yield break;
+        districtMusic.clip = original;
+        districtMusic.loop = true;
+        districtMusic.Play();
     }
 
     private IEnumerator Inspect(int index)
