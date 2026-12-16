@@ -7,6 +7,8 @@ public class CharacterAttackHitbox : MonoBehaviour
     private static GameObject bloodHitPrefab;
 
     [SerializeField, Min(0f)] private float damage = 10f;
+    [SerializeField, Min(0.1f)] private float meleeWidth = 1.4f;
+    [SerializeField, Min(0.1f)] private float meleeReach = 1.4f;
     [SerializeField] private LayerMask targetLayers = ~0;
     [SerializeField] private CharacterCombat owner;
     [SerializeField] private CharacterCombat opponent;
@@ -14,6 +16,8 @@ public class CharacterAttackHitbox : MonoBehaviour
 
     private readonly HashSet<CharacterCombat> targetsHit = new HashSet<CharacterCombat>();
     private BoxCollider attackCollider;
+    private Vector3 originalSize;
+    private Vector3 originalCenter;
     private CharacterCombat suspect;
     private float attackDamageBonus;
     private float flyingKickDamageBonus;
@@ -45,6 +49,8 @@ public class CharacterAttackHitbox : MonoBehaviour
             suspect = suspectTarget.GetComponentInParent<CharacterCombat>();
 
         attackCollider = GetComponent<BoxCollider>();
+        originalSize = attackCollider.size;
+        originalCenter = attackCollider.center;
         attackCollider.isTrigger = true;
         attackCollider.enabled = false;
     }
@@ -53,7 +59,11 @@ public class CharacterAttackHitbox : MonoBehaviour
     {
         targetsHit.Clear();
         if (attackCollider != null)
+        {
             attackCollider.enabled = false;
+            attackCollider.size = originalSize;
+            attackCollider.center = originalCenter;
+        }
     }
 
     private void OnDisable() => ResetSwing();
@@ -64,6 +74,14 @@ public class CharacterAttackHitbox : MonoBehaviour
             return;
 
         bool hitWindowOpen = owner != null && owner.IsAttackHitWindowOpen();
+        if (hitWindowOpen && !attackCollider.enabled && !owner.IsFlyingKicking)
+        {
+            // The scene hitboxes have different Z scales. Measure reach in world metres.
+            var worldScale = transform.lossyScale;
+            float depth = meleeReach / Mathf.Abs(worldScale.z);
+            attackCollider.size = new Vector3(meleeWidth / Mathf.Abs(worldScale.x), originalSize.y, depth);
+            attackCollider.center = new Vector3(originalCenter.x, originalCenter.y, depth * 0.5f);
+        }
         if (attackCollider.enabled != hitWindowOpen)
             attackCollider.enabled = hitWindowOpen;
         if (!hitWindowOpen)
@@ -86,6 +104,9 @@ public class CharacterAttackHitbox : MonoBehaviour
 
             bool catchingSuspect = target == suspect && !suspectTarget.IsInCombat;
             if (catchingSuspect && !CanCatchSuspect(target))
+                continue;
+
+            if (!owner.IsFlyingKicking && !HasClearStrike(overlap))
                 continue;
 
             if (!targetsHit.Add(target))
@@ -113,6 +134,16 @@ public class CharacterAttackHitbox : MonoBehaviour
             if (!owner.IsAttacking)
                 break;
         }
+    }
+
+    private bool HasClearStrike(Collider body)
+    {
+        Vector3 offset = body.bounds.center - transform.position;
+        if (Vector3.Dot(transform.forward, offset) <= 0f)
+            return false;
+
+        return !Physics.Raycast(transform.position, offset.normalized, out var hit, offset.magnitude,
+            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) || hit.collider == body;
     }
 
     private void PlayBloodHit(Vector3 contact, CharacterCombat target)

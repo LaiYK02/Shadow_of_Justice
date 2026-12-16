@@ -15,6 +15,7 @@ public class CharacterCombat : MonoBehaviour
     private const int FirstPerfectBlockFrame = 0;
     private const int LastPerfectBlockFrame = 30;
     private const int FirstAttackHitFrame = 22;
+    private const int MeleeStepStartFrame = 7;
     private const int LastAttackHitFrame = 35;
     private const int FirstFlyingKickHitFrame = 10;
     private const int LastFlyingKickHitFrame = 20;
@@ -42,6 +43,7 @@ public class CharacterCombat : MonoBehaviour
     private static StunStars stunStarsPrefab;
 
     [SerializeField] private CharacterAttackHitbox attackHitbox;
+    [SerializeField, Min(0f)] private float meleeStepDistance = 0.48f;
     [SerializeField] private Slider healthBar;
     [SerializeField] private bool canTakeDamage = true;
     [SerializeField] private bool nonLethalDefeat;
@@ -63,6 +65,7 @@ public class CharacterCombat : MonoBehaviour
     private float parryEntryDeadline;
     private float blockRecoveryEndsAt;
     private float attackEndsAt;
+    private float meleeStepApplied;
     private float hitReactionEndsAt;
     private float stunEndsAt;
     private float animationSpeedBeforeRangedAttack;
@@ -230,10 +233,26 @@ public class CharacterCombat : MonoBehaviour
         if (returnFromParry)
             EndBlock(0f);
         attackEndsAt = Time.time + duration;
+        meleeStepApplied = 0f;
         IsFlyingKicking = flyingKick;
         SetLocomotion(false, false);
         SetAnimatorBool(flyingKick ? FlyingKicking : Attacking, true);
         return true;
+    }
+
+    // Both movement controllers consume the same animation-timed step. Blocked
+    // movement is spent so it cannot accumulate and burst forward later.
+    internal float ConsumeMeleeStep()
+    {
+        if (!IsAttacking || IsFlyingKicking || IsRangedAttacking || !CanAct ||
+            meleeStepApplied >= meleeStepDistance || !TryGetAnimationFrame(MeleeAttackState, out float frame))
+            return 0f;
+
+        float progress = Mathf.InverseLerp(MeleeStepStartFrame, FirstAttackHitFrame - 2, frame);
+        float distance = Mathf.SmoothStep(0f, meleeStepDistance, progress);
+        float step = Mathf.Max(0f, distance - meleeStepApplied);
+        meleeStepApplied += step;
+        return step;
     }
 
     internal bool IsAttackHitWindowOpen()

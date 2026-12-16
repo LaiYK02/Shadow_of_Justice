@@ -70,6 +70,7 @@ public sealed class EndingTitles : MonoBehaviour
 
     internal IEnumerator Credits(bool good)
     {
+        text.font = PosterTypography.Display;
         var rect = text.rectTransform;
         var size = ((RectTransform)transform).rect.size;
         rect.sizeDelta = new Vector2(size.x * 0.92f, 1550);

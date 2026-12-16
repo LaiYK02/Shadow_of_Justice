@@ -1,0 +1,126 @@
+SHADOW OF JUSTICE
+Improvement and polish checklist
+
+Each part can be requested separately. Use an item ID such as 05.03 for a single change.
+[x] marks completed items. Open questions are listed at the end.
+
+
+PART 01 — Opening and character selection
+
+[x] 01.01  Add the FTMK logo to the opening sequence.
+[x] 01.02  Animate the intro logos.
+[x] 01.03  Refresh the lettering while keeping the title “Shadow of Justice”.
+[x] 01.04  Clearly highlight the selected character on the male/female selection screen.
+
+
+PART 02 — World and player movement
+
+[ ] 02.01  Add citizens to the city scenes.
+[ ] 02.02  Extend the scenery beyond the playable boundaries. Keep the playable area unchanged.
+[ ] 02.03  Slightly reduce the player's walking speed.
+
+
+PART 03 — Dialogue, tutorials and investigation
+
+[ ] 03.01  Darken the dialogue panel background to improve text readability.
+[ ] 03.02  Add a short tutorial video demonstrating a gameplay mechanic.
+[ ] 03.03  During the chase, show the hint “Use a flying kick to hit the fleeing suspect.”
+[ ] 03.04  Smoothly zoom in on evidence when the player inspects it.
+
+
+PART 04 — Choice sequences
+
+[ ] 04.01  Add a dark vignette around the screen while the player is deciding.
+[ ] 04.02  Make the left half of the screen select the first option and the right half
+           select the second. Blend both buttons into the scene.
+[ ] 04.03  Show a compact dialogue panel that blends into the background. Omit the portrait.
+[ ] 04.04  Play the player character's thinking animation while the choices are visible.
+[ ] 04.05  After selection, have the player character say a line to the other character
+           that reflects the chosen option.
+
+
+PART 05 — Enemy movement and attack timing
+
+[ ] 05.01  Have distant enemies run toward the player using their running animation.
+[ ] 05.02  At close range, switch to walking as enemies look for an opening.
+[ ] 05.03  Vary the pauses between attacks. Occasionally have enemies take a short
+           step back before attacking again.
+[ ] 05.04  Shorten the time enemies remain stunned after a normal hit.
+
+
+PART 06 — Combat warnings, perfect blocks and health bars
+
+[ ] 06.01  Show a red exclamation mark above an enemy when its attack animation begins.
+[ ] 06.02  While the attack hitbox is active, intensify the red or slightly enlarge
+           the icon so the player can recognize the dangerous part of the attack.
+[ ] 06.03  Add a burst of particles when the player performs a perfect block.
+[ ] 06.04  Highlight the exact amount of energy restored on the energy bar after a perfect block.
+[ ] 06.05  Move the enemy health bar from above the enemy to the bottom center of the screen.
+           Use Elden Ring as a layout reference. Place the enemy's name above the bar's left edge.
+[ ] 06.06  On both player and enemy health bars, show recently lost health in yellow.
+           Hold the yellow segment briefly, then shrink it to the new health level.
+
+
+PART 07 — Reputation and merchant interactions
+
+[ ] 07.01  Redesign the reputation bar.
+[ ] 07.02  Play the player character's thinking animation during merchant interactions.
+[ ] 07.03  When the player leaves the shop after making purchases, show one coin deduction
+           for the total spent across that visit. Avoid a separate countdown for each purchase.
+
+
+PART 08 — Grab Car tutorial and travel map
+
+[ ] 08.01  When the Fellow Officer explains how to travel between cities, smoothly turn
+           the camera toward the Grab Car box.
+[ ] 08.02  Remove the bottom-left “Current city” text. Keep the existing map marker.
+[ ] 08.03  Center travel messages such as “You cannot travel to [city] yet” along the
+           bottom of the travel panel.
+[ ] 08.04  Mark the city containing the current mission objective on the travel map.
+
+
+PART 09 — Grab Car travel transitions
+
+[ ] 09.01  Create three travel backgrounds, one each for Central District, Old Town
+           and Harbour District. Match the style of the existing travel artwork.
+[ ] 09.02  Keep the text flying in from the left. Just before the destination appears,
+           animate the text off the right edge. Sync sound effects with both movements.
+
+
+PART 10 — Respawn camera
+
+[ ] 10.01  Fix the respawn camera so it frames the hospital or clinic in the player's
+           current city. Check all three cities.
+
+
+PART 11 — Mission 4 at the workshop
+
+[ ] 11.01  Have Azlan walk out of the workshop as the camera smoothly turns toward him.
+[ ] 11.02  Have Farid walk away and clear the combat area before the fog walls close.
+
+
+PART 12 — Mission 5 at the mall
+
+[ ] 12.01  Once all evidence is collected, smoothly turn the camera toward Captain Malik
+           as he walks out of the mall.
+[ ] 12.02  Give Captain Malik repeatable dialogue for interactions after Mission 5 is complete.
+
+
+PART 13 — Ending and credits
+
+[ ] 13.01  Wait until the screen is fully black, then fade in the ending message
+           (for example, “JUSTICE ABOVE ALL”).
+[ ] 13.02  Fade out the ending message, fade in the game title, hold briefly, then fade it out.
+[ ] 13.03  Scroll the team credits from bottom to top until the screen is fully black again.
+[ ] 13.04  Fade in “THANKS FOR PLAYING”, hold briefly, then fade it out.
+[ ] 13.05  Allow a double tap of Space to skip the credits. When the player first tries
+           to skip with a click or keypress, show “Double-tap Space to skip” at the top right.
+
+
+OPEN QUESTIONS FOR LATER
+
+03.02  Which mechanic should the video demonstrate, and when should it appear?
+07.03  Should only the coin display wait until shop exit, or should the actual balance
+       also change at exit?
+13.01  What message should each reputation ending use?
+13.02  Should the entire ending message fade out, or only the word “JUSTICE”?

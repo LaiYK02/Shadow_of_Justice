@@ -197,7 +197,7 @@ public class PlayerMovement : MonoBehaviour
 
         if (!combat.CanAct || combat.IsAttacking || combat.IsBlocking)
         {
-            MoveWithGravity(Vector3.zero);
+            MoveWithGravity(transform.forward * combat.ConsumeMeleeStep());
             return;
         }
 

@@ -7,7 +7,8 @@ using UnityEngine.InputSystem;
 public sealed class MainMenuIntro : MonoBehaviour
 {
     [SerializeField] private CanvasGroup overlay;
-    [SerializeField] private CanvasGroup logoCard;
+    [SerializeField] private CanvasGroup universityLogo;
+    [SerializeField] private CanvasGroup facultyLogo;
     [SerializeField] private CanvasGroup projectCard;
     [SerializeField] private GameObject skipHint;
     [SerializeField] private CanvasGroup menuContent;
@@ -28,7 +29,8 @@ public sealed class MainMenuIntro : MonoBehaviour
         bool skip = SkipNextIntro;
         SkipNextIntro = false;
 
-        if (overlay == null || logoCard == null || projectCard == null || skipHint == null || menuContent == null)
+        if (overlay == null || universityLogo == null || facultyLogo == null ||
+            projectCard == null || skipHint == null || menuContent == null)
         {
             Debug.LogError("MainMenuIntro: Assign the intro UI and menu content.", this);
             finished?.Invoke();
@@ -40,9 +42,11 @@ public sealed class MainMenuIntro : MonoBehaviour
         menuContent.interactable = false;
         menuContent.blocksRaycasts = false;
         overlay.alpha = 1f;
-        logoCard.alpha = 0f;
+        universityLogo.alpha = 0f;
+        facultyLogo.alpha = 0f;
         projectCard.alpha = 0f;
-        logoCard.gameObject.SetActive(false);
+        universityLogo.gameObject.SetActive(false);
+        facultyLogo.gameObject.SetActive(false);
         projectCard.gameObject.SetActive(false);
         skipHint.SetActive(false);
         overlay.gameObject.SetActive(true);
@@ -83,7 +87,8 @@ public sealed class MainMenuIntro : MonoBehaviour
 
     private IEnumerator PlayCards()
     {
-        yield return ShowCard(logoCard, logoHoldDuration);
+        yield return ShowCard(universityLogo, logoHoldDuration);
+        yield return ShowCard(facultyLogo, logoHoldDuration);
         skipHint.SetActive(false);
         yield return ShowCard(projectCard, projectHoldDuration);
         yield return RevealMenu();
@@ -107,7 +112,8 @@ public sealed class MainMenuIntro : MonoBehaviour
             yield return Fade(overlay, 0f, menuFadeDuration);
 
         overlay.gameObject.SetActive(false);
-        logoCard.gameObject.SetActive(false);
+        universityLogo.gameObject.SetActive(false);
+        facultyLogo.gameObject.SetActive(false);
         projectCard.gameObject.SetActive(false);
         menuContent.interactable = true;
         menuContent.blocksRaycasts = true;

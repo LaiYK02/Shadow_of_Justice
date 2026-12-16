@@ -98,6 +98,8 @@ public class EnemyCombatController : MonoBehaviour
         if (inDialogue || !agent.isOnNavMesh || !combat.CanAct || combat.IsAttacking)
         {
             StopMoving();
+            if (!inDialogue && agent.isOnNavMesh && combat.IsAttacking)
+                StepIntoMelee();
             return;
         }
 
@@ -235,6 +237,26 @@ public class EnemyCombatController : MonoBehaviour
         agent.speed = combatSpeed;
         agent.stoppingDistance = combatStoppingDistance;
         combat.SetLocomotion(false, false);
+    }
+
+    private void StepIntoMelee()
+    {
+        float step = combat.ConsumeMeleeStep();
+        if (step <= 0f)
+            return;
+
+        // NavMeshAgent.Move alone does not stop at the player's capsule or temporary fog walls.
+        Vector3 forward = transform.forward;
+        float gap = Vector3.ProjectOnPlane(target.transform.position - transform.position, Vector3.up).magnitude;
+        step = Mathf.Min(step, gap - 0.7f);
+        if (step <= 0f)
+            return;
+        Vector3 origin = transform.position + Vector3.up * (0.9f - agent.baseOffset);
+        if (Physics.SphereCast(origin, agent.radius, forward, out var hit, step + 0.02f,
+            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            step = Mathf.Min(step, hit.distance - 0.02f);
+        if (step > 0f)
+            agent.Move(forward * step);
     }
 
     private void StopMoving()

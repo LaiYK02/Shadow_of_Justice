@@ -14,7 +14,7 @@ public sealed class CharacterSelection : MonoBehaviour
     private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
     private static readonly int ColorProperty = Shader.PropertyToID("_Color");
     private static readonly Color RegularPlate = new(0.06f, 0.11f, 0.16f, 0.96f);
-    private static readonly Color FocusedPlate = new(0.20f, 0.29f, 0.36f, 0.98f);
+    private static readonly Color FocusedPlate = new(1f, 0.8f, 0.43f);
 
     [Serializable]
     private sealed class Preview
@@ -24,10 +24,33 @@ public sealed class CharacterSelection : MonoBehaviour
         public Image plate;
         public Image accent;
 
-        public void Focus(bool focused, bool talk)
+        private Vector3 originalScale;
+        private float emphasis;
+        private bool selected;
+
+        public void Initialize()
         {
+            originalScale = animator.transform.localScale;
+            animator.gameObject.SetActive(false);
+        }
+
+        public void AnimateFocus()
+        {
+            float target = selected ? 1f : 0f;
+            if (emphasis == target) return;
+            emphasis = Mathf.MoveTowards(emphasis, target, Time.unscaledDeltaTime / 0.18f);
+            float t = Mathf.SmoothStep(0f, 1f, emphasis);
+            animator.transform.localScale = originalScale * (1f + 0.045f * t);
+            plate.transform.localScale = Vector3.one * (1f + 0.08f * t);
+        }
+
+        public void Focus(bool focused, bool talk, bool dim = false)
+        {
+            selected = focused;
             animator.SetBool(Talking, focused && talk);
             plate.color = focused ? FocusedPlate : RegularPlate;
+            plate.GetComponentInChildren<TMPro.TMP_Text>().color = focused ? RegularPlate : Color.white;
+            accent.color = RegularPlate;
             accent.enabled = focused;
 
             var materials = body.sharedMaterials;
@@ -41,7 +64,9 @@ public sealed class CharacterSelection : MonoBehaviour
 
                 body.GetPropertyBlock(properties, i);
                 Color original = material.GetColor(colorId);
-                properties.SetColor(colorId, focused ? Color.Lerp(original, Color.white, 0.22f) : original);
+                Color tint = focused ? Color.Lerp(original, Color.white, 0.22f) : original;
+                if (dim) tint *= new Color(0.52f, 0.52f, 0.52f, 1f);
+                properties.SetColor(colorId, tint);
                 body.SetPropertyBlock(properties, i);
             }
         }
@@ -71,8 +96,8 @@ public sealed class CharacterSelection : MonoBehaviour
         selectionPanel.SetActive(false);
         blackScreen.alpha = 0f;
         blackScreen.gameObject.SetActive(false);
-        male.animator.gameObject.SetActive(false);
-        female.animator.gameObject.SetActive(false);
+        male.Initialize();
+        female.Initialize();
     }
 
     public void Show(Action onConfirmed)
@@ -113,6 +138,10 @@ public sealed class CharacterSelection : MonoBehaviour
 
     private void Update()
     {
+        if (!selectionPanel.activeInHierarchy)
+            return;
+        male.AnimateFocus();
+        female.AnimateFocus();
         Mouse mouse = Mouse.current;
         if (!choosing || mouse == null)
             return;
@@ -130,8 +159,8 @@ public sealed class CharacterSelection : MonoBehaviour
         if (hovered != next)
         {
             hovered = next;
-            male.Focus(hovered == PlayableCharacter.Male, true);
-            female.Focus(hovered == PlayableCharacter.Female, true);
+            male.Focus(hovered == PlayableCharacter.Male, true, hovered == PlayableCharacter.Female);
+            female.Focus(hovered == PlayableCharacter.Female, true, hovered == PlayableCharacter.Male);
             if (hovered.HasValue)
                 GameSoundEffects.Instance?.PlayHover();
         }
@@ -145,8 +174,8 @@ public sealed class CharacterSelection : MonoBehaviour
         choosing = false;
         GameSoundEffects.Instance?.PlayPress();
         bool isFemale = choice == PlayableCharacter.Female;
-        male.Focus(!isFemale, false);
-        female.Focus(isFemale, false);
+        male.Focus(!isFemale, false, isFemale);
+        female.Focus(isFemale, false, !isFemale);
         Animator animator = isFemale ? female.animator : male.animator;
         animator.SetBool(Attacking, true);
         animator.CrossFadeInFixedTime(Melee, 0.08f, 0, 0f);

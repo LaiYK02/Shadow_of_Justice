@@ -40,6 +40,7 @@ public sealed class SaveCombatTooltip : MonoBehaviour, IPointerEnterHandler, IPo
         background.raycastTarget = false;
 
         var text = Instantiate(label, rect, false);
+        text.font = TMP_Settings.defaultFontAsset;
         text.text = "Cannot save during combat";
         text.enableAutoSizing = false;
         text.fontSize = 24f;
