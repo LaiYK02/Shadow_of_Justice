@@ -275,7 +275,6 @@ public sealed class PauseMenuController : MonoBehaviour
         box.pivot = rect.pivot;
         box.anchoredPosition = rect.anchoredPosition;
         box.sizeDelta = new Vector2(rect.sizeDelta.x, 400);
-        Instantiate(rect.Find("TitleAccent"), box, false);
         prompt = Instantiate(rect.Find("Heading").GetComponent<TMP_Text>(), box, false);
         prompt.enableAutoSizing = true;
         prompt.fontSizeMin = 24;

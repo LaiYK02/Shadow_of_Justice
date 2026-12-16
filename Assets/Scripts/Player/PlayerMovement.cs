@@ -22,7 +22,7 @@ public class PlayerMovement : MonoBehaviour
     [SerializeField] private DialogueManager dialogueManager;
 
     [Header("Movement")]
-    [SerializeField, Min(0f)] private float moveSpeed = 5f;
+    [SerializeField, Min(0f)] private float moveSpeed = 4.5f;
     [SerializeField, Min(0f)] private float sprintSpeed = 10f;
     [SerializeField, Min(0f)] private float turnSpeed = 720f;
     [SerializeField, Min(0f)] private float lockOnTurnSpeed = 360f;

@@ -19013,6 +19013,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharacterAttackHitbox
   damage: 15
+  meleeWidth: 1.4
+  meleeReach: 1.4
   targetLayers:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -23489,6 +23491,63 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.55999756, y: 0.98, z: 0.5325928}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!1001 &557257366
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 6016646933959511890, guid: 22ec6c9de25801344839fa5c02b74ad1, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6016646933959511890, guid: 22ec6c9de25801344839fa5c02b74ad1, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6016646933959511890, guid: 22ec6c9de25801344839fa5c02b74ad1, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6016646933959511890, guid: 22ec6c9de25801344839fa5c02b74ad1, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6016646933959511890, guid: 22ec6c9de25801344839fa5c02b74ad1, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6016646933959511890, guid: 22ec6c9de25801344839fa5c02b74ad1, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6016646933959511890, guid: 22ec6c9de25801344839fa5c02b74ad1, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6016646933959511890, guid: 22ec6c9de25801344839fa5c02b74ad1, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6016646933959511890, guid: 22ec6c9de25801344839fa5c02b74ad1, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6016646933959511890, guid: 22ec6c9de25801344839fa5c02b74ad1, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6205847062777039585, guid: 22ec6c9de25801344839fa5c02b74ad1, type: 3}
+      propertyPath: m_Name
+      value: Distant Streets - CentralDistrict
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 22ec6c9de25801344839fa5c02b74ad1, type: 3}
 --- !u!1 &557549043
 GameObject:
   m_ObjectHideFlags: 0
@@ -32945,6 +33004,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharacterAttackHitbox
   damage: 10
+  meleeWidth: 1.4
+  meleeReach: 1.4
   targetLayers:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -35316,7 +35377,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMovement
   cameraTarget: {fileID: 1865137044}
   dialogueManager: {fileID: 1760118670}
-  moveSpeed: 5
+  moveSpeed: 4.5
   sprintSpeed: 10
   turnSpeed: 720
   lockOnTurnSpeed: 360
@@ -63087,6 +63148,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharacterCombat
   attackHitbox: {fileID: 468238081}
+  meleeStepDistance: 0.48
   healthBar: {fileID: 743797689}
   canTakeDamage: 0
   nonLethalDefeat: 1
@@ -80670,6 +80732,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharacterAttackHitbox
   damage: 10
+  meleeWidth: 1.4
+  meleeReach: 1.4
   targetLayers:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -81686,6 +81750,63 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.12, y: 1.25, z: 0.12}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!1001 &2056743146
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 2699678331970084489, guid: 49b3864f5d4d4a44b95abf57d33ce64e, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2699678331970084489, guid: 49b3864f5d4d4a44b95abf57d33ce64e, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2699678331970084489, guid: 49b3864f5d4d4a44b95abf57d33ce64e, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2699678331970084489, guid: 49b3864f5d4d4a44b95abf57d33ce64e, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2699678331970084489, guid: 49b3864f5d4d4a44b95abf57d33ce64e, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2699678331970084489, guid: 49b3864f5d4d4a44b95abf57d33ce64e, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2699678331970084489, guid: 49b3864f5d4d4a44b95abf57d33ce64e, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2699678331970084489, guid: 49b3864f5d4d4a44b95abf57d33ce64e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2699678331970084489, guid: 49b3864f5d4d4a44b95abf57d33ce64e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2699678331970084489, guid: 49b3864f5d4d4a44b95abf57d33ce64e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4168436132446623116, guid: 49b3864f5d4d4a44b95abf57d33ce64e, type: 3}
+      propertyPath: m_Name
+      value: Citizens - CentralDistrict
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 49b3864f5d4d4a44b95abf57d33ce64e, type: 3}
 --- !u!1 &2058983923
 GameObject:
   m_ObjectHideFlags: 0
@@ -85436,6 +85557,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharacterCombat
   attackHitbox: {fileID: 2035539423}
+  meleeStepDistance: 0.48
   healthBar: {fileID: 785290848}
   canTakeDamage: 1
   nonLethalDefeat: 0
@@ -85455,6 +85577,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharacterCombat
   attackHitbox: {fileID: 0}
+  meleeStepDistance: 0.48
   healthBar: {fileID: 0}
   canTakeDamage: 0
   nonLethalDefeat: 0
@@ -85474,6 +85597,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharacterCombat
   attackHitbox: {fileID: 0}
+  meleeStepDistance: 0.48
   healthBar: {fileID: 0}
   canTakeDamage: 0
   nonLethalDefeat: 0
@@ -85493,6 +85617,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharacterCombat
   attackHitbox: {fileID: 809292564}
+  meleeStepDistance: 0.48
   healthBar: {fileID: 1707689113}
   canTakeDamage: 1
   nonLethalDefeat: 0
@@ -86028,3 +86153,5 @@ SceneRoots:
   - {fileID: 425497914}
   - {fileID: 1148533327}
   - {fileID: 220873406}
+  - {fileID: 2056743146}
+  - {fileID: 557257366}

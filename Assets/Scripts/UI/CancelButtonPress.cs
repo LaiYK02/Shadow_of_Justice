@@ -6,6 +6,15 @@ using UnityEngine.UI;
 [DisallowMultipleComponent]
 public sealed class CancelButtonPress : MonoBehaviour, IPointerUpHandler
 {
+    private bool clearOnClick;
+
+    internal static void ClearMouseFocusAfterClick(Button button)
+    {
+        if (!button.TryGetComponent<CancelButtonPress>(out var handler))
+            handler = button.gameObject.AddComponent<CancelButtonPress>();
+        handler.clearOnClick = true;
+    }
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     private static void Register()
     {
@@ -29,7 +38,8 @@ public sealed class CancelButtonPress : MonoBehaviour, IPointerUpHandler
             return;
 
         var hit = data.pointerCurrentRaycast.gameObject;
-        if (ExecuteEvents.GetEventHandler<IPointerClickHandler>(hit) != gameObject)
+        // Shop buttons stay visible after clicks. Let hover alone drive their mouse highlight.
+        if (clearOnClick || ExecuteEvents.GetEventHandler<IPointerClickHandler>(hit) != gameObject)
             data.selectedObject = null;
     }
 }

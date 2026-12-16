@@ -15,6 +15,7 @@ public sealed class CombatArena : MonoBehaviour
     private Transform player;
     private Vector3 home;
     private BoxCollider[] walls;
+    internal bool IsOpen => walls != null;
     private MeshRenderer[] fog;
     private MaterialPropertyBlock properties;
 

@@ -6,9 +6,9 @@ internal static class PosterPanels
 {
     private static readonly Color Red = new Color32(234, 55, 67, 255);
     private static readonly Color Steel = new Color32(116, 123, 139, 255);
-    private static Sprite panel, missionPanel, normal, hover, pressed;
+    private static Sprite panel, normal, hover, pressed, mapNormal, mapHover;
 
-    private static Sprite Frame(string name, Color top, Color bottom, Color edge, int stripe)
+    private static Sprite Frame(string name, Color top, Color bottom, Color edge, int stripe, bool squareLeft = false)
     {
         const int size = 64;
         var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
@@ -19,7 +19,7 @@ internal static class PosterPanels
         for (int x = 0; x < size; x++)
         {
             int right = size - 1 - x, up = size - 1 - y;
-            int cut = Mathf.Min(x + y, right + up) - 13;
+            int cut = (squareLeft ? right + up : Mathf.Min(x + y, right + up)) - 13;
             Color color = Color.Lerp(bottom, top, y / 63f);
             if (x < 2 || right < 2 || up < 2 || y < 2 || cut < 3) color = edge;
             if (stripe > 0 && (x < stripe || (x + y < 13 + stripe && x < 14))) color = Red;
@@ -43,7 +43,7 @@ internal static class PosterPanels
     internal static void Card(Image image, float opacity = .97f)
     {
         if (!panel) panel = Frame("Graphite panel", new Color32(31, 34, 44, 255),
-            new Color32(10, 11, 18, 255), Steel, 4);
+            new Color32(10, 11, 18, 255), Steel, 0);
         Set(image, panel, opacity);
     }
 
@@ -55,11 +55,20 @@ internal static class PosterPanels
             hover = Frame("Focused", new Color32(131, 37, 53, 255), new Color32(58, 18, 31, 255), Red, 6);
             pressed = Frame("Pressed", new Color32(83, 17, 30, 255), new Color32(32, 12, 19, 255), Red, 6);
         }
-        Set(image, normal);
+        // DistrictNavigationPanel supplies the single status stripe on each map label.
+        bool mapLabel = image.name.EndsWith(" Map Label", System.StringComparison.Ordinal);
+        if (mapLabel && !mapNormal)
+        {
+            mapNormal = Frame("Map label", new Color32(45, 49, 60, 255), new Color32(15, 17, 25, 255), Steel, 0, true);
+            mapHover = Frame("Map focus", new Color32(52, 83, 94, 255), new Color32(22, 38, 51, 255), Steel, 0, true);
+        }
+        var idle = mapLabel ? mapNormal : normal;
+        var focus = mapLabel ? mapHover : hover;
+        Set(image, idle);
         button.transition = Selectable.Transition.SpriteSwap;
         button.spriteState = new SpriteState
         {
-            highlightedSprite = hover, pressedSprite = pressed, selectedSprite = hover, disabledSprite = normal
+            highlightedSprite = focus, pressedSprite = mapLabel ? idle : pressed, selectedSprite = focus, disabledSprite = idle
         };
         image.canvasRenderer.SetColor(Color.white);
     }
@@ -90,13 +99,10 @@ internal static class PosterPanels
             case "DialoguePanel": case "TutorialPanel": case "Treasure Found Panel":
             case "Panel Surface": case "SettingsBackground": case "Card": case "Panel":
             case "Developer Mode Status": case "Header": case "Comparison Surface":
-            case "Center Band":
                 Card(image);
                 break;
             case "MissionBackdrop":
-                if (!missionPanel) missionPanel = Frame("Mission panel", new Color32(31, 34, 44, 255),
-                    new Color32(10, 11, 18, 255), Steel, 0);
-                Set(image, missionPanel, .84f);
+                Card(image, .84f);
                 break;
             case "Frame": case "CardFrame": case "Shop Window": case "SettingsBackgroundBorder":
                 image.color = Color.clear;
@@ -108,11 +114,11 @@ internal static class PosterPanels
             case "ActiveTabRule":
             case "TitleAccent":
             case "Gold Accent" when image.transform.parent.name == "Treasure Found Panel":
-            case "Title Accent" when image.transform.parent.name == "Header":
+            case "Center Band":
+            case "Title Accent": case "HeaderAccent": case "Heading Accent":
                 image.enabled = false;
                 break;
-            case "Title Accent": case "HeaderAccent":
-            case "Selected Accent": case "Heading Accent":
+            case "Selected Accent":
                 image.color = Red;
                 break;
             case "WhiteLine": case "HeaderRule": case "FooterRule": case "Header Rule":

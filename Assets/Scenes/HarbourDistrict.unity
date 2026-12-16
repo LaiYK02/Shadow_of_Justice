@@ -15116,6 +15116,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharacterCombat
   attackHitbox: {fileID: 0}
+  meleeStepDistance: 0.48
   healthBar: {fileID: 0}
   canTakeDamage: 0
   nonLethalDefeat: 0
@@ -19029,6 +19030,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharacterCombat
   attackHitbox: {fileID: 649752051}
+  meleeStepDistance: 0.48
   healthBar: {fileID: 1477591381}
   canTakeDamage: 0
   nonLethalDefeat: 1
@@ -21308,6 +21310,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharacterAttackHitbox
   damage: 10
+  meleeWidth: 1.4
+  meleeReach: 1.4
   targetLayers:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -30812,6 +30816,63 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.17999999, y: 5.9, z: 0.16}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!1001 &939267041
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 3619856872809256067, guid: 209a58b424c8f1243ad14deb1ba12f18, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3619856872809256067, guid: 209a58b424c8f1243ad14deb1ba12f18, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3619856872809256067, guid: 209a58b424c8f1243ad14deb1ba12f18, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3619856872809256067, guid: 209a58b424c8f1243ad14deb1ba12f18, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3619856872809256067, guid: 209a58b424c8f1243ad14deb1ba12f18, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3619856872809256067, guid: 209a58b424c8f1243ad14deb1ba12f18, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3619856872809256067, guid: 209a58b424c8f1243ad14deb1ba12f18, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3619856872809256067, guid: 209a58b424c8f1243ad14deb1ba12f18, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3619856872809256067, guid: 209a58b424c8f1243ad14deb1ba12f18, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3619856872809256067, guid: 209a58b424c8f1243ad14deb1ba12f18, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7365888493923297959, guid: 209a58b424c8f1243ad14deb1ba12f18, type: 3}
+      propertyPath: m_Name
+      value: Distant Streets - HarbourDistrict
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 209a58b424c8f1243ad14deb1ba12f18, type: 3}
 --- !u!1 &940359768
 GameObject:
   m_ObjectHideFlags: 0
@@ -39307,6 +39368,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharacterAttackHitbox
   damage: 10
+  meleeWidth: 1.4
+  meleeReach: 1.4
   targetLayers:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -40823,6 +40886,63 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.17999999, y: 5.9, z: 0.16}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!1001 &1277882108
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 2601069395498364418, guid: ebe54b46b0874324dab79874d17c68eb, type: 3}
+      propertyPath: m_Name
+      value: Citizens - HarbourDistrict
+      objectReference: {fileID: 0}
+    - target: {fileID: 3024826834798276680, guid: ebe54b46b0874324dab79874d17c68eb, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3024826834798276680, guid: ebe54b46b0874324dab79874d17c68eb, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3024826834798276680, guid: ebe54b46b0874324dab79874d17c68eb, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3024826834798276680, guid: ebe54b46b0874324dab79874d17c68eb, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3024826834798276680, guid: ebe54b46b0874324dab79874d17c68eb, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3024826834798276680, guid: ebe54b46b0874324dab79874d17c68eb, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3024826834798276680, guid: ebe54b46b0874324dab79874d17c68eb, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3024826834798276680, guid: ebe54b46b0874324dab79874d17c68eb, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3024826834798276680, guid: ebe54b46b0874324dab79874d17c68eb, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3024826834798276680, guid: ebe54b46b0874324dab79874d17c68eb, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: ebe54b46b0874324dab79874d17c68eb, type: 3}
 --- !u!1 &1281148184 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 331576659606761911, guid: ccaa34016a6bc7249bfe8ddebe60e985, type: 3}
@@ -45258,7 +45378,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMovement
   cameraTarget: {fileID: 1872508961}
   dialogueManager: {fileID: 297307922}
-  moveSpeed: 5
+  moveSpeed: 4.5
   sprintSpeed: 10
   turnSpeed: 720
   lockOnTurnSpeed: 360
@@ -45285,6 +45405,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharacterCombat
   attackHitbox: {fileID: 1228908624}
+  meleeStepDistance: 0.48
   healthBar: {fileID: 573225830}
   canTakeDamage: 1
   nonLethalDefeat: 0
@@ -67434,3 +67555,5 @@ SceneRoots:
   - {fileID: 1864397440}
   - {fileID: 1735765305}
   - {fileID: 1737315287}
+  - {fileID: 1277882108}
+  - {fileID: 939267041}

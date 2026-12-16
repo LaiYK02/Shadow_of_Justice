@@ -22,6 +22,7 @@ public sealed class MerchantShop : MonoBehaviour
     private const int MaxLevel = 5;
     private const float BarGrowth = 36f;
     private const float FeedbackDuration = 0.7f;
+    private const float MessageDuration = 2f;
     private const float CoinDuration = 0.55f;
     private const float ShakeDuration = 0.32f;
     private static readonly string[] StatNames =
@@ -102,8 +103,11 @@ public sealed class MerchantShop : MonoBehaviour
         for (int i = 0; i < rows.Length; i++)
         {
             Stat stat = (Stat)i;
+            CancelButtonPress.ClearMouseFocusAfterClick(rows[i].button);
+            rows[i].accent.enabled = false;
             rows[i].button.onClick.AddListener(() => Select(stat));
         }
+        CancelButtonPress.ClearMouseFocusAfterClick(purchase);
         purchase.onClick.AddListener(Purchase);
         close.onClick.AddListener(Close);
         purchasePosition = ((RectTransform)purchase.transform).anchoredPosition;
@@ -137,9 +141,7 @@ public sealed class MerchantShop : MonoBehaviour
         balanceElapsed = CoinDuration;
         coinChange.gameObject.SetActive(false);
         RenderBalance();
-        ResetFeedback();
         Select(Stat.Health);
-        rows[0].accent.enabled = false;
     }
 
     private void Update()
@@ -267,10 +269,7 @@ public sealed class MerchantShop : MonoBehaviour
         bool available = CanUpgrade(selected);
 
         for (int i = 0; i < rows.Length; i++)
-        {
             rows[i].level.text = $"Lv. {purchases[i] + 1}";
-            rows[i].accent.enabled = i == index;
-        }
 
         bool showBars = selected is Stat.Health or Stat.Energy;
         preview.enabled = !showBars;
@@ -367,7 +366,7 @@ public sealed class MerchantShop : MonoBehaviour
 
     private void ResetFeedback()
     {
-        feedbackElapsed = FeedbackDuration;
+        feedbackElapsed = MessageDuration;
         shakeElapsed = ShakeDuration;
         feedback.text = string.Empty;
         previewFlash.color = Color.clear;
@@ -400,14 +399,16 @@ public sealed class MerchantShop : MonoBehaviour
                 Vector2.right * (Mathf.Sin(t * Mathf.PI * 6f) * (1f - t) * 12f);
         }
 
-        if (feedbackElapsed < FeedbackDuration)
+        if (feedbackElapsed < MessageDuration)
         {
-            feedbackElapsed = Mathf.Min(feedbackElapsed + dt, FeedbackDuration);
+            feedbackElapsed += dt;
             if (purchaseSucceeded)
             {
-                float pulse = 1f - feedbackElapsed / FeedbackDuration;
+                float pulse = Mathf.Max(0f, 1f - feedbackElapsed / FeedbackDuration);
                 previewFlash.color = new Color(SuccessColor.r, SuccessColor.g, SuccessColor.b, pulse * pulse * .26f);
             }
+            if (feedbackElapsed >= MessageDuration)
+                feedback.text = string.Empty;
         }
     }
 
