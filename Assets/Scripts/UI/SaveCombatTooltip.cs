@@ -36,11 +36,11 @@ public sealed class SaveCombatTooltip : MonoBehaviour, IPointerEnterHandler, IPo
         rect.pivot = new Vector2(0f, 0.5f);
         rect.anchoredPosition = new Vector2(16f, 0f);
         var background = tooltip.GetComponent<Image>();
-        background.color = new Color32(10, 22, 33, 245);
+        PosterPanels.Card(background);
         background.raycastTarget = false;
 
         var text = Instantiate(label, rect, false);
-        text.font = TMP_Settings.defaultFontAsset;
+        text.font = PosterTypography.Display;
         text.text = "Cannot save during combat";
         text.enableAutoSizing = false;
         text.fontSize = 24f;

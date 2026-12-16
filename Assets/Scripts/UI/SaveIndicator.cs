@@ -40,6 +40,7 @@ public sealed class SaveIndicator : MonoBehaviour
             rect.sizeDelta = new Vector2(400, 64);
             rect.anchoredPosition = new Vector2(-232, 64);
             var text = rect.gameObject.AddComponent<TextMeshProUGUI>();
+            text.font = PosterTypography.Display;
             text.text = "Save failed. Please retry.";
             text.fontSize = 28;
             text.alignment = TextAlignmentOptions.Center;

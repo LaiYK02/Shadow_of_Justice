@@ -150,20 +150,22 @@ public class MainMenuManager : MonoBehaviour
         var card = new GameObject("Warning", typeof(RectTransform), typeof(Image)).GetComponent<RectTransform>();
         card.SetParent(backdrop, false);
         card.sizeDelta = new Vector2(820, 356);
-        card.GetComponent<Image>().color = new Color32(14, 28, 40, 251);
+        PosterPanels.Card(card.GetComponent<Image>());
 
         var label = start.GetComponentInChildren<TMP_Text>(true);
         void AddText(string message, float y, float size, Color color, bool heading = false)
         {
             var text = Instantiate(label, card, false);
-            text.font = heading ? PosterTypography.Display : TMP_Settings.defaultFontAsset;
+            text.font = PosterTypography.Display;
             var rect = text.rectTransform;
             rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.one * 0.5f;
             rect.sizeDelta = new Vector2(748, 94);
             rect.anchoredPosition = Vector2.up * y;
             text.alignment = TextAlignmentOptions.Center;
-            text.enableAutoSizing = false;
-            text.fontSize = size;
+            text.enableAutoSizing = true;
+            text.fontSizeMax = size;
+            text.fontSizeMin = size * 0.72f;
+            text.characterSpacing = heading ? 2 : 1;
             text.color = color;
             text.text = message;
         }

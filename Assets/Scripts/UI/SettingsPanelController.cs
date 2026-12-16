@@ -189,6 +189,8 @@ public sealed class SettingsPanelController : MonoBehaviour
     {
         gameplaySettingsPanel.SetActive(showGameplay);
         audioSettingsPanel.SetActive(!showGameplay);
+        PosterPanels.SetTabActive(gameplayTabButton, showGameplay);
+        PosterPanels.SetTabActive(audioTabButton, !showGameplay);
     }
 
     internal void SetMainMenuVisible(bool active)
