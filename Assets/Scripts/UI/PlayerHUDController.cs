@@ -40,11 +40,13 @@ public class PlayerHUDController : MonoBehaviour
     private bool choiceActive;
     private bool missionBannerActive;
     private bool shopActive;
+    private int shopSpent;
     private bool pauseMenuActive;
     private bool travelMenuActive;
     private bool respawnActive;
     private int displayedCoins = -1;
     private float displayedReputation;
+    private ReputationMeter reputationMeter;
     private readonly Queue<int> pendingCoinBalances = new();
     private Coroutine coinAnimation;
     private Coroutine reputationAnimation;
@@ -63,10 +65,14 @@ public class PlayerHUDController : MonoBehaviour
 
     private void Awake()
     {
+        PlayerStatRail.Build(coinPanel, coinText);
         RegularCoins = Mathf.Max(0, startingCoins);
         Reputation = Mathf.Clamp(startingReputation, 0, MaxReputation);
         if (reputationBar != null)
+        {
+            reputationMeter = ReputationMeter.Build(reputationBar);
             normalReputationScale = reputationBar.transform.localScale;
+        }
         if (coinChangeText != null)
         {
             coinChangeDestination = coinChangeText.rectTransform.anchoredPosition;
@@ -174,6 +180,14 @@ public class PlayerHUDController : MonoBehaviour
     {
         shopActive = active;
         RefreshVisibility();
+        if (!active && shopSpent > 0)
+        {
+            shopSpent = 0;
+            if (isActiveAndEnabled)
+                QueueBalance(Coins);
+            else
+                ShowCoins(Coins);
+        }
     }
 
     internal void SetPauseMenuActive(bool active)
@@ -187,7 +201,14 @@ public class PlayerHUDController : MonoBehaviour
         if (price <= 0 || Coins < price)
             return false;
 
-        AddRewards(-price, 0);
+        // Persist each purchase immediately, but animate the whole visit on exit.
+        if (!shopActive)
+            AddRewards(-price, 0);
+        else if (!DeveloperMode.Has(DeveloperOption.Millionaire))
+        {
+            RegularCoins -= price;
+            shopSpent += price;
+        }
         return true;
     }
 
@@ -247,11 +268,7 @@ public class PlayerHUDController : MonoBehaviour
         }
 
         if (coinsChanged)
-        {
-            pendingCoinBalances.Enqueue(Coins);
-            if (coinAnimation == null)
-                coinAnimation = StartCoroutine(AnimateCoinChanges());
-        }
+            QueueBalance(Coins + shopSpent);
 
         if (reputationChanged)
         {
@@ -259,6 +276,13 @@ public class PlayerHUDController : MonoBehaviour
                 StopCoroutine(reputationAnimation);
             reputationAnimation = StartCoroutine(AnimateReputation(displayedReputation));
         }
+    }
+
+    private void QueueBalance(int balance)
+    {
+        pendingCoinBalances.Enqueue(balance);
+        if (coinAnimation == null)
+            coinAnimation = StartCoroutine(AnimateCoinChanges());
     }
 
     private IEnumerator AnimateCoinChanges()
@@ -363,6 +387,7 @@ public class PlayerHUDController : MonoBehaviour
             reputationBar.SetValueWithoutNotify(Mathf.Lerp(reputationBar.minValue, reputationBar.maxValue,
                 reputation / MaxReputation));
             reputationBar.transform.localScale = normalReputationScale * zoom;
+            reputationMeter.SetStanding(reputationBar.normalizedValue);
         }
     }
 

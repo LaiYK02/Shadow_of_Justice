@@ -23,7 +23,7 @@ public sealed class MerchantShop : MonoBehaviour
     private const float BarGrowth = 36f;
     private const float FeedbackDuration = 0.7f;
     private const float MessageDuration = 2f;
-    private const float CoinDuration = 0.55f;
+    private static readonly int Thinking = Animator.StringToHash("IsThinking");
     private const float ShakeDuration = 0.32f;
     private static readonly string[] StatNames =
         { "Max Health", "Max Energy", "Energy Refill Speed", "Attack Damage", "Flying Kick Damage" };
@@ -83,12 +83,11 @@ public sealed class MerchantShop : MonoBehaviour
     private bool previousIgnoreTimeScale;
     private AnimatorUpdateMode originalAnimatorMode;
     private Quaternion originalMerchantRotation;
+    private Quaternion officerRotation;
+    private Pose cameraPose;
     private Vector2 purchasePosition;
-    private Vector2 coinChangePosition;
-    private int balanceFrom;
-    private int balanceTo;
-    private int displayedBalance;
-    private float balanceElapsed;
+    private Animator officer;
+    private AnimatorUpdateMode officerMode;
     private float shakeElapsed;
     private float feedbackElapsed;
     private bool purchaseSucceeded;
@@ -111,7 +110,6 @@ public sealed class MerchantShop : MonoBehaviour
         purchase.onClick.AddListener(Purchase);
         close.onClick.AddListener(Close);
         purchasePosition = ((RectTransform)purchase.transform).anchoredPosition;
-        coinChangePosition = coinChange.rectTransform.anchoredPosition;
     }
 
     internal void Open()
@@ -137,8 +135,6 @@ public sealed class MerchantShop : MonoBehaviour
         PanelButtonFocus.Begin(rows[0].button);
         panel.SetActive(true);
         FitWindow();
-        displayedBalance = balanceFrom = balanceTo = hud.Coins;
-        balanceElapsed = CoinDuration;
         coinChange.gameObject.SetActive(false);
         RenderBalance();
         Select(Stat.Health);
@@ -233,11 +229,7 @@ public sealed class MerchantShop : MonoBehaviour
         purchases[index]++;
         GameSave.Autosave();
         GameSoundEffects.Instance?.PlayPurchase();
-        balanceFrom = displayedBalance;
-        balanceTo = hud.Coins;
-        balanceElapsed = 0;
-        coinChange.text = $"−{price:N0}";
-        coinChange.gameObject.SetActive(true);
+        RenderBalance();
         ShowFeedback("Upgrade purchased", true);
         Refresh();
         if (!purchase.interactable)
@@ -311,16 +303,41 @@ public sealed class MerchantShop : MonoBehaviour
 
     private void StartMerchantView()
     {
+        officer = combat.GetComponentInChildren<Animator>();
+        if (officer)
+        {
+            officerMode = officer.updateMode;
+            officer.updateMode = AnimatorUpdateMode.UnscaledTime;
+            combat.SetLocomotion(false, false);
+            officer.SetBool(Thinking, true);
+        }
         previousIgnoreTimeScale = cameraBrain.IgnoreTimeScale;
         cameraBrain.IgnoreTimeScale = true;
-        shopCamera.gameObject.SetActive(true);
-
         originalAnimatorMode = merchantAnimator.updateMode;
         originalMerchantRotation = merchantAnimator.transform.rotation;
-        Vector3 towardCamera = Vector3.ProjectOnPlane(
-            shopCamera.transform.position - merchantAnimator.transform.position, Vector3.up);
-        if (towardCamera.sqrMagnitude > 0.001f)
-            merchantAnimator.transform.rotation = Quaternion.LookRotation(towardCamera);
+        officerRotation = movement.transform.rotation;
+        var view = shopCamera.transform;
+        cameraPose = new Pose(view.position, view.rotation);
+        Vector3 merchant = merchantAnimator.transform.position;
+        Vector3 between = Vector3.ProjectOnPlane(movement.transform.position - merchant, Vector3.up);
+        if (between.sqrMagnitude > .01f)
+        {
+            merchantAnimator.transform.rotation = Quaternion.LookRotation(between);
+            movement.transform.rotation = Quaternion.LookRotation(-between);
+            // Frame both profiles in the space beside the upgrade window.
+            Vector3 side = Vector3.Cross(Vector3.up, between).normalized;
+            Vector3 street = Vector3.ProjectOnPlane(view.position - merchant, Vector3.up).normalized;
+            if (Vector3.Dot(side, street) < 0) side = -side;
+            Vector3 outward = (side + street * .45f).normalized;
+            Vector3 center = merchant + between * .5f + Vector3.up * 1.15f;
+            float aspect = cameraBrain.OutputCamera ? cameraBrain.OutputCamera.aspect : (float)Screen.width / Screen.height;
+            float halfWidth = Mathf.Tan(shopCamera.Lens.FieldOfView * Mathf.Deg2Rad * .5f) * aspect;
+            float distance = Mathf.Max(3.6f, (between.magnitude + .95f) / (.72f * halfWidth));
+            view.position = center + outward * distance + Vector3.up * .35f;
+            view.rotation = Quaternion.AngleAxis(Mathf.Atan(.58f * halfWidth) * Mathf.Rad2Deg, Vector3.up)
+                * Quaternion.LookRotation(center - view.position);
+        }
+        shopCamera.gameObject.SetActive(true);
 
         merchantAnimator.updateMode = AnimatorUpdateMode.UnscaledTime;
         merchantAnimator.SetBool(Talking, true);
@@ -328,8 +345,17 @@ public sealed class MerchantShop : MonoBehaviour
 
     private void EndMerchantView()
     {
+        if (officer)
+        {
+            officer.SetBool(Thinking, false);
+            officer.updateMode = officerMode;
+        }
+        if (movement) movement.transform.rotation = officerRotation;
         if (shopCamera != null)
+        {
             shopCamera.gameObject.SetActive(false);
+            shopCamera.transform.SetPositionAndRotation(cameraPose.position, cameraPose.rotation);
+        }
         if (cameraBrain != null)
             cameraBrain.IgnoreTimeScale = previousIgnoreTimeScale;
         if (merchantAnimator != null)
@@ -376,20 +402,6 @@ public sealed class MerchantShop : MonoBehaviour
     private void AnimateFeedback()
     {
         float dt = Time.unscaledDeltaTime;
-        if (balanceElapsed < CoinDuration)
-        {
-            balanceElapsed = Mathf.Min(balanceElapsed + dt, CoinDuration);
-            float t = balanceElapsed / CoinDuration;
-            displayedBalance = (int)System.Math.Round(balanceFrom + ((double)balanceTo - balanceFrom) *
-                Mathf.SmoothStep(0f, 1f, t));
-            RenderBalance();
-            coinChange.rectTransform.anchoredPosition = coinChangePosition + Vector2.down * (t * 20f);
-            Color tint = WarningColor;
-            tint.a = 1f - Mathf.SmoothStep(0f, 1f, (t - .3f) / .7f);
-            coinChange.color = tint;
-            if (balanceElapsed == CoinDuration)
-                coinChange.gameObject.SetActive(false);
-        }
 
         if (shakeElapsed < ShakeDuration)
         {
@@ -412,7 +424,7 @@ public sealed class MerchantShop : MonoBehaviour
         }
     }
 
-    private void RenderBalance() => balance.text = $"{displayedBalance:N0} coins";
+    private void RenderBalance() => balance.text = $"{hud.Coins:N0} coins";
 
     internal static void RestoreBarWidths(PlayerHUDController hud)
     {
