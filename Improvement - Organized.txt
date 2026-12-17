@@ -43,11 +43,11 @@ PART 04 — Choice sequences
 
 PART 05 — Enemy movement and attack timing
 
-[ ] 05.01  Have distant enemies run toward the player using their running animation.
-[ ] 05.02  At close range, switch to walking as enemies look for an opening.
-[ ] 05.03  Vary the pauses between attacks. Occasionally have enemies take a short
-           step back before attacking again.
-[ ] 05.04  Shorten the time enemies remain stunned after a normal hit.
+[x] 05.01  Run faster toward the player when closing in for an attack.
+[x] 05.02  Between attacks, walk backward or circle left or right while facing the player.
+[x] 05.03  Vary the pauses between attacks. Give enemies a 70% chance to step
+           back after a successful melee hit.
+[x] 05.04  Shorten the time enemies remain stunned after a normal hit.
 
 
 PART 06 — Combat warnings, perfect blocks and health bars

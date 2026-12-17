@@ -11,6 +11,7 @@ public class CharacterCombat : MonoBehaviour
     private const float BlockRecoveryDuration = 0.5f;
     private const float AnimationEntryTimeout = 0.5f;
     private const float FlyingKickHitReactionBonus = 0.25f;
+    private const float EnemyNormalHitDurationScale = 0.6f;
     private const float MinimumBlockDot = 0.70710678f;
     private const int FirstPerfectBlockFrame = 0;
     private const int LastPerfectBlockFrame = 30;
@@ -449,6 +450,8 @@ public class CharacterCombat : MonoBehaviour
         float duration = hitReactionDuration;
         if (attacker != null && attacker.IsFlyingKicking)
             duration += FlyingKickHitReactionBonus;
+        else if (!isPlayer && attacker != null && attacker.isPlayer)
+            duration *= EnemyNormalHitDurationScale;
         hitReactionEndsAt = Time.time + duration;
         SetAnimatorBool(HitReacting, true);
         if (HasAnimator)

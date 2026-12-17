@@ -10,6 +10,10 @@ public class EnemyCombatController : MonoBehaviour
     private const float AttackFacingTolerance = 12f;
     private const float HomeWalkSpeed = 2.2f;
     private const float HomeStoppingDistance = 0.08f;
+    private const float AttackRunMultiplier = 1.4f;
+    private const float RetreatChanceOnHit = 0.7f;
+    private const float WalkSpeed = 1.65f;
+    private const float RetreatDuration = 0.42f;
 
     [SerializeField] private CharacterCombat combat;
     [SerializeField] private DialogueManager dialogueManager;
@@ -29,6 +33,9 @@ public class EnemyCombatController : MonoBehaviour
     private bool returningHome;
     private float nextRepathTime;
     private float nextAttackTime;
+    private float swingEndsAt;
+    private float retreatEndsAt;
+    private float strafeSide;
 
     public bool IsFighting => target != null;
     internal CharacterCombat Combat => combat;
@@ -63,6 +70,8 @@ public class EnemyCombatController : MonoBehaviour
         }
 
         target = opponent;
+        combat.LandedCharacterHit += OnLandedHit;
+        retreatEndsAt = 0f;
         if (arena != null)
             arena.Open(target.transform, transform.position);
         nextRepathTime = Time.time;
@@ -97,6 +106,8 @@ public class EnemyCombatController : MonoBehaviour
             combat.CancelActions();
         if (inDialogue || !agent.isOnNavMesh || !combat.CanAct || combat.IsAttacking)
         {
+            if (inDialogue || !agent.isOnNavMesh || !combat.CanAct)
+                retreatEndsAt = 0f;
             StopMoving();
             if (!inDialogue && agent.isOnNavMesh && combat.IsAttacking)
                 StepIntoMelee();
@@ -106,14 +117,23 @@ public class EnemyCombatController : MonoBehaviour
         Vector3 targetOffset = target.transform.position - transform.position;
         float heightDifference = Mathf.Abs(targetOffset.y + agent.baseOffset);
         targetOffset.y = 0f;
+        if (Time.time < nextAttackTime)
+        {
+            Reposition(targetOffset);
+            return;
+        }
         if (targetOffset.sqrMagnitude <= attackRange * attackRange && heightDifference <= attackRange)
         {
             StopMoving();
             Face(targetOffset);
-            if (Time.time >= nextAttackTime &&
-                Vector3.Angle(transform.forward, targetOffset) <= AttackFacingTolerance &&
+            if (Vector3.Angle(transform.forward, targetOffset) <= AttackFacingTolerance &&
                 combat.TryAttack(attackDuration))
-                nextAttackTime = Time.time + attackDuration + attackCooldown;
+            {
+                swingEndsAt = Time.time + attackDuration;
+                nextAttackTime = swingEndsAt + attackCooldown * Random.Range(0.7f, 1.6f);
+                strafeSide = Random.value < 0.5f ? -1f : 1f;
+                retreatEndsAt = 0f;
+            }
             return;
         }
 
@@ -126,6 +146,10 @@ public class EnemyCombatController : MonoBehaviour
             return;
         }
 
+        // Brake only over the last stride so a fast approach can't carry us into the player.
+        float remaining = Mathf.Max(0f, targetOffset.magnitude - combatStoppingDistance);
+        float brakingSpeed = Mathf.Sqrt(2f * agent.acceleration * remaining);
+        agent.speed = Mathf.Min(combatSpeed * AttackRunMultiplier, Mathf.Max(WalkSpeed, brakingSpeed));
         agent.isStopped = false;
         if (Time.time >= nextRepathTime)
         {
@@ -145,6 +169,53 @@ public class EnemyCombatController : MonoBehaviour
         combat.SetLocomotion(moving, moving);
     }
 
+    private void OnLandedHit(bool flyingKick)
+    {
+        if (!combat.IsAttacking || combat.IsRangedAttacking || flyingKick ||
+            Random.value >= RetreatChanceOnHit)
+            return;
+
+        // Start the backstep after the swing finishes, then circle for the remaining pause.
+        retreatEndsAt = swingEndsAt + RetreatDuration;
+        nextAttackTime += RetreatDuration;
+    }
+
+    private void Reposition(Vector3 toPlayer)
+    {
+        agent.isStopped = true;
+        nextRepathTime = Time.time;
+        Face(toPlayer);
+        Vector3 forward = toPlayer.normalized;
+        Vector3 side = Vector3.Cross(Vector3.up, forward) * strafeSide;
+        bool moved = Time.time < retreatEndsAt && toPlayer.sqrMagnitude < 4f && TryWalk(-forward);
+        if (!moved)
+        {
+            retreatEndsAt = 0f;
+            moved = TryWalk(side);
+            if (!moved && TryWalk(-side))
+            {
+                strafeSide = -strafeSide;
+                moved = true;
+            }
+        }
+        combat.SetLocomotion(moved, false);
+    }
+
+    private bool TryWalk(Vector3 direction)
+    {
+        if (direction.sqrMagnitude < 0.001f) return false;
+        float step = WalkSpeed * Time.deltaTime;
+        Vector3 origin = transform.position + Vector3.up * (0.9f - agent.baseOffset);
+        // Temporary arena walls aren't baked into the navigation mesh.
+        if (agent.Raycast(transform.position + direction * step, out _) ||
+            Physics.SphereCast(origin, agent.radius, direction, out _, step + 0.05f,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            return false;
+
+        agent.Move(direction * step);
+        return true;
+    }
+
     private void LateUpdate()
     {
         if (healthDisplay != null && healthDisplay.enabled && healthDisplay.worldCamera != null)
@@ -155,6 +226,8 @@ public class EnemyCombatController : MonoBehaviour
 
     internal void EndFight()
     {
+        if (combat != null && !ReferenceEquals(target, null))
+            combat.LandedCharacterHit -= OnLandedHit;
         if (arena != null)
             arena.Close();
         target = null;
@@ -262,7 +335,10 @@ public class EnemyCombatController : MonoBehaviour
     private void StopMoving()
     {
         if (agent.isOnNavMesh)
+        {
+            if (!agent.isStopped) agent.velocity = Vector3.zero;
             agent.isStopped = true;
+        }
         combat.SetLocomotion(false, false);
     }
 
