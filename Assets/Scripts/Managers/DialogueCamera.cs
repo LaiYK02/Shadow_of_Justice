@@ -6,6 +6,7 @@ internal sealed class DialogueCamera
     private const float CameraRadius = 0.16f;
     private const float VerticalOffset = 0.24f;
     private static readonly float[] SideAngles = { 0f, -25f, 25f, -48f, 48f, -65f, 65f };
+    private static readonly float[] EvidenceAngles = { 0f, -30f, 30f, -60f, 60f, -90f, 90f, 180f };
     private static readonly float[] FieldsOfView = { 46f, 58f };
     private readonly RaycastHit[] hits = new RaycastHit[32];
     private readonly Collider[] nearby = new Collider[24];
@@ -80,6 +81,45 @@ internal sealed class DialogueCamera
             return;
         }
 
+        Frame(owner, brain, view, bestPosition, bestRotation, bestFov);
+    }
+
+    internal void ShowEvidence(Transform owner, Collider clue)
+    {
+        var view = Camera.main;
+        if (!view || !view.TryGetComponent(out CinemachineBrain brain)) return;
+        var bounds = clue.bounds;
+        var interaction = clue.GetComponentInParent<PlayerInteractable>();
+        var centre = bounds.center;
+        var towardsCamera = Vector3.ProjectOnPlane(view.transform.position - centre, Vector3.up).normalized;
+        if (towardsCamera == Vector3.zero) towardsCamera = Vector3.back;
+        float distance = Mathf.Clamp(bounds.extents.magnitude * 2.6f, 1.1f, 4f);
+        // Face upright documents squarely, and look down on tabletop and ground clues.
+        bool upright = bounds.size.y > Mathf.Min(bounds.size.x, bounds.size.z) * 2f;
+        if (upright)
+        {
+            var normal = bounds.size.x < bounds.size.z ? Vector3.right : Vector3.forward;
+            towardsCamera = Vector3.Dot(normal, towardsCamera) < 0 ? -normal : normal;
+        }
+        foreach (float angle in EvidenceAngles)
+        {
+            var side = Quaternion.AngleAxis(angle, Vector3.up) * towardsCamera;
+            var direction = (side + Vector3.up * (upright ? .22f : 1.45f)).normalized;
+            var position = centre + direction * distance;
+            if (Physics.CheckSphere(position, CameraRadius, ~0, QueryTriggerInteraction.Ignore)) continue;
+            if (Physics.Linecast(position, centre, out var hit, ~0, QueryTriggerInteraction.Ignore)
+                && hit.collider != clue && !hit.transform.IsChildOf(clue.transform)
+                && !(interaction && interaction.AllowsSightPast(hit.collider))) continue;
+            // Leave space below the evidence for the dialogue box.
+            var rotation = Quaternion.LookRotation(-direction) * Quaternion.Euler(6f, 0f, 0f);
+            Frame(owner, brain, view, position, rotation, 44f);
+            return;
+        }
+    }
+
+    private void Frame(Transform owner, CinemachineBrain brain, Camera view, Vector3 bestPosition,
+        Quaternion bestRotation, float bestFov)
+    {
         if (shot == null)
         {
             var cameraObject = new GameObject("Dialogue Camera");

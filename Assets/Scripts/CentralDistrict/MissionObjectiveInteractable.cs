@@ -15,6 +15,6 @@ public class MissionObjectiveInteractable : PlayerInteractable
     public override void Interact()
     {
         if (CanInteract)
-            missionFlow.InspectEvidence(objectiveId);
+            missionFlow.InspectEvidence(objectiveId, TargetCollider);
     }
 }

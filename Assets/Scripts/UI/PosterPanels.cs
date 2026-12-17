@@ -96,7 +96,11 @@ internal static class PosterPanels
 
         switch (image.name)
         {
-            case "DialoguePanel": case "TutorialPanel": case "Treasure Found Panel":
+            case "DialoguePanel":
+                Card(image, 1f);
+                image.color = new Color32(106, 115, 140, 250);
+                break;
+            case "TutorialPanel": case "Treasure Found Panel":
             case "Panel Surface": case "SettingsBackground": case "Card": case "Panel":
             case "Developer Mode Status": case "Header": case "Comparison Surface":
                 Card(image);

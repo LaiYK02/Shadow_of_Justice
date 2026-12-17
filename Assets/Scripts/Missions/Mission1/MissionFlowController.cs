@@ -456,20 +456,20 @@ public class MissionFlowController : MonoBehaviour
         return index >= 0 && !objectivesCompleted[index];
     }
 
-    internal void InspectEvidence(string objectiveId)
+    internal void InspectEvidence(string objectiveId, Collider clue)
     {
         if (!CanInspectEvidence(objectiveId))
             return;
 
-        StartCoroutine(ReadEvidence(objectiveId, Array.IndexOf(objectiveIds, objectiveId)));
+        StartCoroutine(ReadEvidence(objectiveId, Array.IndexOf(objectiveIds, objectiveId), clue));
     }
 
-    private IEnumerator ReadEvidence(string objectiveId, int index)
+    private IEnumerator ReadEvidence(string objectiveId, int index, Collider clue)
     {
         readingEvidence = true;
         if (objectiveId == "victim")
             GameSoundEffects.Instance?.PlayPlayerIncidentReaction();
-        dialogueManager.StartPlayerDialogue(evidenceFindings[index]);
+        dialogueManager.StartEvidenceDialogue(evidenceFindings[index], clue);
         while (dialogueManager.IsPlaying)
             yield return null;
 

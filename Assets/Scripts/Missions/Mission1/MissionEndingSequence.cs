@@ -4,9 +4,6 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-#if ENABLE_INPUT_SYSTEM
-using UnityEngine.InputSystem;
-#endif
 
 /// <summary>Plays the first mission's suspect reveal and escape sequence.</summary>
 public class MissionEndingSequence : MonoBehaviour
@@ -84,7 +81,7 @@ public class MissionEndingSequence : MonoBehaviour
     };
 
     private bool sequenceStarted;
-    private float? timeScaleBeforeTutorial;
+    private bool showingChaseLesson;
     private CinemachineBlendDefinition originalBlend;
     private int originalPlayerCameraPriority;
     private int originalSuspectCameraPriority;
@@ -150,12 +147,11 @@ public class MissionEndingSequence : MonoBehaviour
             choicePanel.SetActive(false);
         if (playerHUD != null)
         {
-            if (timeScaleBeforeTutorial.HasValue)
+            if (showingChaseLesson)
                 playerHUD.SetCutsceneActive(false);
             playerHUD.SetChoiceActive(false);
         }
 
-        CloseCombatTutorial();
         RestorePlayerControls();
         RestoreCameras();
     }
@@ -231,41 +227,14 @@ public class MissionEndingSequence : MonoBehaviour
             yield return null;
 
         cameraBrain.DefaultBlend = originalBlend;
-        yield return PlayCombatTutorial();
+        showingChaseLesson = true;
+        yield return MechanicTutorial.Show(this, chase: true);
+        showingChaseLesson = false;
 
         RestorePlayerControls();
         playerHUD?.SetCutsceneActive(false);
+        playerHUD?.GetComponentInParent<TutorialPanelController>()?.ShowChaseTutorial();
         StartCoroutine(WaitForSuspectToBeCaught());
-    }
-
-    private IEnumerator PlayCombatTutorial()
-    {
-        if (combatTutorialPanel == null)
-            yield break;
-
-        PlayerHitStop.ReleaseForTimeScaleChange();
-        timeScaleBeforeTutorial = Time.timeScale;
-        Time.timeScale = 0f;
-        combatTutorialPanel.SetActive(true);
-
-        do
-        {
-            yield return null;
-        } while (!TutorialContinuePressed());
-
-        CloseCombatTutorial();
-    }
-
-    private void CloseCombatTutorial()
-    {
-        if (combatTutorialPanel != null)
-            combatTutorialPanel.SetActive(false);
-
-        if (timeScaleBeforeTutorial.HasValue)
-        {
-            Time.timeScale = timeScaleBeforeTutorial.Value;
-            timeScaleBeforeTutorial = null;
-        }
     }
 
     private IEnumerator WaitForSuspectToBeCaught()
@@ -351,6 +320,7 @@ public class MissionEndingSequence : MonoBehaviour
             yield return null;
 
         RestorePlayerControls();
+        yield return MechanicTutorial.Show(this);
         if (!suspectEnemy.TryBeginFight(playerCombat))
             yield break;
 
@@ -380,21 +350,8 @@ public class MissionEndingSequence : MonoBehaviour
         suspectEscapeTarget.BeginEscape();
         missionFlow.RestartChaseObjective();
         StartCoroutine(MoveSuspectToEscapePoint());
+        playerHUD?.GetComponentInParent<TutorialPanelController>()?.ShowChaseTutorial();
         StartCoroutine(WaitForSuspectToBeCaught());
-    }
-
-    private static bool TutorialContinuePressed()
-    {
-#if ENABLE_INPUT_SYSTEM
-        Keyboard keyboard = Keyboard.current;
-        if (keyboard != null && (keyboard.spaceKey.wasPressedThisFrame || keyboard.escapeKey.wasPressedThisFrame))
-            return true;
-#endif
-#if ENABLE_LEGACY_INPUT_MANAGER
-        return Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Escape);
-#else
-        return false;
-#endif
     }
 
     private IEnumerator MoveSuspectToEscapePoint()

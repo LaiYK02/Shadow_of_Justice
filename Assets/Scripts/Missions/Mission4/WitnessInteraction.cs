@@ -17,6 +17,6 @@ public sealed class WitnessInteraction : PlayerInteractable
     public override void Interact()
     {
         if (CanInteract)
-            mission.Use(target);
+            mission.Use(target, TargetCollider);
     }
 }

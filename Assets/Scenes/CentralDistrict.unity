@@ -15449,7 +15449,7 @@ Transform:
   m_GameObject: {fileID: 409641249}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -111.59, y: 0, z: 8.921}
+  m_LocalPosition: {x: -108.75, y: 0, z: 8.921}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -31506,6 +31506,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CombatArena
   followChase: 1
   chaseStartX: -43.95
+  chaseRoadblock: {fileID: 210913296}
+  chaseStorefront: {fileID: 1957048915}
   solidDistance: 1.2
   transparentDistance: 6
 --- !u!1 &772854818
@@ -72926,6 +72928,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CombatArena
   followChase: 0
   chaseStartX: 0
+  chaseRoadblock: {fileID: 0}
+  chaseStorefront: {fileID: 0}
   solidDistance: 1.2
   transparentDistance: 6
 --- !u!4 &1829466620

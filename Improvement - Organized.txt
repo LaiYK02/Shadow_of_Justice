@@ -23,10 +23,11 @@ PART 02 — World and player movement
 
 PART 03 — Dialogue, tutorials and investigation
 
-[ ] 03.01  Darken the dialogue panel background to improve text readability.
-[ ] 03.02  Add a short tutorial video demonstrating a gameplay mechanic.
-[ ] 03.03  During the chase, show the hint “Use a flying kick to hit the fleeing suspect.”
-[ ] 03.04  Smoothly zoom in on evidence when the player inspects it.
+[x] 03.01  Darken the dialogue panel background to improve text readability.
+[x] 03.02  Show looping HUD-free videos once per playthrough. Teach the flying kick before
+           the chase and attack, block, perfect block and lock-on before the first fight.
+[x] 03.03  During the chase, show the hint “Use a flying kick to hit the fleeing suspect.”
+[x] 03.04  Smoothly zoom in on evidence when the player inspects it.
 
 
 PART 04 — Choice sequences
@@ -34,7 +35,7 @@ PART 04 — Choice sequences
 [ ] 04.01  Add a dark vignette around the screen while the player is deciding.
 [ ] 04.02  Make the left half of the screen select the first option and the right half
            select the second. Blend both buttons into the scene.
-[ ] 04.03  Show a compact dialogue panel that blends into the background. Omit the portrait.
+[ ] 04.03  Show a compact dialogue panel that blends into the background. Omit the portrait. The choice thinking dialogue will show in this panel with typewriter effect.
 [ ] 04.04  Play the player character's thinking animation while the choices are visible.
 [ ] 04.05  After selection, have the player character say a line to the other character
            that reflects the chosen option.
@@ -120,7 +121,6 @@ PART 13 — Ending and credits
 
 OPEN QUESTIONS FOR LATER
 
-03.02  Which mechanic should the video demonstrate, and when should it appear?
 07.03  Should only the coin display wait until shop exit, or should the actual balance
        also change at exit?
 13.01  What message should each reputation ending use?

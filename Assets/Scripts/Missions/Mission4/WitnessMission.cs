@@ -194,7 +194,7 @@ public sealed class WitnessMission : MonoBehaviour
         };
     }
 
-    internal void Use(int target)
+    internal void Use(int target, Collider clue)
     {
         if (!CanUse(target))
             return;
@@ -210,7 +210,7 @@ public sealed class WitnessMission : MonoBehaviour
                 DistrictTravelSession.SubmittedOriginalStatement
                     ? "Her name is on the record now. Malik will know who spoke up."
                     : "You used the statement I brought. Mira’s name stays out of the report. Leave it that way.")),
-            _ => Inspect(target)
+            _ => Inspect(target, clue)
         });
     }
 
@@ -280,9 +280,9 @@ public sealed class WitnessMission : MonoBehaviour
         districtMusic.Play();
     }
 
-    private IEnumerator Inspect(int index)
+    private IEnumerator Inspect(int index, Collider clue)
     {
-        dialogue.StartPlayerDialogue(Discoveries[index]);
+        dialogue.StartEvidenceDialogue(Discoveries[index], clue);
         while (dialogue.IsPlaying)
             yield return null;
 
@@ -317,6 +317,7 @@ public sealed class WitnessMission : MonoBehaviour
     private IEnumerator ConfrontAzlan()
     {
         yield return Speak(Azlan, Confrontation);
+        yield return MechanicTutorial.Show(this);
         if (azlan.TryBeginFight(player))
         {
             Azlan.SetDamageable(true);

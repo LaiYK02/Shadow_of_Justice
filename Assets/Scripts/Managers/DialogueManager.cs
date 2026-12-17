@@ -197,9 +197,11 @@ public class DialogueManager : MonoBehaviour
         StartDialogueInternal(openingDialogue, true, openingSpeaker, true);
     }
 
-    internal void StartPlayerDialogue(string text)
+    internal void StartEvidenceDialogue(string text, Collider clue)
     {
-        StartDialogue(new[] { new DialogueLine { speakerName = "You", dialogueText = text } }, player);
+        StartDialogueInternal(new[] { new DialogueLine { speakerName = "You", dialogueText = text } },
+            false, player, false);
+        if (isPlaying && clue) conversationCamera.ShowEvidence(transform, clue);
     }
 
     public void StartDialogue(DialogueLine[] lines)

@@ -171,7 +171,7 @@ public sealed class MissingVanMission : MonoBehaviour
         : !DistrictTravelSession.WitnessUnlocked && stage == MissingVanStage.Evidence &&
           index >= 0 && index < EvidenceNames.Length && !HasEvidence(index));
 
-    internal void Inspect(int index)
+    internal void Inspect(int index, Collider clue)
     {
         if (!CanInspect(index))
             return;
@@ -180,7 +180,7 @@ public sealed class MissingVanMission : MonoBehaviour
         {
             -1 when stage == MissingVanStage.Question => ConfrontFarid(),
             -1 => RepeatFarid(),
-            _ => Investigate(index)
+            _ => Investigate(index, clue)
         });
     }
 
@@ -217,9 +217,10 @@ public sealed class MissingVanMission : MonoBehaviour
         SetStage(MissingVanStage.Evidence);
     }
 
-    private IEnumerator Investigate(int index)
+    private IEnumerator Investigate(int index, Collider clue)
     {
-        yield return Speak(player, Lines("You", Discoveries[index]));
+        dialogue.StartEvidenceDialogue(Discoveries[index], clue);
+        while (dialogue.IsPlaying) yield return null;
         DistrictTravelSession.MissingVanEvidence |= 1 << index;
         GameSoundEffects.Instance?.PlayEvidenceCollected();
         evidenceRows[index].MarkComplete(EvidenceNames[index]);
@@ -239,6 +240,7 @@ public sealed class MissingVanMission : MonoBehaviour
     private IEnumerator ConfrontFarid()
     {
         yield return Speak(farid, Question);
+        yield return MechanicTutorial.Show(this);
         if (faridEnemy.TryBeginFight(player))
         {
             farid.SetDamageable(true);

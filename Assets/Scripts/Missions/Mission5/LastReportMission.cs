@@ -176,7 +176,7 @@ public sealed class LastReportMission : MonoBehaviour
         };
     }
 
-    internal void Use(LastReportTarget target)
+    internal void Use(LastReportTarget target, Collider clue)
     {
         if (!CanUse(target))
             return;
@@ -201,7 +201,7 @@ public sealed class LastReportMission : MonoBehaviour
             }),
             LastReportTarget.Malik when stage == LastReportStage.Confront => ConfrontMalik(),
             LastReportTarget.Malik => OfferChoice(),
-            _ => Inspect((int)target)
+            _ => Inspect((int)target, clue)
         });
     }
 
@@ -239,9 +239,9 @@ public sealed class LastReportMission : MonoBehaviour
         SetStage(LastReportStage.Evidence);
     }
 
-    private IEnumerator Inspect(int index)
+    private IEnumerator Inspect(int index, Collider clue)
     {
-        dialogue.StartPlayerDialogue(Clues[index].Finding);
+        dialogue.StartEvidenceDialogue(Clues[index].Finding, clue);
         while (dialogue.IsPlaying)
             yield return null;
 
@@ -284,6 +284,7 @@ public sealed class LastReportMission : MonoBehaviour
         yield return conversation;
         UnlockControls();
 
+        yield return MechanicTutorial.Show(this);
         if (malik.TryBeginFight(player))
         {
             Malik.SetDamageable(true);

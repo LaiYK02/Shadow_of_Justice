@@ -57,10 +57,13 @@ internal static class DistrictTravelSession
 
     internal static bool IsStoryAvailable(District district) => !DeveloperMode.Enabled || district <= LatestStoryDistrict;
 
+    internal static int SeenLessons;
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     internal static void Reset()
     {
         GameSave.Loading = null;
+        SeenLessons = 0;
         ArrestedFirstSuspect = null;
         NextDestination = null;
         HasVisitedOldTown = false;
@@ -155,6 +158,7 @@ internal static class DistrictTravelSession
         public bool HasVisitedOldTown;
         public bool HasDeveloperCheckpoint;
         public MissingVanStage MissingVanProgress;
+        public int SeenLessons;
         public int MissingVanEvidence;
         public bool RecordedVanTheft;
         public ManifestStage ManifestProgress;
@@ -188,6 +192,7 @@ internal static class DistrictTravelSession
             HasVisitedOldTown = HasVisitedOldTown,
             HasDeveloperCheckpoint = HasDeveloperCheckpoint,
             MissingVanProgress = MissingVanProgress,
+            SeenLessons = SeenLessons,
             MissingVanEvidence = MissingVanEvidence,
             RecordedVanTheft = RecordedVanTheft,
             ManifestProgress = ManifestProgress,
@@ -215,6 +220,7 @@ internal static class DistrictTravelSession
     {
         Reset();
         var story = save.story;
+        SeenLessons = story.SeenLessons;
         ArrestedFirstSuspect = Decode(story.suspectDecision);
         FiledFullReport = Decode(story.reportDecision);
         NextDestination = story.nextDistrict < 0 ? null : (District)story.nextDistrict;

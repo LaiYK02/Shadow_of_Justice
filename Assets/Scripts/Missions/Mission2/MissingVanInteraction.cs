@@ -13,6 +13,6 @@ public sealed class MissingVanInteraction : PlayerInteractable
     public override void Interact()
     {
         if (CanInteract)
-            mission.Inspect(evidenceIndex);
+            mission.Inspect(evidenceIndex, TargetCollider);
     }
 }

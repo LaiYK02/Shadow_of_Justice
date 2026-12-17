@@ -7,6 +7,9 @@ public sealed class CombatArena : MonoBehaviour
     [Tooltip("Mission 1 only. Shift along the street by the distance the suspect ran.")]
     [SerializeField] private bool followChase;
     [SerializeField] private float chaseStartX;
+    [Tooltip("West roadblock and storefront boundary at the end of the chase.")]
+    [SerializeField] private BoxCollider chaseRoadblock;
+    [SerializeField] private BoxCollider chaseStorefront;
     [SerializeField, Min(0.1f)] private float solidDistance = 1.2f;
     [SerializeField, Min(0.2f)] private float transparentDistance = 6f;
 
@@ -24,9 +27,8 @@ public sealed class CombatArena : MonoBehaviour
         if (!isActiveAndEnabled)
             return;
 
+        if (IsOpen) return;
         home = transform.position;
-        if (followChase)
-            transform.position = home + Vector3.right * (enemyPosition.x - chaseStartX);
         player = fighter;
         walls = GetComponentsInChildren<BoxCollider>();
         fog = new MeshRenderer[walls.Length];
@@ -36,6 +38,21 @@ public sealed class CombatArena : MonoBehaviour
             walls[i].enabled = true;
             fog[i] = walls[i].GetComponent<MeshRenderer>();
             fog[i].enabled = true;
+        }
+        if (followChase && walls.Length > 0)
+        {
+            // Use the edited walls' outside faces, including their thickness and offset.
+            var footprint = walls[0].bounds;
+            foreach (var wall in walls) footprint.Encapsulate(wall.bounds);
+            float shift = enemyPosition.x - chaseStartX;
+            if (chaseRoadblock)
+                shift = Mathf.Max(shift, chaseRoadblock.bounds.max.x - footprint.min.x);
+            float depth = 0f;
+            // The last shop extends two metres east of the invisible street blocker.
+            if (chaseStorefront && footprint.min.x + shift < chaseStorefront.bounds.max.x + 2.5f)
+                depth = Mathf.Min(0f, chaseStorefront.bounds.min.z - footprint.max.z - .25f);
+            transform.position = home + new Vector3(shift, 0f, depth);
+            Physics.SyncTransforms();
         }
         LateUpdate();
     }

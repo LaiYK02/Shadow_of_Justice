@@ -28,6 +28,7 @@ public class TutorialPanelController : MonoBehaviour
 
     private RectTransform panelRect;
     private Vector2 originalPosition;
+    private Vector2 standardSize, standardPosition, standardAnchorMin, standardAnchorMax;
     private Vector3 originalScale;
     private Coroutine tutorialCoroutine;
     private float panelAlpha;
@@ -82,6 +83,10 @@ public class TutorialPanelController : MonoBehaviour
         }
 
         originalPosition = panelRect.anchoredPosition;
+        standardPosition = originalPosition;
+        standardSize = panelRect.sizeDelta;
+        standardAnchorMin = panelRect.anchorMin;
+        standardAnchorMax = panelRect.anchorMax;
         originalScale = panelRect.localScale;
         SetPanelAlpha(0f);
         tutorialPanel.SetActive(false);
@@ -116,6 +121,26 @@ public class TutorialPanelController : MonoBehaviour
     }
 
     public void ShowChaseTutorial() => ShowSingleTutorial(thirdTutorialContent, thirdDisplayDuration);
+
+    private void ConfigureChaseHint()
+    {
+        if (!thirdTutorialContent) return;
+        foreach (Transform child in thirdTutorialContent.transform) child.gameObject.SetActive(false);
+        if (!thirdTutorialContent.TryGetComponent<TMPro.TextMeshProUGUI>(out var hint))
+            hint = thirdTutorialContent.AddComponent<TMPro.TextMeshProUGUI>();
+        hint.font = PosterTypography.Display;
+        hint.text = "Use a flying kick to hit the fleeing suspect.";
+        hint.alignment = TMPro.TextAlignmentOptions.Center;
+        hint.enableAutoSizing = true;
+        hint.fontSizeMin = 14;
+        hint.fontSizeMax = 23;
+        hint.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
+        hint.raycastTarget = false;
+        hint.rectTransform.anchorMin = Vector2.zero;
+        hint.rectTransform.anchorMax = Vector2.one;
+        hint.rectTransform.offsetMin = new Vector2(30, 0);
+        hint.rectTransform.offsetMax = new Vector2(-30, 0);
+    }
 
     internal void ShowRewardsTutorial() => ShowSingleTutorial(rewardsTutorialContent, rewardsDisplayDuration);
 
@@ -169,6 +194,12 @@ public class TutorialPanelController : MonoBehaviour
 
     private void SetTutorialContent(GameObject content)
     {
+        bool chase = thirdTutorialContent && content == thirdTutorialContent;
+        panelRect.anchorMin = chase ? new Vector2(.5f, 1f) : standardAnchorMin;
+        panelRect.anchorMax = chase ? new Vector2(.5f, 1f) : standardAnchorMax;
+        panelRect.sizeDelta = chase ? new Vector2(720f, 58f) : standardSize;
+        originalPosition = chase ? new Vector2(0f, -66f) : standardPosition;
+        panelRect.anchoredPosition = originalPosition;
         if (firstTutorialContent != null)
             firstTutorialContent.SetActive(firstTutorialContent == content);
 
@@ -194,6 +225,8 @@ public class TutorialPanelController : MonoBehaviour
     private IEnumerator ShowPanel()
     {
         tutorialPanel.SetActive(true);
+        // TMP initializes its default wrapping and sizes on first activation.
+        if (thirdTutorialContent && thirdTutorialContent.activeSelf) ConfigureChaseHint();
         panelRect.anchoredPosition = originalPosition + Vector2.up * slideDistance;
         panelRect.localScale = originalScale * startingScale;
         SetPanelAlpha(0f);

@@ -179,7 +179,7 @@ public sealed class WrongManifestMission : MonoBehaviour
         };
     }
 
-    internal void Use(int target)
+    internal void Use(int target, Collider clue)
     {
         if (!CanUse(target))
             return;
@@ -191,7 +191,7 @@ public sealed class WrongManifestMission : MonoBehaviour
             WrongManifestInteraction.Officer => RepeatOfficer(),
             WrongManifestInteraction.Idris when stage == ManifestStage.Question => QuestionIdris(),
             WrongManifestInteraction.Idris => RepeatIdris(),
-            _ => InspectEvidence(target)
+            _ => InspectEvidence(target, clue)
         });
     }
 
@@ -226,9 +226,9 @@ public sealed class WrongManifestMission : MonoBehaviour
         SetStage(ManifestStage.Evidence);
     }
 
-    private IEnumerator InspectEvidence(int index)
+    private IEnumerator InspectEvidence(int index, Collider clue)
     {
-        dialogue.StartPlayerDialogue(Discoveries[index]);
+        dialogue.StartEvidenceDialogue(Discoveries[index], clue);
         while (dialogue.IsPlaying)
             yield return null;
 
@@ -251,6 +251,7 @@ public sealed class WrongManifestMission : MonoBehaviour
     private IEnumerator QuestionIdris()
     {
         yield return Speak(idris, Confrontation);
+        yield return MechanicTutorial.Show(this);
         if (idrisEnemy.TryBeginFight(player))
         {
             idris.SetDamageable(true);
