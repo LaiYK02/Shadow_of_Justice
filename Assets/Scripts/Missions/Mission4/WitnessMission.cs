@@ -344,8 +344,9 @@ public sealed class WitnessMission : MonoBehaviour
         hud.SetCutsceneActive(false);
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
-        PanelButtonFocus.Begin(originalButton);
-        choicePanel.SetActive(true);
+        ChoiceThinking.Show(choicePanel, originalButton, editedButton,
+            "Mira risked so much to tell me. I owe her every word.",
+            "If I use Azlan's version, maybe they'll leave Mira alone.");
     }
 
     private void SubmitOriginal() => Choose(true);
@@ -357,7 +358,6 @@ public sealed class WitnessMission : MonoBehaviour
             return;
 
         choicePanel.SetActive(false);
-        dialogue.ReleaseChoiceCamera(Azlan);
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
         Run(CompleteMission(original));
@@ -365,6 +365,10 @@ public sealed class WitnessMission : MonoBehaviour
 
     private IEnumerator CompleteMission(bool original)
     {
+        yield return dialogue.SpeakDecision(Azlan, original
+            ? "Mira signed her statement, Azlan. I'm filing it exactly as she wrote it."
+            : "Give me your version, Azlan. I'll leave Mira's statement out.");
+        dialogue.ReleaseChoiceCamera(Azlan);
         reputationText.text = original ? "REPUTATION+" : "REPUTATION-";
         UnlockControls();
         yield return PlayBanner(completedPanel);

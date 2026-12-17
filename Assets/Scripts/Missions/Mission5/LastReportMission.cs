@@ -311,8 +311,9 @@ public sealed class LastReportMission : MonoBehaviour
         Cursor.visible = true;
         fullReportButton.GetComponentInChildren<TMP_Text>(true).text = "File the full report";
         falseReportButton.GetComponentInChildren<TMP_Text>(true).text = "Sign the false report";
-        PanelButtonFocus.Begin(fullReportButton);
-        choicePanel.SetActive(true);
+        ChoiceThinking.Show(choicePanel, fullReportButton, falseReportButton,
+            "Malik's name stays in my report, even if it costs me my badge.",
+            "I've waited years for that promotion. One signature and it's mine.");
     }
 
     private void FileFullReport() => Choose(true);
@@ -324,7 +325,6 @@ public sealed class LastReportMission : MonoBehaviour
             return;
 
         choicePanel.SetActive(false);
-        dialogue.ReleaseChoiceCamera(Malik);
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
         Run(CompleteMission(fullReport));
@@ -332,6 +332,10 @@ public sealed class LastReportMission : MonoBehaviour
 
     private IEnumerator CompleteMission(bool fullReport)
     {
+        yield return dialogue.SpeakDecision(Malik, fullReport
+            ? "Captain, I'm filing the full report. Your name stays in it."
+            : "I'll sign it, Captain. You'd better keep your end of the deal.");
+        dialogue.ReleaseChoiceCamera(Malik);
         int reputation = fullReport ? FullReportReputation : FalseReportReputation;
         reputationText.text = fullReport ? "REPUTATION+" : "REPUTATION-";
         UnlockControls();

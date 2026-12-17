@@ -214,6 +214,13 @@ public class DialogueManager : MonoBehaviour
         StartDialogueInternal(lines, false, speaker, true);
     }
 
+    internal System.Collections.IEnumerator SpeakDecision(CharacterCombat partner, string response)
+    {
+        // Keep the two-person shot while the officer delivers the chosen answer.
+        StartDialogue(new[] { new DialogueLine { speakerName = "You", speaker = player, dialogueText = response } }, partner);
+        while (IsPlaying) yield return null;
+    }
+
     internal void HoldChoiceCamera(CharacterCombat partner)
     {
         if (partner == null)

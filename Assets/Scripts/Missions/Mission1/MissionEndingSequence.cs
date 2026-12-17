@@ -279,8 +279,9 @@ public class MissionEndingSequence : MonoBehaviour
         arrestChoiceText.text = arrestChoiceLabel;
         letGoChoiceText.text = letGoChoiceLabel;
         playerHUD?.SetChoiceActive(true);
-        PanelButtonFocus.Begin(arrestButton);
-        choicePanel.SetActive(true);
+        ChoiceThinking.Show(choicePanel, arrestButton, letGoButton,
+            "If I let him walk, who answers for the murder?",
+            "I could use that money. Who'd know I let him go?");
 
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
@@ -303,6 +304,9 @@ public class MissionEndingSequence : MonoBehaviour
         choicePanel.SetActive(false);
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
+        yield return dialogueManager.SpeakDecision(suspectCombat, arrest
+            ? "Keep your money. You're under arrest."
+            : "Hand it over. Then get out of here before I change my mind.");
 
         if (!arrest)
         {

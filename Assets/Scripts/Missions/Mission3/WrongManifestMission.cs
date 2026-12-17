@@ -279,8 +279,9 @@ public sealed class WrongManifestMission : MonoBehaviour
         hud.SetCutsceneActive(false);
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
-        PanelButtonFocus.Begin(bothButton);
-        choicePanel.SetActive(true);
+        ChoiceThinking.Show(choicePanel, bothButton, replacementButton,
+            "With both copies, I can prove they switched the manifest.",
+            "If I file just the replacement, who'll spot the switch?");
     }
 
     private void SubmitBoth() => Choose(true);
@@ -292,7 +293,6 @@ public sealed class WrongManifestMission : MonoBehaviour
             return;
 
         choicePanel.SetActive(false);
-        dialogue.ReleaseChoiceCamera(idris);
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
         Run(CompleteInvestigation(submittedBoth));
@@ -300,6 +300,10 @@ public sealed class WrongManifestMission : MonoBehaviour
 
     private IEnumerator CompleteInvestigation(bool submittedBoth)
     {
+        yield return dialogue.SpeakDecision(idris, submittedBoth
+            ? "I'm taking both copies, Idris. Central can compare them."
+            : "Keep the original, Idris. I'll file the replacement.");
+        dialogue.ReleaseChoiceCamera(idris);
         reputationText.text = submittedBoth ? "REPUTATION+" : "REPUTATION-";
         UnlockControls();
         yield return PlayBanner(completedPanel);

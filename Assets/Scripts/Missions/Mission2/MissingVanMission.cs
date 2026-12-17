@@ -273,8 +273,9 @@ public sealed class MissingVanMission : MonoBehaviour
         hud.SetCutsceneActive(false);
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
-        PanelButtonFocus.Begin(recordButton);
-        choicePanel.SetActive(true);
+        ChoiceThinking.Show(choicePanel, recordButton, falsifyButton,
+            "Mira told the truth. I'll put the theft on record.",
+            "One change to the return time and the money's mine.");
     }
 
     private void RecordTheft() => Choose(true);
@@ -285,7 +286,6 @@ public sealed class MissingVanMission : MonoBehaviour
         if (busy || stage != MissingVanStage.Choice || !choicePanel.activeSelf)
             return;
         choicePanel.SetActive(false);
-        dialogue.ReleaseChoiceCamera(farid);
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
         Run(CompleteMission(record));
@@ -293,6 +293,10 @@ public sealed class MissingVanMission : MonoBehaviour
 
     private IEnumerator CompleteMission(bool record)
     {
+        yield return dialogue.SpeakDecision(farid, record
+            ? "Farid, you stole that van. That's what goes in my report."
+            : "Give me the money, Farid. I'll say you brought it back on time.");
+        dialogue.ReleaseChoiceCamera(farid);
         reputationText.text = record ? "REPUTATION+" : "REPUTATION-";
         UnlockControls();
         yield return banner.Play(completedPanel.gameObject, completedPanel, FadeTime, BannerHold, FadeTime);
