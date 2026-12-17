@@ -25,6 +25,7 @@ public class EnemyCombatController : MonoBehaviour
 
     private NavMeshAgent agent;
     private EnemySpearAttack spearAttack;
+    private EnemyFightHUD fightHUD;
     private CharacterCombat target;
     private Vector3 homePosition;
     private Quaternion homeRotation;
@@ -76,8 +77,8 @@ public class EnemyCombatController : MonoBehaviour
             arena.Open(target.transform, transform.position);
         nextRepathTime = Time.time;
         nextAttackTime = Time.time;
-        if (healthDisplay != null)
-            healthDisplay.enabled = true;
+        if (fightHUD == null && healthDisplay && combat.HealthBar && target.HealthBar)
+            fightHUD = new EnemyFightHUD(name, combat, healthDisplay, target.HealthBar.transform.parent);
         return true;
     }
 
@@ -99,8 +100,6 @@ public class EnemyCombatController : MonoBehaviour
         }
 
         bool inDialogue = dialogueManager != null && dialogueManager.IsPlaying;
-        if (healthDisplay != null)
-            healthDisplay.enabled = !inDialogue;
 
         if (inDialogue)
             combat.CancelActions();
@@ -218,8 +217,8 @@ public class EnemyCombatController : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (healthDisplay != null && healthDisplay.enabled && healthDisplay.worldCamera != null)
-            healthDisplay.transform.rotation = healthDisplay.worldCamera.transform.rotation;
+        if (IsFighting)
+            fightHUD?.Refresh(dialogueManager == null || !dialogueManager.IsPlaying);
     }
 
     private void OnDisable() => EndFight();
@@ -239,8 +238,7 @@ public class EnemyCombatController : MonoBehaviour
                 combat.CancelActions();
             spearAttack?.ResetAttack();
         }
-        if (healthDisplay != null)
-            healthDisplay.enabled = false;
+        fightHUD?.Hide();
     }
 
     internal bool IsReturningHome => returningHome;

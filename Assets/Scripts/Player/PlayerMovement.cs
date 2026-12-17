@@ -568,7 +568,10 @@ public class PlayerMovement : MonoBehaviour
 
     private void RestorePerfectBlockEnergy()
     {
+        float before = energyBar ? energyBar.normalizedValue : 0f;
         ChangeEnergy(perfectBlockEnergyRefund);
+        BarHighlight.Show(energyBar, before, true);
+        PerfectBlockBurst.Play(transform);
     }
 
     private void ConsumeGuardEnergy()

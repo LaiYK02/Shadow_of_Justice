@@ -79,6 +79,7 @@ public class CharacterCombat : MonoBehaviour
 
     public float Health { get; private set; }
     internal float MaxHealth => maxHealth;
+    internal Slider HealthBar => healthBar;
     internal CharacterAttackHitbox AttackHitbox => attackHitbox;
     public bool IsDefeated => Health <= 0f;
     public bool IsDead => IsDefeated && !nonLethalDefeat;
@@ -393,8 +394,10 @@ public class CharacterCombat : MonoBehaviour
 
         bool flyingKick = spear == null && attacker != null && attacker.IsFlyingKicking;
         bool oneHit = !isPlayer && attacker != null && attacker.isPlayer && DeveloperMode.Has(DeveloperOption.OnePunchMan);
+        float previousHealth = Health;
         Health = oneHit ? 0f : Mathf.Max(0f, Health - (IsStunned ? damage * 2f : damage));
         UpdateHealthBar();
+        BarHighlight.Show(healthBar, previousHealth / maxHealth, false);
         if (attacker != null && healthBarShake != null)
             healthBarShake.Play();
 
