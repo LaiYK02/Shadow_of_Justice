@@ -63,5 +63,51 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 2d7bdc57b39f012468d9d414ce943b0d, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4533873003634439178}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 2d7bdc57b39f012468d9d414ce943b0d, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 9151201874185753526}
   m_SourcePrefab: {fileID: 100100000, guid: 2d7bdc57b39f012468d9d414ce943b0d, type: 3}
+--- !u!1 &1196710153262528426 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 2d7bdc57b39f012468d9d414ce943b0d, type: 3}
+  m_PrefabInstance: {fileID: 2043218449154296571}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &4533873003634439178
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1196710153262528426}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 76e164cb684a0d84d8e94e726d2adcc8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::CitizenReaction
+--- !u!136 &9151201874185753526
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1196710153262528426}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 0
+  serializedVersion: 2
+  m_Radius: 0.28
+  m_Height: 1.76
+  m_Direction: 1
+  m_Center: {x: 0, y: 0.9, z: 0}

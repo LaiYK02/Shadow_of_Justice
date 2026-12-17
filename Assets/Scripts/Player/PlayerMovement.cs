@@ -40,6 +40,7 @@ public class PlayerMovement : MonoBehaviour
     [SerializeField, Range(0f, 1f)] private float perfectBlockEnergyRefund = 0.25f;
 
     private CharacterController characterController;
+    private bool sprintMove;
     private CharacterCombat combat;
     private PlayerCombatLockOn combatLock;
     private PlayerSpearReturn spearReturn;
@@ -227,7 +228,7 @@ public class PlayerMovement : MonoBehaviour
 
         float energyChange = sprinting ? -energyDrainPerSecond : energyRecoveryPerSecond;
         ChangeEnergy(energyChange * Time.deltaTime);
-        MoveWithGravity(moveDirection * MovementSpeed(sprinting) * Time.deltaTime);
+        MoveWithGravity(moveDirection * MovementSpeed(sprinting) * Time.deltaTime, sprinting);
     }
 
     private float MovementSpeed(bool sprinting) => (sprinting ? sprintSpeed : moveSpeed) *
@@ -360,13 +361,23 @@ public class PlayerMovement : MonoBehaviour
         MoveWithGravity(flyingKickDirection * step);
     }
 
-    private void MoveWithGravity(Vector3 horizontalDisplacement)
+    private void MoveWithGravity(Vector3 horizontalDisplacement, bool sprinting = false)
     {
         if (characterController.isGrounded && verticalVelocity < 0f)
             verticalVelocity = -2f;
 
         verticalVelocity += gravity * Time.deltaTime;
+        // Controller hits are delivered synchronously by Move, including during attacks.
+        sprintMove = sprinting;
         characterController.Move(horizontalDisplacement + Vector3.up * (verticalVelocity * Time.deltaTime));
+        sprintMove = false;
+    }
+
+    private void OnControllerColliderHit(ControllerColliderHit hit)
+    {
+        if (sprintMove && Vector3.Dot(hit.moveDirection, hit.normal) < -.05f &&
+            Mathf.Abs(hit.normal.y) < .6f && hit.collider.TryGetComponent<CitizenReaction>(out var citizen))
+            citizen.Shove(characterController);
     }
 
     private Vector2 ReadMovementInput()
