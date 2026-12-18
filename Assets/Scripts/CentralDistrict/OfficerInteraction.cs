@@ -21,7 +21,7 @@ public class OfficerInteraction : PlayerInteractable
     private static readonly DialogueLine OldTownAssignment = OfficerLine(
         "The officers in Old Town need help with a case.");
     private static readonly DialogueLine GrabCarDirections = OfficerLine(
-        "Use the Grab Car Box to travel to Old Town.");
+        "Use the Grab Car Box to travel to Old Town.", showGrabCar: true);
     private static readonly DialogueLine GoodLuck = OfficerLine(
         "Talk to Mira when you get there. Good luck, officer.");
 
@@ -44,7 +44,7 @@ public class OfficerInteraction : PlayerInteractable
 
     private static readonly DialogueLine[] OldTownReminder =
     {
-        OfficerLine("Take a Grab Car to Old Town and speak to Mira when you arrive.")
+        OfficerLine("Take a Grab Car to Old Town and speak to Mira when you arrive.", showGrabCar: true)
     };
 
     private bool firstConversationCompleted;
@@ -56,8 +56,8 @@ public class OfficerInteraction : PlayerInteractable
         !dialogueManager.IsPlaying &&
         (missionFlow == null || missionFlow.CanTalkToOfficer);
 
-    private static DialogueLine OfficerLine(string text) =>
-        new() { speakerName = "Fellow Officer", dialogueText = text };
+    private static DialogueLine OfficerLine(string text, bool showGrabCar = false) =>
+        new() { speakerName = "Fellow Officer", dialogueText = text, showGrabCar = showGrabCar };
 
     protected override void OnEnable()
     {

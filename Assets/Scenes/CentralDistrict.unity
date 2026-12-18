@@ -13065,6 +13065,37 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.79999924, y: 1.2749999, z: 0.8000002}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!1 &349297466
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 349297467}
+  m_Layer: 0
+  m_Name: Malik - Mall entrance
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &349297467
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 349297466}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: 1, z: -0, w: 0}
+  m_LocalPosition: {x: -57.8, y: 0.693, z: 17.78}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 503195807}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &352714020
 GameObject:
   m_ObjectHideFlags: 0
@@ -20584,6 +20615,8 @@ Transform:
   - {fileID: 1040824710}
   - {fileID: 1558924490}
   - {fileID: 1516289427}
+  - {fileID: 349297467}
+  - {fileID: 845954254}
   m_Father: {fileID: 760452345}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &503241298
@@ -31205,7 +31238,10 @@ MonoBehaviour:
   choicePanel: {fileID: 1577001217}
   fullReportButton: {fileID: 1577001216}
   falseReportButton: {fileID: 1577001214}
+  cameraBrain: {fileID: 171735205}
   revealCamera: {fileID: 1516289426}
+  mallEntrance: {fileID: 349297467}
+  revealEnd: {fileID: 845954254}
   controls:
   - {fileID: 892341024}
   - {fileID: 892341021}
@@ -34113,6 +34149,37 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.39999998, y: 0.044999998, z: 1.6999999}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!1 &845954253
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 845954254}
+  m_Layer: 0
+  m_Name: Malik - Final camera pose
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &845954254
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 845954253}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.06453862, y: 0.18869889, z: -0.012429018, w: 0.9798332}
+  m_LocalPosition: {x: -59.4, y: 1.65, z: 9.45}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 503195807}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &846445710
 GameObject:
   m_ObjectHideFlags: 0
@@ -61166,8 +61233,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1516289425}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.08017871, y: 0.40472344, z: -0.035650965, w: 0.9102194}
-  m_LocalPosition: {x: -62.4, y: 2.65, z: 9.15}
+  m_LocalRotation: {x: -0.08633578, y: 0.08984718, z: 0.007818199, w: 0.99217564}
+  m_LocalPosition: {x: -59.9, y: 2.55, z: 6.5}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -67976,8 +68043,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1688318473}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.000000017695129, y: 1, z: -0.00000017136335, w: -0.00000014901161}
-  m_LocalPosition: {x: -11.457957, y: 4.81, z: -24}
+  m_LocalRotation: {x: -0, y: 0.9996069, z: -0.028037056, w: 0}
+  m_LocalPosition: {x: -9.55, y: 1.9, z: -35.3}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -86156,6 +86223,6 @@ SceneRoots:
   - {fileID: 673777992}
   - {fileID: 425497914}
   - {fileID: 1148533327}
-  - {fileID: 220873406}
   - {fileID: 2056743146}
   - {fileID: 557257366}
+  - {fileID: 220873406}

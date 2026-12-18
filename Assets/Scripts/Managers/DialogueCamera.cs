@@ -11,6 +11,39 @@ internal sealed class DialogueCamera
     private readonly RaycastHit[] hits = new RaycastHit[32];
     private readonly Collider[] nearby = new Collider[24];
     private CinemachineCamera shot;
+    private CinemachineCamera reveal;
+    private Pose conversation;
+    private float conversationFov;
+    private float progress;
+    private bool facingBox;
+
+    internal void SetGrabCarView(bool show)
+    {
+        facingBox = show;
+        if (!show || reveal != null || shot == null || !shot.enabled) return;
+        var box = Object.FindFirstObjectByType<GrabCarBoxInteraction>();
+        if (box == null) return;
+        reveal = box.GetComponentInChildren<CinemachineCamera>(true);
+        conversation = new Pose(shot.transform.position, shot.transform.rotation);
+        conversationFov = shot.Lens.FieldOfView;
+    }
+
+    internal void UpdateGrabCarView()
+    {
+        if (reveal == null || (facingBox && progress >= 1f)) return;
+        // Retrace the same arc if the player advances mid-reveal.
+        progress = Mathf.MoveTowards(progress, facingBox ? 1f : 0f, Time.unscaledDeltaTime / 2.4f);
+        float t = Mathf.SmoothStep(0f, 1f, progress);
+        var end = reveal.transform;
+        var position = Vector3.Lerp(conversation.position, end.position, t)
+            + Vector3.up * (56f * t * (1f - t));
+        var focus = end.position + end.forward * 5.5f;
+        var rotation = Quaternion.Slerp(conversation.rotation, Quaternion.LookRotation(focus - position),
+            Mathf.SmoothStep(0f, 1f, progress * 3f));
+        shot.transform.SetPositionAndRotation(position, rotation);
+        shot.Lens.FieldOfView = Mathf.Lerp(conversationFov, reveal.Lens.FieldOfView, t);
+        if (progress == 0f) reveal = null;
+    }
 
     internal void Show(Transform owner, CharacterCombat player, CharacterCombat partner)
     {
@@ -141,6 +174,8 @@ internal sealed class DialogueCamera
 
     internal void Hide()
     {
+        reveal = null;
+        progress = 0f;
         if (shot != null)
             shot.enabled = false;
     }

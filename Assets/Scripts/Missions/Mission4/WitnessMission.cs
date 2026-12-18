@@ -77,6 +77,11 @@ public sealed class WitnessMission : MonoBehaviour
     [Header("Workshop reveal")]
     [SerializeField] private CinemachineBrain cameraBrain;
     [SerializeField] private CinemachineCamera revealCamera;
+    [SerializeField] private CharacterCombat farid;
+    [SerializeField] private Transform faridTurn;
+    [SerializeField] private Transform faridExit;
+    [SerializeField] private Transform azlanEntrance;
+    [SerializeField] private Transform revealEnd;
 
     private MissionBanner banner;
     private MissionObjectiveRow[] evidenceRows;
@@ -118,6 +123,9 @@ public sealed class WitnessMission : MonoBehaviour
         editedButton.GetComponentInChildren<TMP_Text>(true).text = "Use the edited statement";
 
         WitnessStage saved = DistrictTravelSession.WitnessProgress;
+        // A resumed confrontation skips the reveal. Keep Farid outside the arena.
+        if (saved >= WitnessStage.Confront)
+            farid.transform.SetPositionAndRotation(faridExit.position, faridExit.rotation);
         SetStage(saved == WitnessStage.Combat ? WitnessStage.Confront : saved);
         if (stage == WitnessStage.Choice)
             ShowChoice();
@@ -165,6 +173,8 @@ public sealed class WitnessMission : MonoBehaviour
         if (editedButton != null)
             editedButton.onClick.RemoveListener(SubmitEdited);
         StopAllCoroutines();
+        if (farid != null) farid.SetLocomotion(false, false);
+        if (azlan != null && azlan.gameObject.activeInHierarchy) Azlan.SetLocomotion(false, false);
         if (dialogue != null && azlan != null)
             dialogue.ReleaseChoiceCamera(Azlan);
         banner.Close();
@@ -304,14 +314,90 @@ public sealed class WitnessMission : MonoBehaviour
         SetStage(WitnessStage.Confront);
         LockControls();
         hud.SetCutsceneActive(true);
+        // Activate at home first so the combat controller remembers its return point.
+        azlan.transform.SetPositionAndRotation(azlanEntrance.position, azlanEntrance.rotation);
+        Transform shot = revealCamera.transform;
+        var opening = new Pose(shot.position, shot.rotation);
         revealCamera.enabled = true;
-        yield return new WaitForSecondsRealtime(1.7f);
+        yield return null;
+        while (cameraBrain.IsBlending)
+            yield return null;
+
+        Coroutine departure = StartCoroutine(LeaveWorkshop());
+        yield return new WaitForSeconds(1.25f);
+        Coroutine entrance = StartCoroutine(WalkAzlan());
+        const float panDuration = 2f;
+        for (float elapsed = 0f; elapsed < panDuration; elapsed += Time.deltaTime)
+        {
+            float t = Mathf.SmoothStep(0f, 1f, elapsed / panDuration);
+            shot.SetPositionAndRotation(Vector3.Lerp(opening.position, revealEnd.position, t),
+                Quaternion.Slerp(opening.rotation, revealEnd.rotation, t));
+            yield return null;
+        }
+        shot.SetPositionAndRotation(revealEnd.position, revealEnd.rotation);
+        yield return entrance;
+        // Finish the return blend as Farid clears the north edge. Keep interactions
+        // locked until his walk has actually completed, even on a slow frame.
+        yield return new WaitForSeconds(1.55f);
         revealCamera.enabled = false;
         yield return null;
         while (cameraBrain.IsBlending)
             yield return null;
+        shot.SetPositionAndRotation(opening.position, opening.rotation);
+        yield return departure;
         hud.SetCutsceneActive(false);
         UnlockControls();
+    }
+
+    private IEnumerator WalkAzlan()
+    {
+        yield return new WaitForSeconds(.85f);
+        Azlan.SetLocomotion(true, false);
+        // Pass the canopy post before turning towards the confrontation point.
+        yield return WalkTo(Azlan, azlanEntrance.position + azlanEntrance.forward * 1.45f, 1.45f);
+        yield return WalkTo(Azlan, azlanHome, 1.45f);
+        Azlan.SetLocomotion(false, false);
+        yield return TurnTo(Azlan, azlanFacing);
+    }
+
+    private IEnumerator LeaveWorkshop()
+    {
+        farid.SetLocomotion(true, false);
+        yield return WalkTo(farid, faridTurn.position, 2.2f);
+        yield return WalkTo(farid, faridExit.position, 2.2f);
+        farid.SetLocomotion(false, false);
+        yield return TurnTo(farid, faridExit.rotation);
+    }
+
+    private static IEnumerator TurnTo(CharacterCombat actor, Quaternion facing)
+    {
+        while (Quaternion.Angle(actor.transform.rotation, facing) > .1f)
+        {
+            actor.transform.rotation = Quaternion.RotateTowards(actor.transform.rotation,
+                facing, 360f * Time.deltaTime);
+            yield return null;
+        }
+    }
+
+    private static IEnumerator WalkTo(CharacterCombat actor, Vector3 destination, float speed)
+    {
+        Transform root = actor.transform;
+        Vector3 direction = Vector3.ProjectOnPlane(destination - root.position, Vector3.up);
+        if (direction.sqrMagnitude < .0001f) yield break;
+        Quaternion facing = Quaternion.LookRotation(direction);
+        while (direction.sqrMagnitude > .0001f)
+        {
+            root.rotation = Quaternion.RotateTowards(root.rotation, facing, 450f * Time.deltaTime);
+            Vector3 next = Vector3.MoveTowards(root.position, root.position + direction, speed * Time.deltaTime);
+            // The concrete forecourt steps down to ground level beyond the oil drums.
+            if (Physics.Raycast(next + Vector3.up * .5f, Vector3.down, out var hit, 1.2f,
+                ~0, QueryTriggerInteraction.Ignore))
+                next.y = Mathf.MoveTowards(next.y, hit.point.y + .02f, 3f * Time.deltaTime);
+            root.position = next;
+            direction = Vector3.ProjectOnPlane(destination - next, Vector3.up);
+            yield return null;
+        }
+        root.position = destination;
     }
 
     private IEnumerator ConfrontAzlan()

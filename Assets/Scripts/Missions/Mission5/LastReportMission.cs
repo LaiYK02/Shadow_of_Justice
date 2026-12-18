@@ -54,7 +54,10 @@ public sealed class LastReportMission : MonoBehaviour
     [SerializeField] private Button falseReportButton;
 
     [Header("Confrontation")]
+    [SerializeField] private CinemachineBrain cameraBrain;
     [SerializeField] private CinemachineCamera revealCamera;
+    [SerializeField] private Transform mallEntrance;
+    [SerializeField] private Transform revealEnd;
     [SerializeField] private Behaviour[] controls;
 
     private MissionBanner banner;
@@ -65,7 +68,6 @@ public sealed class LastReportMission : MonoBehaviour
     private bool[] controlStates;
     private bool activeVisit;
     private bool busy;
-    private bool showedReveal;
 
     private bool CanInteract => activeVisit && !busy && hud.IsVisible && !dialogue.IsPlaying && !player.IsDead;
     private CharacterCombat Malik => malik.Combat;
@@ -93,10 +95,9 @@ public sealed class LastReportMission : MonoBehaviour
         missionName.text = "THE LAST REPORT";
 
         LastReportStage saved = DistrictTravelSession.LastReportProgress;
-        if (saved == LastReportStage.Combat ||
-            (saved == LastReportStage.Evidence && DistrictTravelSession.LastReportEvidence == AllEvidence))
-            saved = LastReportStage.Confront;
-        SetStage(saved);
+        SetStage(saved == LastReportStage.Combat ? LastReportStage.Confront : saved);
+        if (stage == LastReportStage.Evidence && DistrictTravelSession.LastReportEvidence == AllEvidence)
+            Run(RevealMalik());
         if (stage is LastReportStage.Verdict or LastReportStage.Complete)
             Malik.RestoreTravelHealth(Malik.MaxHealth, 0f);
     }
@@ -171,7 +172,8 @@ public sealed class LastReportMission : MonoBehaviour
         {
             LastReportTarget.Sheriff or LastReportTarget.FellowOfficer =>
                 stage is not (LastReportStage.Combat or LastReportStage.Verdict),
-            LastReportTarget.Malik => stage is LastReportStage.Confront or LastReportStage.Verdict,
+            LastReportTarget.Malik => stage is LastReportStage.Confront or LastReportStage.Verdict ||
+                (stage == LastReportStage.Complete && !malik.IsReturningHome),
             _ => stage == LastReportStage.Evidence && !HasEvidence((int)target)
         };
     }
@@ -200,7 +202,11 @@ public sealed class LastReportMission : MonoBehaviour
                 _ => "Malik is by the main entrance to the mall. The merchant can help you stock up before you go."
             }),
             LastReportTarget.Malik when stage == LastReportStage.Confront => ConfrontMalik(),
-            LastReportTarget.Malik => OfferChoice(),
+            LastReportTarget.Malik when stage == LastReportStage.Verdict => OfferChoice(),
+            LastReportTarget.Malik => Speak(Malik, "Captain Malik",
+                DistrictTravelSession.FiledFullReport == true
+                    ? "You put my name on that report. Let's see who still takes your calls tomorrow."
+                    : "The Sheriff gets a dockside theft. You get your promotion. Stick to the story, officer."),
             _ => Inspect((int)target, clue)
         });
     }
@@ -252,11 +258,60 @@ public sealed class LastReportMission : MonoBehaviour
         if (DistrictTravelSession.LastReportEvidence != AllEvidence)
             yield break;
 
+        yield return RevealMalik();
+    }
+
+    private IEnumerator RevealMalik()
+    {
         foreach (MissionObjectiveRow row in evidenceRows)
             row.Dismiss();
         while (Array.Exists(evidenceRows, row => row.IsDismissing))
             yield return null;
+
+        LockControls();
+        hud.SetCutsceneActive(true);
+        // Activate at the confrontation point so ReturnHome retains its original destination.
         SetStage(LastReportStage.Confront);
+        Transform actor = malik.transform;
+        actor.SetPositionAndRotation(mallEntrance.position, mallEntrance.rotation);
+        Transform shot = revealCamera.transform;
+        var opening = new Pose(shot.position, shot.rotation);
+        revealCamera.enabled = true;
+        yield return null;
+        while (cameraBrain.IsBlending)
+            yield return null;
+
+        const float walkSpeed = 1.65f;
+        Vector3 path = Vector3.ProjectOnPlane(malikHome - actor.position, Vector3.up);
+        float duration = path.magnitude / walkSpeed;
+        Malik.SetLocomotion(true, false);
+        for (float elapsed = 0f; elapsed < duration; elapsed += Time.deltaTime)
+        {
+            float t = elapsed / duration;
+            Vector3 next = mallEntrance.position + path * t;
+            // Follow the three stair treads down to the forecourt.
+            if (Physics.Raycast(next + Vector3.up * .4f, Vector3.down, out var hit, 1.5f,
+                ~0, QueryTriggerInteraction.Ignore))
+                next.y = Mathf.MoveTowards(actor.position.y, hit.point.y, 2.5f * Time.deltaTime);
+            else
+                next.y = actor.position.y;
+            actor.position = next;
+            float pan = Mathf.SmoothStep(0f, 1f, t);
+            shot.SetPositionAndRotation(Vector3.Lerp(opening.position, revealEnd.position, pan),
+                Quaternion.Slerp(opening.rotation, revealEnd.rotation, pan));
+            yield return null;
+        }
+        actor.SetPositionAndRotation(malikHome, malikFacing);
+        Malik.SetLocomotion(false, false);
+        shot.SetPositionAndRotation(revealEnd.position, revealEnd.rotation);
+        yield return new WaitForSeconds(.8f);
+        revealCamera.enabled = false;
+        yield return null;
+        while (cameraBrain.IsBlending)
+            yield return null;
+        shot.SetPositionAndRotation(opening.position, opening.rotation);
+        hud.SetCutsceneActive(false);
+        UnlockControls();
     }
 
     private IEnumerator ConfrontMalik()
@@ -265,24 +320,10 @@ public sealed class LastReportMission : MonoBehaviour
         if (toPlayer.sqrMagnitude > 0.001f)
             malik.transform.rotation = Quaternion.LookRotation(toPlayer);
 
-        if (!showedReveal)
-        {
-            showedReveal = true;
-            LockControls();
-            hud.SetCutsceneActive(true);
-            revealCamera.enabled = true;
-            yield return new WaitForSecondsRealtime(1.4f);
-        }
-
-        var conversation = Speak(Malik, "Captain Malik",
+        yield return Speak(Malik, "Captain Malik",
             "I saw the names you pulled from the harbour. You’ve been busy.",
             "Imran was going to hand over those papers. I sent someone to stop him. By the time I heard what happened, he was already dead.",
             "Give me the folder. I can still get you out of this.");
-        // Start the conversation camera before handing off the establishing shot.
-        revealCamera.enabled = false;
-        hud.SetCutsceneActive(false);
-        yield return conversation;
-        UnlockControls();
 
         yield return MechanicTutorial.Show(this);
         if (malik.TryBeginFight(player))

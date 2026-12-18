@@ -2,6 +2,7 @@ using System.Collections;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.InputSystem;
 
 public sealed class EndingTitles : MonoBehaviour
 {
@@ -68,35 +69,145 @@ public sealed class EndingTitles : MonoBehaviour
         black.color = new Color(0, 0, 0, alpha);
     }
 
+    private const string Team =
+        "<color=#FFD174><size=34>DESIGNED BY</size></color>\n\n" +
+        "Lai Yong Kang\nTheneswaran A/L Vijian\nNik Muhammad Yusri Bin Muhammad\n" +
+        "Fatin Aqilah Binti Mohamad Fadilah\n\n\n\n" +
+        "<color=#FFD174><size=34>BITU 3923</size></color>\n\nWorkshop 2\n" +
+        "Universiti Teknikal Malaysia Melaka\n\n\n\n" +
+        "<color=#FFD174>KEDAULATAN UNDANG-UNDANG</color>\nThe Rule of Law";
+
+    private TextMeshProUGUI hint;
+    private float previousSpace = float.NegativeInfinity;
+    private float hintUntil;
+    private bool skip;
+
+    private void Update()
+    {
+        if (!hint || skip) return;
+        var keyboard = Keyboard.current;
+        var mouse = Mouse.current;
+        float now = Time.unscaledTime;
+        if (keyboard != null && keyboard.spaceKey.wasPressedThisFrame)
+        {
+            skip = now - previousSpace <= .45f;
+            previousSpace = now;
+            hintUntil = now + 3f;
+        }
+        else if ((keyboard != null && keyboard.anyKey.wasPressedThisFrame) ||
+                 (mouse != null && (mouse.leftButton.wasPressedThisFrame ||
+                  mouse.rightButton.wasPressedThisFrame || mouse.middleButton.wasPressedThisFrame)))
+        {
+            previousSpace = float.NegativeInfinity;
+            hintUntil = now + 3f;
+        }
+        hint.alpha = skip ? 0 : Mathf.Clamp01((hintUntil - now) * 4f);
+    }
+
+    private TextMeshProUGUI Label(Transform parent, string message, float size, Vector2 bounds)
+    {
+        var label = new GameObject(message, typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
+        label.transform.SetParent(parent, false);
+        label.font = text.font;
+        label.fontSize = size;
+        label.alignment = TextAlignmentOptions.Center;
+        label.raycastTarget = false;
+        label.rectTransform.sizeDelta = bounds;
+        label.text = message;
+        return label;
+    }
+
+    private CanvasGroup GameTitle()
+    {
+        var title = new GameObject("Game title", typeof(RectTransform), typeof(CanvasGroup)).GetComponent<CanvasGroup>();
+        title.transform.SetParent(transform, false);
+        title.alpha = 0;
+        var upper = Label(title.transform, "SHADOW OF", 76, new Vector2(720, 90));
+        upper.characterSpacing = 3;
+        upper.rectTransform.anchoredPosition = new Vector2(8, 62);
+        var lower = Label(title.transform, "JUSTICE", 151, new Vector2(720, 164));
+        lower.rectTransform.anchoredPosition = new Vector2(-12, -24);
+        upper.gameObject.AddComponent<TitleSweep>();
+        lower.gameObject.AddComponent<TitleSweep>();
+        return title;
+    }
+
+    private IEnumerator FadeGroup(CanvasGroup group, float target, float duration)
+    {
+        float initial = group.alpha;
+        for (float t = 0; t < 1; t += Time.unscaledDeltaTime / duration)
+        {
+            if (skip && target > 0) yield break;
+            group.alpha = Mathf.SmoothStep(initial, target, t);
+            yield return null;
+        }
+        group.alpha = target;
+    }
+
+    private IEnumerator Card(CanvasGroup group, float hold)
+    {
+        yield return FadeGroup(group, 1, .85f);
+        for (float t = 0; t < hold && !skip; t += Time.unscaledDeltaTime)
+            yield return null;
+        yield return FadeGroup(group, 0, skip ? .25f : .8f);
+    }
+
     internal IEnumerator Credits(bool good)
     {
+        // Keep a fully black frame between the station fade and the first card.
+        Prompt(null);
+        yield return new WaitForSecondsRealtime(.4f);
         text.font = PosterTypography.Display;
-        var rect = text.rectTransform;
-        var size = ((RectTransform)transform).rect.size;
-        rect.sizeDelta = new Vector2(size.x * 0.92f, 1550);
-        rect.anchoredPosition = Vector2.zero;
         text.fontStyle = FontStyles.Normal;
-        text.fontSize = 38;
-        text.text = "<color=#FFD174><size=64>" + (good ? "JUSTICE ABOVE ALL" : "THE LAW BETRAYED") + "</size></color>";
-        for (float t = 0; t < 1; t += Time.deltaTime)
+        text.fontSize = 68;
+        var rect = text.rectTransform;
+        var canvas = (RectTransform)transform;
+        rect.sizeDelta = new Vector2(canvas.rect.width * .92f, 240);
+        rect.anchoredPosition = Vector2.zero;
+        var group = text.gameObject.AddComponent<CanvasGroup>();
+        group.alpha = 0;
+        hint = Label(transform, "Double-tap Space to skip", 27, new Vector2(530, 56));
+        var corner = hint.rectTransform;
+        corner.anchorMin = corner.anchorMax = corner.pivot = Vector2.one;
+        corner.anchoredPosition = new Vector2(-48, -28);
+        hint.alignment = TextAlignmentOptions.Right;
+        hint.alpha = 0;
+
+        text.text = good ? "<color=#FFD174>JUSTICE ABOVE ALL</color>" : "<color=#FF796D>THE LAW BETRAYED</color>";
+        yield return Card(group, 2.3f);
+        if (!skip)
         {
-            text.alpha = t;
-            yield return null;
+            var title = GameTitle();
+            yield return Card(title, 2f);
+            Destroy(title.gameObject);
         }
-        yield return new WaitForSeconds(2.3f);
-        text.alpha = 1;
-        text.text += "\n\n\n\n<size=54>SHADOW OF JUSTICE</size>\n\n\n" +
-            "<color=#FFD174>DESIGNED BY</color>\n\nLai Yong Kang\nTheneswaran A/L Vijian\n" +
-            "Nik Muhammad Yusri Bin Muhammad\nFatin Aqilah Binti Mohamad Fadilah\n\n\n" +
-            "<color=#FFD174>BITU 3923</color>\nWorkshop 2\nUniversiti Teknikal Malaysia Melaka\n\n\n" +
-            "<color=#FFD174>KEDAULATAN UNDANG-UNDANG</color>\nThe Rule of Law\n\n\nThank you for playing";
-        float height = text.preferredHeight;
-        rect.sizeDelta = new Vector2(rect.sizeDelta.x, height);
-        for (float y = 0; y < size.y / 2 + height + 60; y += Time.deltaTime * 72)
+        if (!skip)
         {
-            rect.anchoredPosition = Vector2.up * (y - height / 2 + 40);
-            yield return null;
+            text.fontSize = 42;
+            text.lineSpacing = 16;
+            text.text = Team;
+            float height = text.preferredHeight;
+            rect.sizeDelta = new Vector2(rect.sizeDelta.x, height);
+            float edge = (canvas.rect.height + height) * .5f + 40;
+            group.alpha = 1;
+            for (float y = -edge; y < edge && !skip; y += Time.unscaledDeltaTime * 96f)
+            {
+                rect.anchoredPosition = Vector2.up * y;
+                yield return null;
+            }
+            if (skip) yield return FadeGroup(group, 0, .25f);
+            group.alpha = 0;
         }
-        yield return new WaitForSeconds(1);
+
+        Destroy(hint.gameObject);
+        hint = null;
+        skip = false;
+        yield return new WaitForSecondsRealtime(.55f);
+        rect.anchoredPosition = Vector2.zero;
+        text.fontSize = 68;
+        text.lineSpacing = 0;
+        text.text = "THANKS FOR PLAYING";
+        yield return Card(group, 2f);
+        yield return new WaitForSecondsRealtime(.4f);
     }
 }

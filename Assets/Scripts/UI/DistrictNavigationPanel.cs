@@ -40,6 +40,7 @@ public sealed class DistrictNavigationPanel : MonoBehaviour
     private static readonly Color Locked = new Color32(182, 199, 209, 255);
 
     private bool open;
+    private RectTransform objective;
     private float noticeUntil;
     private bool closeRequested;
     private bool loading;
@@ -53,6 +54,16 @@ public sealed class DistrictNavigationPanel : MonoBehaviour
     private void Awake()
     {
         overlay.SetActive(false);
+        location.gameObject.SetActive(false);
+        var footer = notice.rectTransform;
+        footer.anchorMin = footer.anchorMax = footer.pivot = new Vector2(.5f, 1f);
+        footer.anchoredPosition = new Vector2(0f, footer.anchoredPosition.y);
+        footer.sizeDelta = new Vector2(1000f, footer.sizeDelta.y);
+        notice.margin = Vector4.zero;
+        notice.alignment = TextAlignmentOptions.Center;
+        notice.textWrappingMode = TextWrappingModes.NoWrap;
+        notice.enableAutoSizing = true;
+        objective = CreateObjectiveTag();
         close.onClick.AddListener(RequestClose);
         foreach (Destination destination in destinations)
         {
@@ -81,6 +92,33 @@ public sealed class DistrictNavigationPanel : MonoBehaviour
         }
     }
 
+    private RectTransform CreateObjectiveTag()
+    {
+        var tag = new GameObject("Mission Objective", typeof(RectTransform), typeof(Image));
+        tag.layer = map.gameObject.layer;
+        var rect = (RectTransform)tag.transform;
+        rect.SetParent(map.transform, false);
+        rect.anchorMin = rect.anchorMax = new Vector2(1f, .5f);
+        rect.pivot = new Vector2(0f, .5f);
+        rect.sizeDelta = new Vector2(146f, 44f);
+        var background = tag.GetComponent<Image>();
+        background.color = Current;
+        background.raycastTarget = false;
+        var label = new GameObject("Mission", typeof(TextMeshProUGUI)).GetComponent<TextMeshProUGUI>();
+        label.gameObject.layer = tag.layer;
+        label.rectTransform.SetParent(rect, false);
+        label.rectTransform.anchorMin = Vector2.zero;
+        label.rectTransform.anchorMax = Vector2.one;
+        label.rectTransform.sizeDelta = Vector2.zero;
+        label.font = PosterTypography.Display;
+        label.fontSize = 23f;
+        label.color = new Color32(19, 23, 32, 255);
+        label.alignment = TextAlignmentOptions.Center;
+        label.text = "MISSION";
+        label.raycastTarget = false;
+        return rect;
+    }
+
     internal void Open()
     {
         if (!CanOpen)
@@ -97,12 +135,17 @@ public sealed class DistrictNavigationPanel : MonoBehaviour
         map.Show(currentDistrict);
         notice.text = "";
         Button first = close;
+        var missionCity = DistrictTravelSession.DistrictFor(DistrictTravelSession.LatestStoryMission);
         foreach (Destination destination in destinations)
         {
             bool here = destination.district == currentDistrict;
             bool available = DistrictTravelSession.CanTravel(currentDistrict, destination.district);
             Color color = here ? Current : available ? Available : Locked;
-            if (here) location.text = "Current city   <color=#FFD174>" + destination.label.text + "</color>";
+            if (destination.district == missionCity)
+            {
+                objective.SetParent(destination.mapButton.transform, false);
+                objective.anchoredPosition = new Vector2(6f, 0f);
+            }
             destination.label.color = here ? Current : available ? Color.white : Locked;
             destination.mapMarker.color = color;
             map.SetLocked(destination.district, !here && !available);
@@ -172,7 +215,7 @@ public sealed class DistrictNavigationPanel : MonoBehaviour
             return;
         if (!DistrictTravelSession.CanTravel(currentDistrict, district))
         {
-            notice.text = "You can't travel to " + Array.Find(destinations, d => d.district == district).label.text + " yet.";
+            notice.text = "You cannot travel to " + Array.Find(destinations, d => d.district == district).label.text + " yet.";
             noticeUntil = Time.unscaledTime + 3f;
             return;
         }

@@ -18,6 +18,7 @@ public class DialogueLine
 
     public Sprite portrait;
     public CharacterCombat speaker;
+    [NonSerialized] internal bool showGrabCar;
 }
 
 public class DialogueManager : MonoBehaviour
@@ -143,7 +144,9 @@ public class DialogueManager : MonoBehaviour
 
     private void Update()
     {
-        if (!isPlaying || !SpacePressed())
+        if (!isPlaying) return;
+        conversationCamera.UpdateGrabCarView();
+        if (!SpacePressed())
             return;
 
         if (dialogueTypewriter.IsTyping)
@@ -316,7 +319,10 @@ public class DialogueManager : MonoBehaviour
             portraitImage.gameObject.SetActive(portraitImage.sprite != null);
         }
         if (frameSpeakers)
+        {
             FramePartner(dialoguePartner);
+            conversationCamera.SetGrabCarView(line.showGrabCar);
+        }
     }
 
     private void FramePartner(CharacterCombat partner)

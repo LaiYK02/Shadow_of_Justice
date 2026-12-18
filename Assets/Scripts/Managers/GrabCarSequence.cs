@@ -3,6 +3,7 @@ using TMPro;
 using Unity.Cinemachine;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 [DisallowMultipleComponent]
 public sealed class GrabCarSequence : MonoBehaviour
@@ -54,7 +55,15 @@ public sealed class GrabCarSequence : MonoBehaviour
         fade.gameObject.SetActive(arriving);
         travelLabel.gameObject.SetActive(arriving);
         if (arriving)
-            travelLabel.text = TravelText(district);
+            SetDestination(district);
+    }
+
+    private void SetDestination(District destination)
+    {
+        travelLabel.text = TravelText(destination);
+        var artwork = Resources.Load<Texture2D>("Travel/" + destination);
+        if (artwork != null)
+            fade.GetComponentInChildren<RawImage>(true).texture = artwork;
     }
 
     private void Start()
@@ -86,13 +95,13 @@ public sealed class GrabCarSequence : MonoBehaviour
         yield return StepIntoCar(true);
         playerModel.gameObject.SetActive(false);
         player.SetLocomotion(false, false);
-        travelLabel.text = TravelText(destination);
+        SetDestination(destination);
         fade.gameObject.SetActive(true);
         StartCoroutine(Drive(arrivingAtStop: false));
         yield return new WaitForSecondsRealtime(0.55f);
         yield return FadeTo(1f);
-        yield return AnimateDestination();
-        yield return new WaitForSecondsRealtime(3f);
+        yield return AnimateDestination(exiting: false);
+        yield return new WaitForSecondsRealtime(2f);
 
         changingScene = true;
         DistrictTravelSession.Depart(district, destination, progress);
@@ -108,11 +117,10 @@ public sealed class GrabCarSequence : MonoBehaviour
         Quaternion facing = arrivalPoint != null ? arrivalPoint.rotation : player.transform.rotation;
         playerModel.gameObject.SetActive(false);
         player.transform.position = Seat;
-        const float arrivalHold = 0.4f;
-        SpawnCar(laneStop.position - LaneOffset, arrivalHold + FadeTime);
-        yield return new WaitForSecondsRealtime(arrivalHold);
-        yield return FadeTo(0f);
+        yield return AnimateDestination(exiting: true);
         travelLabel.gameObject.SetActive(false);
+        SpawnCar(laneStop.position - LaneOffset, FadeTime);
+        yield return FadeTo(0f);
         fade.gameObject.SetActive(false);
 
         yield return Drive(arrivingAtStop: true);
@@ -197,19 +205,21 @@ public sealed class GrabCarSequence : MonoBehaviour
         UnlockGameplay();
     }
 
-    private int enteringLine;
+    private int movingLine;
+    private bool slidingOut;
     private float slideProgress;
 
-    private IEnumerator AnimateDestination()
+    private IEnumerator AnimateDestination(bool exiting)
     {
-        enteringLine = 0;
+        slidingOut = exiting;
+        movingLine = 0;
         slideProgress = 0;
         travelLabel.OnPreRenderText += SlideLetters;
         travelLabel.gameObject.SetActive(true);
-        for (enteringLine = 0; enteringLine < 2; enteringLine++)
+        for (movingLine = 0; movingLine < 2; movingLine++)
         {
-            GameSoundEffects.Instance?.PlayTravelSweep(enteringLine == 1);
-            float duration = enteringLine == 0 ? .47f : .64f;
+            GameSoundEffects.Instance?.PlayTravelSweep(movingLine == 1);
+            float duration = movingLine == 0 ? .47f : .64f;
             float start = Time.unscaledTime;
             do
             {
@@ -219,7 +229,7 @@ public sealed class GrabCarSequence : MonoBehaviour
             } while (slideProgress < 1f);
         }
         travelLabel.OnPreRenderText -= SlideLetters;
-        travelLabel.ForceMeshUpdate();
+        if (!exiting) travelLabel.ForceMeshUpdate();
     }
 
     // Offset the two lines on the original TMP mesh so arrival uses the identical resting layout.
@@ -229,13 +239,15 @@ public sealed class GrabCarSequence : MonoBehaviour
         for (int i = 0; i < info.characterCount; i++)
         {
             var c = info.characterInfo[i];
-            if (!c.isVisible || c.lineNumber < enteringLine) continue;
+            if (!c.isVisible) continue;
             var line = info.lineInfo[c.lineNumber];
             float order = (float)(line.lastCharacterIndex - i) / Mathf.Max(1, line.characterCount - 1);
-            float t = c.lineNumber > enteringLine ? 0 : Mathf.Clamp01((slideProgress - .16f * order) / .84f);
-            float remaining = 1f - t;
-            float offset = -distance * remaining * remaining * remaining * remaining
-                + (enteringLine == 0 ? 16f : 32f) * Mathf.Sin(Mathf.PI * t) * remaining;
+            float t = c.lineNumber < movingLine ? 1f : c.lineNumber > movingLine ? 0f
+                : Mathf.Clamp01((slideProgress - .16f * order) / .84f);
+            float remaining = slidingOut ? t : 1f - t;
+            float offset = slidingOut ? distance * t * t * t
+                : -distance * remaining * remaining * remaining * remaining
+                    + (movingLine == 0 ? 16f : 32f) * Mathf.Sin(Mathf.PI * t) * remaining;
             var vertices = info.meshInfo[c.materialReferenceIndex].vertices;
             for (int j = c.vertexIndex; j < c.vertexIndex + 4; j++)
                 vertices[j].x += offset + (vertices[j].y - c.baseLine) * .45f * remaining;
