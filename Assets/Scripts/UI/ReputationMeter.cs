@@ -1,46 +1,16 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// The original slider still moves the badge and owns the HUD fade and zoom.
+[RequireComponent(typeof(Slider))]
 [RequireComponent(typeof(CanvasRenderer))]
 public sealed class ReputationMeter : HudRail
 {
     private const float TrackWidth = 400f;
 
-    internal static ReputationMeter Build(Slider bar)
-    {
-        var root = (RectTransform)bar.transform;
-        root.sizeDelta = new Vector2(TrackWidth + 32, 44);
-        bar.transform.Find("Background").gameObject.SetActive(false);
-        var track = new GameObject("Standing", typeof(RectTransform)).AddComponent<ReputationMeter>();
-        track.raycastTarget = false;
-        var rect = track.rectTransform;
-        rect.SetParent(root, false);
-        rect.SetAsFirstSibling();
-        rect.anchorMin = Vector2.zero;
-        rect.anchorMax = Vector2.one;
-        rect.offsetMin = rect.offsetMax = Vector2.zero;
-
-        var travel = (RectTransform)bar.handleRect.parent;
-        travel.anchorMin = travel.anchorMax = new Vector2(.5f, .5f);
-        travel.sizeDelta = new Vector2(TrackWidth, 44);
-        travel.anchoredPosition = Vector2.zero;
-        bar.handleRect.GetComponent<Image>().enabled = false;
-        return track;
-    }
-
-    private float standing;
-
-    internal void SetStanding(float value)
-    {
-        if (standing == value) return;
-        standing = value;
-        SetVerticesDirty();
-    }
-
     protected override void OnPopulateMesh(VertexHelper mesh)
     {
         mesh.Clear();
+        float standing = GetComponent<Slider>().normalizedValue;
         var center = rectTransform.rect.center;
         Frame(mesh);
         void GradientHalf(float x, Color left, Color right)

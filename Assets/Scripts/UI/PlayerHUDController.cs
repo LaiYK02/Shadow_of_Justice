@@ -65,12 +65,11 @@ public class PlayerHUDController : MonoBehaviour
 
     private void Awake()
     {
-        PlayerStatRail.Build(coinPanel, coinText);
         RegularCoins = Mathf.Max(0, startingCoins);
         Reputation = Mathf.Clamp(startingReputation, 0, MaxReputation);
         if (reputationBar != null)
         {
-            reputationMeter = ReputationMeter.Build(reputationBar);
+            reputationMeter = reputationBar.GetComponent<ReputationMeter>();
             normalReputationScale = reputationBar.transform.localScale;
         }
         if (coinChangeText != null)
@@ -387,7 +386,7 @@ public class PlayerHUDController : MonoBehaviour
             reputationBar.SetValueWithoutNotify(Mathf.Lerp(reputationBar.minValue, reputationBar.maxValue,
                 reputation / MaxReputation));
             reputationBar.transform.localScale = normalReputationScale * zoom;
-            reputationMeter.SetStanding(reputationBar.normalizedValue);
+            reputationMeter.SetVerticesDirty();
         }
     }
 

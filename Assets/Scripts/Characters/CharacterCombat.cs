@@ -24,6 +24,9 @@ public class CharacterCombat : MonoBehaviour
     private static readonly int MeleeAttackState = Animator.StringToHash("Standing Melee Attack");
     private static readonly int MeleeAttackStatePath = Animator.StringToHash("Base Layer.Standing Melee Attack");
     private static readonly int FlyingKickState = Animator.StringToHash("Flying Kick");
+    private static readonly int DropKick = Animator.StringToHash("Drop Kick");
+    private static readonly int DropKickPath = Animator.StringToHash("Base Layer.Drop Kick");
+    private static readonly int StaggerPath = Animator.StringToHash("Base Layer.Backward Walking Turn");
     private static readonly int FlyingKickStatePath = Animator.StringToHash("Base Layer.Flying Kick");
     private static readonly int ParryState = Animator.StringToHash("Blocking");
     private static readonly int ParryStatePath = Animator.StringToHash("Base Layer.Blocking");
@@ -68,6 +71,9 @@ public class CharacterCombat : MonoBehaviour
     private float blockRecoveryEndsAt;
     private float attackEndsAt;
     private float meleeStepApplied;
+    private float counterDistance;
+    internal bool IsDropKicking { get; private set; }
+    internal bool IsStaggering { get; private set; }
     private float hitReactionEndsAt;
     private float stunEndsAt;
     private float animationSpeedBeforeRangedAttack;
@@ -162,6 +168,8 @@ public class CharacterCombat : MonoBehaviour
             bool attackFinished = IsFlyingKicking && TryGetAnimationState(FlyingKickState, out var kickState)
                 ? kickState.normalizedTime >= 1f
                 : Time.time >= attackEndsAt;
+            if (IsDropKicking && TryGetAnimationState(DropKick, out var counter))
+                attackFinished = counter.normalizedTime >= .91f;
             if (attackFinished)
                 CancelAttack();
         }
@@ -227,6 +235,22 @@ public class CharacterCombat : MonoBehaviour
             TryStartAttack(AnimationEntryTimeout, true);
     }
 
+    internal bool TryDropKick(float distance)
+    {
+        if (!isPlayer || !CanAct || IsAttacking || IsBlocking || !HasAnimator || !animator.HasState(0, DropKickPath) ||
+            !attackHitbox || !attackHitbox.isActiveAndEnabled)
+            return false;
+
+        IsDropKicking = true;
+        attackEndsAt = Time.time + AnimationEntryTimeout;
+        counterDistance = Mathf.Clamp(distance - .98f, 0f, 1.55f);
+        meleeStepApplied = 0f;
+        SetLocomotion(false, false);
+        // Skip the preparatory idle and start at the crouch before takeoff.
+        animator.CrossFadeInFixedTime(DropKickPath, .075f, 0, .34f);
+        return true;
+    }
+
     private bool TryStartAttack(float duration, bool flyingKick, bool returnFromParry = false)
     {
         bool canAttackFromBlockState = returnFromParry ? blockMode == BlockMode.Parry : !IsBlocking;
@@ -248,12 +272,14 @@ public class CharacterCombat : MonoBehaviour
     // movement is spent so it cannot accumulate and burst forward later.
     internal float ConsumeMeleeStep()
     {
+        float travel = IsDropKicking ? counterDistance : meleeStepDistance;
         if (!IsAttacking || IsFlyingKicking || IsRangedAttacking || !CanAct ||
-            meleeStepApplied >= meleeStepDistance || !TryGetAnimationFrame(MeleeAttackState, out float frame))
+            meleeStepApplied >= travel || !TryGetAnimationFrame(IsDropKicking ? DropKick : MeleeAttackState, out float frame))
             return 0f;
 
-        float progress = Mathf.InverseLerp(MeleeStepStartFrame, FirstAttackHitFrame - 2, frame);
-        float distance = Mathf.SmoothStep(0f, meleeStepDistance, progress);
+        float progress = IsDropKicking ? Mathf.InverseLerp(21, 38, frame)
+            : Mathf.InverseLerp(MeleeStepStartFrame, FirstAttackHitFrame - 2, frame);
+        float distance = Mathf.SmoothStep(0f, travel, progress);
         float step = Mathf.Max(0f, distance - meleeStepApplied);
         meleeStepApplied += step;
         return step;
@@ -264,6 +290,8 @@ public class CharacterCombat : MonoBehaviour
         if (!IsAttacking || IsRangedAttacking || !CanAct)
             return false;
 
+        if (IsDropKicking)
+            return IsWithinAnimationFrames(DropKick, 38, 46);
         return IsFlyingKicking
             ? IsWithinAnimationFrames(FlyingKickState, FirstFlyingKickHitFrame, LastFlyingKickHitFrame)
             : IsWithinAnimationFrames(MeleeAttackState, FirstAttackHitFrame, LastAttackHitFrame);
@@ -399,6 +427,7 @@ public class CharacterCombat : MonoBehaviour
         if (isPlayer && DeveloperMode.Has(DeveloperOption.GodMode))
             return false;
 
+        bool dropKick = spear == null && attacker != null && attacker.IsDropKicking;
         bool flyingKick = spear == null && attacker != null && attacker.IsFlyingKicking;
         bool oneHit = !isPlayer && attacker != null && attacker.isPlayer && DeveloperMode.Has(DeveloperOption.OnePunchMan);
         float previousHealth = Health;
@@ -421,7 +450,17 @@ public class CharacterCombat : MonoBehaviour
         {
             if (IsDefeated)
                 ClearStun();
-            if (stunDuration > 0f && !IsDefeated)
+            if (dropKick && !isPlayer && HasAnimator && animator.HasState(0, StaggerPath))
+            {
+                CancelActions();
+                ClearStun();
+                animator.ResetTrigger(Hit);
+                IsStaggering = true;
+                hitReactionEndsAt = Time.time + 1.42f;
+                SetAnimatorBool(HitReacting, true);
+                animator.CrossFadeInFixedTime(StaggerPath, .055f, 0, 0f);
+            }
+            else if (stunDuration > 0f && !IsDefeated)
             {
                 ApplyStun(stunDuration);
                 preserveStunOnHit = true;
@@ -433,7 +472,7 @@ public class CharacterCombat : MonoBehaviour
         if (attacker != null)
         {
             TookCharacterHit?.Invoke();
-            attacker.ReportLandedHit(flyingKick);
+            attacker.ReportLandedHit(flyingKick || dropKick);
         }
         return true;
     }
@@ -458,6 +497,7 @@ public class CharacterCombat : MonoBehaviour
         CancelActions();
         ClearStun();
         float duration = hitReactionDuration;
+        IsStaggering = false;
         if (attacker != null && attacker.IsFlyingKicking)
             duration += FlyingKickHitReactionBonus;
         else if (!isPlayer && attacker != null && attacker.isPlayer)
@@ -497,6 +537,12 @@ public class CharacterCombat : MonoBehaviour
             return;
 
         attackEndsAt = 0f;
+        if (IsDropKicking)
+        {
+            IsDropKicking = false;
+            playerMovement.EndCounterFocus();
+            ReturnFromCounter();
+        }
         if (attackHitbox != null)
             attackHitbox.ResetSwing();
         SetAnimatorBool(IsFlyingKicking ? FlyingKicking : Attacking, false);
@@ -512,10 +558,21 @@ public class CharacterCombat : MonoBehaviour
 
     private void ClearHitReaction()
     {
+        if (IsStaggering)
+        {
+            IsStaggering = false;
+            ReturnFromCounter();
+        }
         hitReactionEndsAt = 0f;
         SetAnimatorBool(HitReacting, false);
         if (HasAnimator)
             animator.ResetTrigger(Hit);
+    }
+
+    private void ReturnFromCounter()
+    {
+        if (HasAnimator && animator.isActiveAndEnabled && !IsDead)
+            animator.CrossFadeInFixedTime(IdleState, .12f, 0, 0f);
     }
 
     private void ClearStun()

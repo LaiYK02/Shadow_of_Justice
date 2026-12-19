@@ -8,6 +8,8 @@ internal sealed class PlayerDodgeCamera : CinemachineExtension
     private Vector3 strike;
     private float start;
     private bool rolling;
+    private bool counter;
+    private float counterStartWeight;
 
     internal static PlayerDodgeCamera FindFor(Transform target)
     {
@@ -23,6 +25,7 @@ internal sealed class PlayerDodgeCamera : CinemachineExtension
 
     internal void FrameRoll(Transform subject, float started)
     {
+        counter = false;
         player = subject;
         rolling = true;
         start = started;
@@ -30,6 +33,7 @@ internal sealed class PlayerDodgeCamera : CinemachineExtension
 
     internal void Focus(Transform subject, CharacterCombat attacker, SpearProjectile spear)
     {
+        counter = false;
         player = subject;
         rolling = false;
         start = Time.time;
@@ -42,6 +46,19 @@ internal sealed class PlayerDodgeCamera : CinemachineExtension
     }
 
     internal void StopFocus() => player = null;
+
+    private static float DodgeWeight(float elapsed) =>
+        Mathf.SmoothStep(0f, 1f, Mathf.Min(elapsed / .085f, (.72f - elapsed) / .4f));
+
+    internal void FrameCounter(Transform subject, Vector3 contact)
+    {
+        counterStartWeight = DodgeWeight(Time.time - start);
+        start = Time.time;
+        player = subject;
+        counter = true;
+        rolling = false;
+        strike = contact;
+    }
 
     protected override void PostPipelineStageCallback(CinemachineVirtualCameraBase vcam,
         CinemachineCore.Stage stage, ref CameraState state, float deltaTime)
@@ -60,7 +77,15 @@ internal sealed class PlayerDodgeCamera : CinemachineExtension
             state.OrientationCorrection *= Quaternion.Euler(correction * blend, 0, 0);
             return;
         }
-        float weight = Mathf.SmoothStep(0f, 1f, Mathf.Min(elapsed / .085f, (.72f - elapsed) / .4f));
+        float weight = DodgeWeight(elapsed);
+        if (counter)
+        {
+            // Ease out of the dodge close-up as the fighter jumps, then reveal the stagger.
+            weight = Mathf.SmoothStep(counterStartWeight, .52f, elapsed / .22f)
+                * (1f - Mathf.SmoothStep(0f, 1f, (elapsed - .34f) / .44f));
+            if (elapsed >= .78f)
+                StopFocus();
+        }
         if (weight <= 0f) return;
 
         // Adjust only this frame's output, leaving follow distance and collision handling intact.
@@ -70,7 +95,9 @@ internal sealed class PlayerDodgeCamera : CinemachineExtension
         Quaternion aim = Quaternion.Inverse(state.RawOrientation) * Quaternion.LookRotation(direction);
         state.OrientationCorrection = Quaternion.Slerp(state.OrientationCorrection, aim, weight);
         var lens = state.Lens;
-        lens.FieldOfView *= 1f - .32f * weight;
+        // Leave room for both fighters if camera collision has already pushed us in.
+        float room = Mathf.InverseLerp(1.6f, 3.2f, direction.magnitude);
+        lens.FieldOfView *= 1f - .32f * weight * room;
         state.Lens = lens;
     }
 }

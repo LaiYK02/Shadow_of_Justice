@@ -58,7 +58,7 @@ public sealed class MerchantShop : MonoBehaviour
     [SerializeField] private TMP_Text purchaseLabel;
     [SerializeField] private Image preview;
     [SerializeField] private GameObject barComparison;
-    [SerializeField] private Image[] comparisonFrames;
+    [SerializeField] private PlayerStatRail[] comparisonFrames;
     [SerializeField] private Image[] comparisonFills;
     [SerializeField] private TMP_Text[] comparisonLabels;
     [SerializeField] private Image previewFlash;
@@ -284,7 +284,7 @@ public sealed class MerchantShop : MonoBehaviour
 
     private void RefreshBarComparison(RectTransform source, bool atMax)
     {
-        Sprite frame = source.Find("Background").GetComponent<Image>().sprite;
+        bool health = source == healthBar;
         Sprite fill = source.GetComponent<Slider>().fillRect.GetComponent<Image>().sprite;
         comparisonLabels[0].text = atMax ? "MAX CAPACITY" : "CURRENT";
         comparisonLabels[1].gameObject.SetActive(!atMax);
@@ -294,7 +294,7 @@ public sealed class MerchantShop : MonoBehaviour
         float currentWidth = source.rect.width;
         for (int i = 0; i < comparisonFrames.Length; i++)
         {
-            comparisonFrames[i].sprite = frame;
+            comparisonFrames[i].SetStat(health);
             comparisonFills[i].sprite = fill;
             float width = i == 0 && !atMax ? nextWidth * currentWidth / (currentWidth + BarGrowth) : nextWidth;
             comparisonFrames[i].rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);

@@ -46,7 +46,6 @@ public class DialogueManager : MonoBehaviour
 
     private const float DialogueCharacterDelay = 0.009f;
     private const string ContinuePrompt = "PRESS SPACE TO CONTINUE";
-    private static readonly Color BackgroundColor = new Color32(0, 0, 0, 224);
 
     private readonly Dictionary<Transform, Quaternion> originalModelRotations = new();
     private readonly DialogueCamera conversationCamera = new();
@@ -75,9 +74,6 @@ public class DialogueManager : MonoBehaviour
 
     private void Awake()
     {
-        if (spacePromptText == null && dialoguePanel != null)
-            spacePromptText = CreateSpacePrompt();
-
         if (portraitImage != null)
         {
             defaultPortrait = portraitImage.sprite;
@@ -93,16 +89,7 @@ public class DialogueManager : MonoBehaviour
         }
 
         if (dialoguePanel != null)
-        {
-            if (dialoguePanel.TryGetComponent(out Image background))
-            {
-                background.sprite = null;
-                background.type = Image.Type.Simple;
-                background.color = BackgroundColor;
-            }
-
             dialoguePanel.SetActive(false);
-        }
     }
 
     private static TypewriterEffect GetTypewriter(TMP_Text label)
@@ -112,34 +99,6 @@ public class DialogueManager : MonoBehaviour
         return label.TryGetComponent(out TypewriterEffect effect)
             ? effect
             : label.gameObject.AddComponent<TypewriterEffect>();
-    }
-
-    private TMP_Text CreateSpacePrompt()
-    {
-        GameObject promptObject = new GameObject(
-            "SpacePrompt",
-            typeof(RectTransform),
-            typeof(CanvasRenderer),
-            typeof(TextMeshProUGUI));
-        promptObject.transform.SetParent(dialoguePanel.transform, false);
-
-        RectTransform rect = promptObject.GetComponent<RectTransform>();
-        rect.anchorMin = new Vector2(0f, 0f);
-        rect.anchorMax = new Vector2(1f, 0f);
-        rect.pivot = new Vector2(0.5f, 0f);
-        rect.anchoredPosition = new Vector2(0f, 16f);
-        rect.sizeDelta = new Vector2(-32f, 40f);
-
-        TextMeshProUGUI prompt = promptObject.GetComponent<TextMeshProUGUI>();
-        if (dialogueText != null)
-            prompt.font = dialogueText.font;
-        prompt.fontSize = 22f;
-        prompt.fontStyle = FontStyles.Bold;
-        prompt.alignment = TextAlignmentOptions.Center;
-        prompt.color = dialogueText != null ? dialogueText.color : Color.white;
-        prompt.raycastTarget = false;
-        promptObject.transform.SetAsLastSibling();
-        return prompt;
     }
 
     private void Update()

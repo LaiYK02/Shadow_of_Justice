@@ -1,53 +1,15 @@
-using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 public sealed class PlayerStatRail : HudRail
 {
     private enum Part { Health, Energy, Coins, EndCaps }
-    private Part part;
+    [SerializeField] private Part part;
 
-    internal static void Build(CanvasGroup coins, TMP_Text amount)
+    internal void SetStat(bool health)
     {
-        if (!coins) return;
-        var hud = coins.transform.parent;
-        BuildBar(hud.Find("HPBar"), Part.Health);
-        BuildBar(hud.Find("EnergyBar"), Part.Energy);
-        if (coins.TryGetComponent<Image>(out var oldPanel)) oldPanel.enabled = false;
-        AddLayer(coins.transform, Part.Coins).SetAsFirstSibling();
-        if (amount)
-        {
-            amount.rectTransform.offsetMin = new Vector2(44, 3);
-            amount.rectTransform.offsetMax = new Vector2(-17, -3);
-            amount.color = new Color32(255, 222, 146, 255);
-        }
-    }
-
-    private static void BuildBar(Transform root, Part stat)
-    {
-        if (!root || !root.TryGetComponent<Slider>(out var slider) || !slider.fillRect) return;
-        var background = root.Find("Background");
-        if (background) background.gameObject.SetActive(false);
-        AddLayer(root, stat).SetAsFirstSibling();
-        // Keep the original filled image, exhaustion shader and temporary highlights.
-        var area = (RectTransform)slider.fillRect.parent;
-        area.offsetMin = new Vector2(42, 9);
-        area.offsetMax = new Vector2(-14, -9);
-        AddLayer(area, Part.EndCaps);
-    }
-
-    private static RectTransform AddLayer(Transform parent, Part part)
-    {
-        var layer = new GameObject(part.ToString(), typeof(RectTransform), typeof(CanvasRenderer))
-            .AddComponent<PlayerStatRail>();
-        layer.part = part;
-        layer.raycastTarget = false;
-        var rect = layer.rectTransform;
-        rect.SetParent(parent, false);
-        rect.anchorMin = Vector2.zero;
-        rect.anchorMax = Vector2.one;
-        rect.offsetMin = rect.offsetMax = Vector2.zero;
-        return rect;
+        part = health ? Part.Health : Part.Energy;
+        SetVerticesDirty();
     }
 
     protected override void OnPopulateMesh(VertexHelper mesh)

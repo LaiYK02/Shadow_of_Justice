@@ -6,6 +6,7 @@ internal sealed class PlayerHitStop : MonoBehaviour
 {
     private const double MeleeDuration = 0.06;
     private const double FlyingKickDuration = 0.10;
+    private const double GuardDuration = 0.05;
     private static PlayerHitStop active;
 
     private float resumeScale;
@@ -13,14 +14,18 @@ internal sealed class PlayerHitStop : MonoBehaviour
 
     internal static bool IsActive => active != null;
 
-    internal void Play(bool flyingKick)
+    internal void Play(bool flyingKick) => Freeze(flyingKick ? FlyingKickDuration : MeleeDuration);
+
+    internal void PlayGuardImpact() => Freeze(GuardDuration);
+
+    private void Freeze(double duration)
     {
         if (active != null || Time.timeScale <= 0f)
             return;
 
         active = this;
         resumeScale = Time.timeScale;
-        resumeAt = Time.realtimeSinceStartupAsDouble + (flyingKick ? FlyingKickDuration : MeleeDuration);
+        resumeAt = Time.realtimeSinceStartupAsDouble + duration;
         Time.timeScale = 0f;
     }
 

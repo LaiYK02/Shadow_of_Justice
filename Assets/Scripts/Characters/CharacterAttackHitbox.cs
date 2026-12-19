@@ -121,10 +121,16 @@ public class CharacterAttackHitbox : MonoBehaviour
                 owner.ReportLandedHit(owner.IsFlyingKicking);
             }
             else
-                hitLanded = target.ReceiveHit(owner.IsFlyingKicking ? FlyingKickDamage : AttackDamage, owner);
+            {
+                float power = owner.IsDropKicking ? FlyingKickDamage * 1.5f :
+                    owner.IsFlyingKicking ? FlyingKickDamage : AttackDamage;
+                hitLanded = target.ReceiveHit(power, owner);
+            }
 
             if (hitLanded)
             {
+                if (owner.IsDropKicking)
+                    PerfectBlockBurst.PlayImpact(contact);
                 PlayBloodHit(contact, target);
                 GameSoundEffects.Instance?.PlayHit();
                 owner.ConfirmAttackHit();

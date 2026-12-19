@@ -76,6 +76,8 @@ public sealed class DeathRespawnManager : MonoBehaviour
         player.Died += BeginRespawn;
         player.TookCharacterHit += PlayDamageFeedback;
         player.LandedCharacterHit += PlayAttackFeedback;
+        player.PerfectBlocked += PlayPerfectBlockFeedback;
+        player.GuardBlocked += PlayGuardFeedback;
     }
 
     private void OnDisable()
@@ -85,6 +87,8 @@ public sealed class DeathRespawnManager : MonoBehaviour
             player.Died -= BeginRespawn;
             player.TookCharacterHit -= PlayDamageFeedback;
             player.LandedCharacterHit -= PlayAttackFeedback;
+            player.PerfectBlocked -= PlayPerfectBlockFeedback;
+            player.GuardBlocked -= PlayGuardFeedback;
         }
         if (hitShake != null)
             hitShake.Stop();
@@ -110,15 +114,29 @@ public sealed class DeathRespawnManager : MonoBehaviour
             GetHitShake().Play();
     }
 
+    private PlayerHitStop GetHitStop()
+    {
+        if (hitStop == null)
+            hitStop = gameObject.AddComponent<PlayerHitStop>();
+        return hitStop;
+    }
+
+    private void PlayPerfectBlockFeedback() => GetHitShake().PlayBlockImpact(true);
+
+    private void PlayGuardFeedback()
+    {
+        PerfectBlockBurst.PlayGuard(player.transform);
+        GetHitShake().PlayBlockImpact(false);
+        GetHitStop().PlayGuardImpact();
+    }
+
     private void PlayAttackFeedback(bool flyingKick)
     {
         if (player.IsDead || !hud.IsVisible)
             return;
 
         GetHitShake().PlayAttackImpact(flyingKick);
-        if (hitStop == null)
-            hitStop = gameObject.AddComponent<PlayerHitStop>();
-        hitStop.Play(flyingKick);
+        GetHitStop().Play(flyingKick);
     }
 
     private void BeginRespawn()

@@ -54,6 +54,8 @@ public class PlayerMovement : MonoBehaviour
     private Vector3 rollDirection;
     private float dodgeStart, rollProgress, savedScale;
     private bool perfectDodge;
+    private CharacterCombat dodgeAttacker;
+    private bool counterQueued;
     private int dialogueEndFrame = -1;
     private PlayerDodgeCamera dodgeCamera;
     internal bool IsDodging { get; private set; }
@@ -178,6 +180,13 @@ public class PlayerMovement : MonoBehaviour
             ClearCombatInput();
             if (!canControlPlayer || !PlayerHitStop.IsActive)
                 combatLock?.ReleaseTarget();
+            return;
+        }
+
+        if (combat.IsDropKicking)
+        {
+            combatLock?.ValidateTarget();
+            MoveWithGravity(transform.forward * combat.ConsumeMeleeStep());
             return;
         }
 
@@ -397,6 +406,7 @@ public class PlayerMovement : MonoBehaviour
             return elapsed < RollProtection;
 
         perfectDodge = true;
+        dodgeAttacker = attacker;
         dodgeStart = Time.time;
         Vector3 facing = Vector3.ProjectOnPlane(attacker.transform.position - transform.position, Vector3.up);
         if (facing.sqrMagnitude > .001f)
@@ -418,6 +428,20 @@ public class PlayerMovement : MonoBehaviour
         Vector3 step = Vector3.zero;
         if (perfectDodge)
         {
+            // Remember early clicks while the slow-motion dodge becomes visible.
+            counterQueued |= AttackPressed();
+            if (counterQueued && elapsed >= .16f && dodgeAttacker && !dodgeAttacker.IsDefeated &&
+                dodgeAttacker.isActiveAndEnabled)
+            {
+                Vector3 toward = Vector3.ProjectOnPlane(dodgeAttacker.transform.position - transform.position, Vector3.up);
+                if (toward.sqrMagnitude > .001f)
+                    SetFacingPreservingCamera(Quaternion.LookRotation(toward));
+                EndDodge();
+                if (combat.TryDropKick(toward.magnitude) && dodgeCamera)
+                    dodgeCamera.FrameCounter(transform, transform.position + Vector3.up * 1.35f +
+                        transform.forward * Mathf.Min(toward.magnitude, 2.5f));
+                return;
+            }
             if (savedScale > 0f)
             {
                 float recovery = Mathf.InverseLerp(.21f, .52f, elapsed);
@@ -453,8 +477,16 @@ public class PlayerMovement : MonoBehaviour
         if (dodgeCamera)
             dodgeCamera.StopFocus();
         perfectDodge = IsDodging = false;
+        dodgeAttacker = null;
+        counterQueued = false;
         if (dodgeAnimator && dodgeAnimator.isActiveAndEnabled)
             dodgeAnimator.CrossFadeInFixedTime("Base Layer.Idle", .1f, 0, 0f);
+    }
+
+    internal void EndCounterFocus()
+    {
+        if (dodgeCamera)
+            dodgeCamera.StopFocus();
     }
 
     private void TryPlayerAttack(bool wantsFlyingKick)

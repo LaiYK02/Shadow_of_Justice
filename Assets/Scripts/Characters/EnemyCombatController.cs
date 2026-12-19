@@ -110,6 +110,15 @@ public class EnemyCombatController : MonoBehaviour
             StopMoving();
             if (!inDialogue && agent.isOnNavMesh && combat.IsAttacking)
                 StepIntoMelee();
+            else if (!inDialogue && agent.isOnNavMesh && combat.IsStaggering)
+            {
+                Vector3 away = Vector3.ProjectOnPlane(transform.position - target.transform.position, Vector3.up);
+                if (away.sqrMagnitude > .001f)
+                {
+                    transform.rotation = Quaternion.LookRotation(-away);
+                    MoveSafely(away.normalized, 1.25f * Time.deltaTime);
+                }
+            }
             return;
         }
 
@@ -320,6 +329,11 @@ public class EnemyCombatController : MonoBehaviour
         Vector3 forward = transform.forward;
         float gap = Vector3.ProjectOnPlane(target.transform.position - transform.position, Vector3.up).magnitude;
         step = Mathf.Min(step, gap - 0.7f);
+        MoveSafely(forward, step);
+    }
+
+    private void MoveSafely(Vector3 forward, float step)
+    {
         if (step <= 0f)
             return;
         Vector3 origin = transform.position + Vector3.up * (0.9f - agent.baseOffset);
