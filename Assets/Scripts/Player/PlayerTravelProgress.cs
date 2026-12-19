@@ -28,7 +28,7 @@ public sealed class PlayerTravelProgress : MonoBehaviour
     {
         get
         {
-            if (combat.IsDead || combat.IsAttacking || combat.IsStunned || combat.IsHitReacting)
+            if (combat.IsDead || combat.IsAttacking || combat.IsDodging || combat.IsStunned || combat.IsHitReacting)
                 return true;
             foreach (var enemy in FindObjectsByType<EnemyCombatController>(FindObjectsSortMode.None))
                 if (enemy.IsFightingAgainst(combat))

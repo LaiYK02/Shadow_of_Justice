@@ -1,5 +1,6 @@
 
 using UnityEngine;
+using Unity.Cinemachine;
 
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
@@ -22,6 +23,13 @@ public class ThirdPersonCameraLook : MonoBehaviour
     private float pitch;
     private bool controlsUnlocked;
     private PlayerCombatLockOn combatLock;
+    private CinemachineThirdPersonFollow follow;
+    private CombatCameraAim combatAim;
+    private float extraDistance, yawVelocity, pitchVelocity;
+    private Vector3 shoulderShift;
+
+    private Vector3 normalDamping;
+    private bool framing;
 
     private void Awake() => combatLock = GetComponent<PlayerCombatLockOn>();
 
@@ -75,6 +83,7 @@ public class ThirdPersonCameraLook : MonoBehaviour
 
     private void OnDisable()
     {
+        ResetFraming();
         if (dialogueManager != null)
         {
             dialogueManager.DialogueStarted -= HandleDialogueStarted;
@@ -114,7 +123,15 @@ public class ThirdPersonCameraLook : MonoBehaviour
         if (!controlsUnlocked || cameraTarget == null)
             return;
 
-        if (combatLock != null && combatLock.IsLocked)
+        if (combatLock != null && combatLock.IsCombatLock)
+            FrameCombat();
+        else
+        {
+            StopTracking();
+            AdjustRig(0, Vector3.zero);
+        }
+
+        if (combatLock != null && combatLock.IsLocked && !combatLock.IsCombatLock)
         {
             Vector3 direction = combatLock.AimPoint - cameraTarget.position;
             if (direction.sqrMagnitude > 0.0001f)
@@ -136,6 +153,87 @@ public class ThirdPersonCameraLook : MonoBehaviour
             Quaternion.Euler(pitch, yaw, 0f);
     }
 
+    private void FrameCombat()
+    {
+        if (!framing)
+        {
+            if (!follow)
+                foreach (var cam in FindObjectsByType<CinemachineCamera>(FindObjectsSortMode.None))
+                    if (cam.Follow == cameraTarget && cam.TryGetComponent(out follow))
+                        break;
+            framing = true;
+            yawVelocity = pitchVelocity = 0;
+            if (follow)
+            {
+                if (!follow.TryGetComponent(out combatAim))
+                    combatAim = follow.gameObject.AddComponent<CombatCameraAim>();
+                combatAim.Lock = combatLock;
+                normalDamping = follow.Damping;
+                follow.Damping = Vector3.Min(normalDamping, new Vector3(.05f, .25f, .06f));
+            }
+        }
+
+        Vector3 delta = combatLock.AimPoint - cameraTarget.position;
+        Vector3 flat = Vector3.ProjectOnPlane(delta, Vector3.up);
+        float range = flat.magnitude;
+        if (range < .1f || Time.deltaTime <= 0f)
+            return;
+
+        // Movement strafes about this same bearing. Never orbit to the enemy's side.
+        float bearing = Mathf.Atan2(flat.x, flat.z) * Mathf.Rad2Deg;
+        float far = Mathf.InverseLerp(1f, 7f, range);
+        float elevation = Mathf.Atan2(delta.y + .9f, range + 4f) * Mathf.Rad2Deg;
+        float tilt = Mathf.Lerp(36f, 12f, far) - elevation;
+        yaw = Mathf.SmoothDampAngle(yaw, bearing, ref yawVelocity, .055f, 720f);
+        pitch = Mathf.SmoothDamp(pitch, Mathf.Clamp(tilt, minimumPitch, maximumPitch),
+            ref pitchVelocity, .18f, 160f);
+        if (follow)
+        {
+            Vector3 original = follow.ShoulderOffset - shoulderShift;
+            AdjustRig(.85f, new Vector3(0, -.12f, 0) - original);
+        }
+    }
+
+    private void AdjustRig(float distance, Vector3 shift)
+    {
+        if (!follow || (distance == 0 && extraDistance == 0)) return;
+        float blend = 1f - Mathf.Exp(-10f * Time.deltaTime);
+        float next = Mathf.Lerp(extraDistance, distance, blend);
+        Vector3 offset = Vector3.Lerp(shoulderShift, shift, blend);
+        if (distance == 0 && next < .001f)
+        {
+            ResetFraming();
+            return;
+        }
+        // Only change our contribution so the spear camera can zoom independently.
+        follow.CameraDistance += next - extraDistance;
+        follow.ShoulderOffset += offset - shoulderShift;
+        extraDistance = next;
+        shoulderShift = offset;
+        combatAim.Weight = Mathf.Clamp01(next / .85f);
+    }
+
+    private void StopTracking()
+    {
+        if (framing && follow)
+            follow.Damping = normalDamping;
+        framing = false;
+    }
+
+    private void ResetFraming()
+    {
+        StopTracking();
+        if (follow && extraDistance > 0)
+        {
+            follow.CameraDistance -= extraDistance;
+            follow.ShoulderOffset -= shoulderShift;
+        }
+        extraDistance = 0;
+        shoulderShift = Vector3.zero;
+        if (combatAim)
+            combatAim.Weight = 0;
+    }
+
     private Vector2 ReadMouseDelta()
     {
 #if ENABLE_INPUT_SYSTEM
@@ -155,6 +253,7 @@ public class ThirdPersonCameraLook : MonoBehaviour
 
     private void HandleDialogueStarted()
     {
+        ResetFraming();
         controlsUnlocked = false;
         SetCursorState(true);
     }

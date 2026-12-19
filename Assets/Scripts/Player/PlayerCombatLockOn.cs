@@ -21,8 +21,10 @@ public sealed class PlayerCombatLockOn : MonoBehaviour
     private EnemyCombatController target;
     private Collider targetBody;
     private Canvas marker;
+    private float blockedTime;
 
     internal bool IsLocked => target != null && targetBody != null;
+    internal bool IsCombatLock => IsLocked && target.IsFightingAgainst(player);
     internal Vector3 AimPoint => targetBody.bounds.center;
 
     private void Awake() => player = GetComponent<CharacterCombat>();
@@ -43,13 +45,33 @@ public sealed class PlayerCombatLockOn : MonoBehaviour
                 AcquireTarget();
         }
 
-        if (IsLocked && !CanLock(target, targetBody))
+        ValidateTarget();
+    }
+
+    internal void ValidateTarget()
+    {
+        if (!IsLocked)
+            return;
+        if (!IsTargetable(target) || !CanLockBody(target, targetBody))
+        {
             ReleaseTarget();
+            return;
+        }
+
+        // The camera can temporarily lose sight during a roll or a close pass.
+        if (IsCombatLock)
+        {
+            blockedTime = ClearPath(transform.position + Vector3.up, AimPoint, target.transform)
+                ? 0f : blockedTime + Time.deltaTime;
+            if (blockedTime > .6f)
+                ReleaseTarget();
+        }
     }
 
     internal void ReleaseTarget()
     {
         target = null;
+        blockedTime = 0;
         targetBody = null;
         if (marker != null)
             marker.gameObject.SetActive(false);
@@ -84,9 +106,6 @@ public sealed class PlayerCombatLockOn : MonoBehaviour
         }
     }
 
-    private bool CanLock(EnemyCombatController enemy, Collider body) =>
-        IsTargetable(enemy) && CanLockBody(enemy, body);
-
     private bool IsTargetable(EnemyCombatController enemy)
     {
         CharacterCombat combat = enemy.Combat;
@@ -103,18 +122,33 @@ public sealed class PlayerCombatLockOn : MonoBehaviour
             return false;
 
         Vector3 point = body.bounds.center;
-        return (point - transform.position).sqrMagnitude <= maximumRange * maximumRange &&
-            IsInView(playerCamera.WorldToViewportPoint(point)) && HasLineOfSight(enemy.transform, point);
+        if ((point - transform.position).sqrMagnitude > maximumRange * maximumRange)
+            return false;
+        if (enemy.IsFightingAgainst(player))
+            return enemy == target || ClearPath(transform.position + Vector3.up, point, enemy.transform);
+        return IsInView(playerCamera.WorldToViewportPoint(point)) &&
+            ClearPath(playerCamera.transform.position, point, enemy.transform);
     }
 
-    private bool HasLineOfSight(Transform enemy, Vector3 point)
+    internal bool ClearView(Vector3 position) =>
+        ClearPath(transform.position + Vector3.up, position, IsLocked ? target.transform : transform, .55f) &&
+        ClearPath(transform.position + Vector3.up, position, IsLocked ? target.transform : transform) &&
+        (!IsLocked || ClearPath(AimPoint, position, target.transform));
+
+    private bool ClearPath(Vector3 origin, Vector3 point, Transform enemy, float radius = 0f)
     {
-        Vector3 origin = playerCamera.transform.position;
         Vector3 offset = point - origin;
-        int count = Physics.RaycastNonAlloc(origin, offset.normalized, rayHits, offset.magnitude,
-            obstructionLayers, QueryTriggerInteraction.Ignore);
+        int count = radius > 0f
+            ? Physics.SphereCastNonAlloc(origin, radius, offset.normalized, rayHits, offset.magnitude,
+                obstructionLayers, QueryTriggerInteraction.Ignore)
+            : Physics.RaycastNonAlloc(origin, offset.normalized, rayHits, offset.magnitude,
+                obstructionLayers, QueryTriggerInteraction.Ignore);
         for (int i = 0; i < count; i++)
         {
+            // A wide probe can start touching the wall behind the player.
+            // The separate centre ray still rejects paths through that wall.
+            if (radius > 0f && rayHits[i].distance == 0f)
+                continue;
             Transform hit = rayHits[i].transform;
             if (!hit.IsChildOf(transform) && !hit.IsChildOf(enemy))
                 return false;
@@ -139,7 +173,7 @@ public sealed class PlayerCombatLockOn : MonoBehaviour
             return;
 
         Vector3 viewport = playerCamera.WorldToViewportPoint(AimPoint);
-        if (!IsInView(viewport))
+        if (!IsInView(viewport) || (IsCombatLock && !ClearPath(playerCamera.transform.position, AimPoint, target.transform)))
         {
             if (marker != null)
                 marker.gameObject.SetActive(false);

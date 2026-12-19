@@ -27,7 +27,7 @@ public class PlayerInteractionManager : MonoBehaviour
 
     private void Update()
     {
-        if (playerCombat != null && playerCombat.IsDead)
+        if (playerCombat != null && (playerCombat.IsDead || playerCombat.IsDodging))
         {
             selected = null;
             SetPromptTarget(null);

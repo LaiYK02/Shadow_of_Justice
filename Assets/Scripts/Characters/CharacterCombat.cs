@@ -58,6 +58,7 @@ public class CharacterCombat : MonoBehaviour
     private Animator animator;
     private StunStars stunStars;
     private bool isPlayer;
+    private PlayerMovement playerMovement;
     private PlayerHealthBarShake healthBarShake;
     private bool isTalking;
     private bool perfectBlockAvailable;
@@ -92,7 +93,8 @@ public class CharacterCombat : MonoBehaviour
     public bool IsHitReacting => hitReactionEndsAt > 0f;
     public bool IsStunned => stunEndsAt > 0f;
     public bool CanAct => isActiveAndEnabled && !IsDefeated && !IsStunned && !IsHitReacting &&
-        !isTalking && Time.time >= blockRecoveryEndsAt;
+        !isTalking && !IsDodging && Time.time >= blockRecoveryEndsAt;
+    internal bool IsDodging => playerMovement != null && playerMovement.IsDodging;
     internal Transform ModelTransform => animator != null ? animator.transform : null;
     internal bool IsDamageable => canTakeDamage;
     internal void SetDamageable(bool value) => canTakeDamage = value;
@@ -138,7 +140,7 @@ public class CharacterCombat : MonoBehaviour
     private void Awake()
     {
         animator = GetComponentInChildren<Animator>(true);
-        isPlayer = TryGetComponent<PlayerMovement>(out _);
+        isPlayer = TryGetComponent(out playerMovement);
         if (healthBar != null && isPlayer &&
             !healthBar.TryGetComponent(out healthBarShake))
             healthBarShake = healthBar.gameObject.AddComponent<PlayerHealthBarShake>();
@@ -355,6 +357,8 @@ public class CharacterCombat : MonoBehaviour
 
     public void CancelActions()
     {
+        if (IsDodging)
+            playerMovement.EndDodge();
         EndBlock();
         CancelAttack();
         SetLocomotion(false, false);
@@ -366,6 +370,9 @@ public class CharacterCombat : MonoBehaviour
     internal bool ReceiveHit(float damage, CharacterCombat attacker, float stunDuration, SpearProjectile spear)
     {
         if (!isActiveAndEnabled || !canTakeDamage || IsDefeated || damage <= 0f || attacker == this)
+            return false;
+
+        if (IsDodging && attacker != null && playerMovement.EvadeHit(attacker, spear))
             return false;
 
         if (IsBlocking && IsAttackerInFront(attacker, spear))

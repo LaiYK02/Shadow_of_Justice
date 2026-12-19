@@ -16,7 +16,9 @@ internal sealed class MechanicTutorial : MonoBehaviour
         ("Strike", "Attack", "Left click", "Face your opponent and strike at close range."),
         ("Guard", "Block", "Hold right mouse", "Face the attack. Each blocked hit costs energy."),
         ("Parry", "Perfect block", "Tap right mouse", "Tap just before impact to stun the attacker."),
-        ("LockOn", "Lock on", "Click mouse wheel", "Keep an enemy in view. Click again to release.")
+        ("LockOn", "Lock on", "Click mouse wheel", "Keep an enemy in view. Click again to release."),
+        ("Roll", "Quick roll", "Move with WASD and tap Space", "Rolling costs energy. Only the first part avoids damage."),
+        ("PerfectDodge", "Perfect dodge", "Tap Space just before impact", "Dodge in place to slow time and regain energy.")
     };
 
     private float previousScale;

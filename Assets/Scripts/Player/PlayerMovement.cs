@@ -39,6 +39,25 @@ public class PlayerMovement : MonoBehaviour
     [SerializeField, Range(0f, 1f)] private float normalBlockEnergyCost = 0.15f;
     [SerializeField, Range(0f, 1f)] private float perfectBlockEnergyRefund = 0.25f;
 
+    [Header("Dodge")]
+    [SerializeField, Min(0f)] private float rollDistance = 3.5f;
+    [SerializeField, Range(0f, 1f)] private float rollCost = 0.2f;
+    [SerializeField, Range(0f, 1f)] private float perfectDodgeReward = 0.15f;
+
+    private const float PerfectWindow = 0.10f;
+    private const float RollProtection = 0.24f;
+    private const float RollDuration = 0.82f;
+    private const float DodgeDuration = .93f;
+    private static readonly int RollState = Animator.StringToHash("Base Layer.Quick Roll");
+    private static readonly int DodgeState = Animator.StringToHash("Base Layer.Dodging Right");
+    private Animator dodgeAnimator;
+    private Vector3 rollDirection;
+    private float dodgeStart, rollProgress, savedScale;
+    private bool perfectDodge;
+    private int dialogueEndFrame = -1;
+    private PlayerDodgeCamera dodgeCamera;
+    internal bool IsDodging { get; private set; }
+
     private CharacterController characterController;
     private bool sprintMove;
     private CharacterCombat combat;
@@ -177,11 +196,26 @@ public class PlayerMovement : MonoBehaviour
         }
 
         EndNoClip();
+        if (IsDodging)
+        {
+            combatLock?.ValidateTarget();
+            UpdateDodge();
+            return;
+        }
         combatLock?.UpdateTarget();
         bool locked = combatLock != null && combatLock.IsLocked;
         Vector3 lockDirection = locked ? TurnTowardsLockTarget() : Vector3.zero;
 
         Vector2 input = ReadMovementInput();
+        Vector3 forward = locked ? lockDirection : cameraTarget.forward;
+        Vector3 right = locked ? Vector3.Cross(Vector3.up, lockDirection) : cameraTarget.right;
+        forward.y = right.y = 0f;
+        Vector3 moveDirection = Vector3.ClampMagnitude(forward.normalized * input.y + right.normalized * input.x, 1f);
+        if (Time.frameCount != dialogueEndFrame && DodgePressed() && TryDodge(moveDirection))
+        {
+            MoveWithGravity(Vector3.zero);
+            return;
+        }
         bool moving = input.sqrMagnitude > 0.001f;
         bool wantsSprint = moving && SprintPressed();
         bool sprinting = wantsSprint && (energyBar == null || HasUsableEnergy);
@@ -209,14 +243,6 @@ public class PlayerMovement : MonoBehaviour
         }
 
         // Keep camera-relative movement when free, and strafe around the target when locked.
-        Vector3 forward = locked ? lockDirection : cameraTarget.forward;
-        Vector3 right = locked ? Vector3.Cross(Vector3.up, lockDirection) : cameraTarget.right;
-        forward.y = 0f;
-        right.y = 0f;
-        forward.Normalize();
-        right.Normalize();
-
-        Vector3 moveDirection = Vector3.ClampMagnitude(forward * input.y + right * input.x, 1f);
         if (!locked && moveDirection.sqrMagnitude > 0.001f)
         {
             Quaternion facingDirection = Quaternion.LookRotation(moveDirection, Vector3.up);
@@ -320,6 +346,115 @@ public class PlayerMovement : MonoBehaviour
         float turn = lockOnTurnSpeed * Mathf.Min(Time.deltaTime, MaximumLockTurnFrameTime);
         SetFacingPreservingCamera(Quaternion.RotateTowards(transform.rotation, facing, turn));
         return direction;
+    }
+
+    private static bool DodgePressed()
+    {
+#if ENABLE_INPUT_SYSTEM
+        if (Keyboard.current != null)
+            return Keyboard.current.spaceKey.wasPressedThisFrame;
+#endif
+#if ENABLE_LEGACY_INPUT_MANAGER
+        return Input.GetKeyDown(KeyCode.Space);
+#else
+        return false;
+#endif
+    }
+
+    private bool TryDodge(Vector3 direction)
+    {
+        if (!combat.CanAct || combat.IsAttacking || combat.IsBlocking || combat.IsLeavingCombatAnimation)
+            return false;
+        if (EnergyLocked || AvailableEnergy < rollCost)
+        {
+            InsufficientEnergy?.Invoke();
+            return false;
+        }
+        if (!dodgeAnimator)
+            dodgeAnimator = GetComponentInChildren<Animator>();
+        if (!dodgeAnimator || !dodgeAnimator.HasState(0, RollState) || !dodgeAnimator.HasState(0, DodgeState))
+            return false;
+
+        ClearCombatInput();
+        combat.SetLocomotion(false, false);
+        rollDirection = direction.sqrMagnitude > .001f ? direction.normalized : transform.forward;
+        rollProgress = 0;
+        dodgeStart = Time.time;
+        IsDodging = true;
+        // Hold the starting position until the contact window resolves.
+        if (!dodgeCamera)
+            dodgeCamera = PlayerDodgeCamera.FindFor(cameraTarget);
+        return true;
+    }
+
+    // Resolve against a real melee overlap or spear impact before committing to travel.
+    internal bool EvadeHit(CharacterCombat attacker, SpearProjectile spear)
+    {
+        float elapsed = Time.time - dodgeStart;
+        if (perfectDodge)
+            return elapsed < .52f;
+        if (elapsed >= PerfectWindow)
+            return elapsed < RollProtection;
+
+        perfectDodge = true;
+        dodgeStart = Time.time;
+        Vector3 facing = Vector3.ProjectOnPlane(attacker.transform.position - transform.position, Vector3.up);
+        if (facing.sqrMagnitude > .001f)
+            SetFacingPreservingCamera(Quaternion.LookRotation(facing));
+        dodgeAnimator.CrossFadeInFixedTime(DodgeState, .04f, 0, .16f);
+        float before = energyBar.normalizedValue;
+        ChangeEnergy(perfectDodgeReward);
+        BarHighlight.Show(energyBar, before, true);
+        savedScale = Time.timeScale;
+        Time.timeScale = savedScale * .32f;
+        if (dodgeCamera)
+            dodgeCamera.Focus(transform, attacker, spear);
+        return true;
+    }
+
+    private void UpdateDodge()
+    {
+        float elapsed = Time.time - dodgeStart;
+        Vector3 step = Vector3.zero;
+        if (perfectDodge)
+        {
+            if (savedScale > 0f)
+            {
+                float recovery = Mathf.InverseLerp(.21f, .52f, elapsed);
+                Time.timeScale = savedScale * Mathf.SmoothStep(.32f, 1f, recovery);
+                if (recovery >= 1f)
+                    savedScale = 0f;
+            }
+        }
+        else if (elapsed > PerfectWindow)
+        {
+            if (rollProgress == 0f)
+            {
+                ChangeEnergy(-rollCost);
+                SetFacingPreservingCamera(Quaternion.LookRotation(rollDirection));
+                dodgeAnimator.CrossFadeInFixedTime(RollState, .08f, 0, .16f);
+                if (dodgeCamera)
+                    dodgeCamera.FrameRoll(transform, dodgeStart);
+            }
+            float next = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(PerfectWindow, .73f, elapsed));
+            step = rollDirection * ((next - rollProgress) * rollDistance);
+            rollProgress = next;
+        }
+        MoveWithGravity(step);
+        if (elapsed >= (perfectDodge ? DodgeDuration : RollDuration))
+            EndDodge();
+    }
+
+    internal void EndDodge()
+    {
+        if (savedScale > 0f && Time.timeScale > 0f)
+            Time.timeScale = savedScale;
+        savedScale = 0f;
+        if (dodgeCamera)
+            dodgeCamera.StopFocus();
+        perfectDodge = IsDodging = false;
+        if (dodgeAnimator && dodgeAnimator.isActiveAndEnabled)
+            dodgeAnimator.CrossFadeInFixedTime("Base Layer.Idle", .1f, 0, 0f);
     }
 
     private void TryPlayerAttack(bool wantsFlyingKick)
@@ -537,6 +672,7 @@ public class PlayerMovement : MonoBehaviour
 
     private void HandleDialogueEnded()
     {
+        dialogueEndFrame = Time.frameCount;
         controlsUnlocked = true;
     }
 
