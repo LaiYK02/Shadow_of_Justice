@@ -121,7 +121,11 @@ public class CharacterAttackHitbox : MonoBehaviour
             if (!targetsHit.Add(target))
                 continue;
 
-            Vector3 contact = overlap.ClosestPoint(center);
+            // The attack box centre can be inside the enemy. Keep the kick burst
+            // on the near side of the torso where it remains visible during hit stop.
+            Vector3 contact = owner.IsDropKicking
+                ? overlap.ClosestPoint(owner.transform.position + Vector3.up * 1.15f)
+                : overlap.ClosestPoint(center);
             bool hitLanded = true;
             if (catchingSuspect)
             {
@@ -160,7 +164,9 @@ public class CharacterAttackHitbox : MonoBehaviour
             // Leave pursuit and live fights to the normal combat pipeline.
             if (target == suspect && suspectTarget.IsEscaping)
                 return false;
-            if (target.TryGetComponent<EnemyCombatController>(out var enemy) &&
+            // The suspect's combat body is a child of the navigation/controller root.
+            var enemy = target.GetComponentInParent<EnemyCombatController>();
+            if (enemy && enemy.Combat == target &&
                 (enemy.IsFighting || enemy.IsReturningHome))
                 return false;
             if (target.IsDefeated || !target.ModelTransform) return true;

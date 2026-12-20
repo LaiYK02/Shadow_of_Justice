@@ -7,6 +7,7 @@ public sealed class PlayerHitCameraShake : CinemachineExtension
     private const float AmplitudeDegrees = 2.25f;
     private const float AttackAmplitudeDegrees = 0.9f;
     private const float FlyingKickAmplitudeDegrees = 1.6f;
+    private const float DropKickAmplitudeDegrees = 2.6f;
     private const float GuardAmplitudeDegrees = .8f;
     private const float PerfectBlockAmplitudeDegrees = 1.85f;
     private const float NoiseSpeed = 17f;
@@ -19,8 +20,9 @@ public sealed class PlayerHitCameraShake : CinemachineExtension
 
     internal void Play() => StartShake(AmplitudeDegrees);
 
-    internal void PlayAttackImpact(bool flyingKick) =>
-        PlayImpact(flyingKick ? FlyingKickAmplitudeDegrees : AttackAmplitudeDegrees);
+    internal void PlayAttackImpact(bool flyingKick, bool dropKick) =>
+        PlayImpact(dropKick ? DropKickAmplitudeDegrees :
+            flyingKick ? FlyingKickAmplitudeDegrees : AttackAmplitudeDegrees);
 
     internal void PlayBlockImpact(bool perfect) =>
         PlayImpact(perfect ? PerfectBlockAmplitudeDegrees : GuardAmplitudeDegrees);

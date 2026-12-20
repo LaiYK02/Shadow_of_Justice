@@ -132,10 +132,13 @@ public sealed class DeathRespawnManager : MonoBehaviour
 
     private void PlayAttackFeedback(bool flyingKick)
     {
-        if (player.IsDead || !hud.IsVisible)
+        if (player.IsDead)
             return;
 
-        GetHitShake().PlayAttackImpact(flyingKick);
+        if (player.IsDropKicking || hud.IsVisible)
+            GetHitShake().PlayAttackImpact(flyingKick, player.IsDropKicking);
+        if (!hud.IsVisible)
+            return;
         GetHitStop().Play(flyingKick);
     }
 

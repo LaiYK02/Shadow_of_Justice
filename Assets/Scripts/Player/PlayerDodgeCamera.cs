@@ -63,7 +63,8 @@ internal sealed class PlayerDodgeCamera : CinemachineExtension
     protected override void PostPipelineStageCallback(CinemachineVirtualCameraBase vcam,
         CinemachineCore.Stage stage, ref CameraState state, float deltaTime)
     {
-        if (!player || stage != CinemachineCore.Stage.Finalize)
+        // Aim the counter before Finalize so it cannot overwrite the impact shake.
+        if (!player || stage != (counter ? CinemachineCore.Stage.Noise : CinemachineCore.Stage.Finalize))
             return;
         float elapsed = Time.time - start;
         if (rolling)
@@ -78,12 +79,15 @@ internal sealed class PlayerDodgeCamera : CinemachineExtension
             return;
         }
         float weight = DodgeWeight(elapsed);
+        float zoom = .32f;
         if (counter)
         {
-            // Ease out of the dodge close-up as the fighter jumps, then reveal the stagger.
-            weight = Mathf.SmoothStep(counterStartWeight, .52f, elapsed / .22f)
-                * (1f - Mathf.SmoothStep(0f, 1f, (elapsed - .34f) / .44f));
-            if (elapsed >= .78f)
+            // Drop Kick frames 38–46 land at .56–.74s. Hold through contact, then reveal the stagger.
+            float push = Mathf.SmoothStep(0f, 1f, elapsed / .24f);
+            weight = Mathf.Lerp(counterStartWeight, 1f, push)
+                * (1f - Mathf.SmoothStep(0f, 1f, (elapsed - .76f) / .42f));
+            zoom = Mathf.Lerp(zoom, .46f, push);
+            if (elapsed >= 1.18f)
                 StopFocus();
         }
         if (weight <= 0f) return;
@@ -97,7 +101,7 @@ internal sealed class PlayerDodgeCamera : CinemachineExtension
         var lens = state.Lens;
         // Leave room for both fighters if camera collision has already pushed us in.
         float room = Mathf.InverseLerp(1.6f, 3.2f, direction.magnitude);
-        lens.FieldOfView *= 1f - .32f * weight * room;
+        lens.FieldOfView *= 1f - zoom * weight * room;
         state.Lens = lens;
     }
 }

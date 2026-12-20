@@ -4,6 +4,7 @@ using UnityEngine.UI;
 internal static class PerfectBlockBurst
 {
     private enum Impact { Guard, PerfectBlock, DropKick }
+    private static Material kickSparks;
 
     internal static void Play(Transform player) =>
         Burst(player.position + Vector3.up * 1.35f + player.forward * .5f, Impact.PerfectBlock);
@@ -40,7 +41,9 @@ internal static class PerfectBlockBurst
         size.enabled = true;
         size.size = new ParticleSystem.MinMaxCurve(1, AnimationCurve.Linear(0, 1, 1, 0));
         var renderer = sparks.GetComponent<ParticleSystemRenderer>();
-        renderer.sharedMaterial = Graphic.defaultGraphicMaterial;
+        if (kick && !kickSparks)
+            kickSparks = new Material(Resources.Load<Shader>("Combat/KickSparks"));
+        renderer.sharedMaterial = kick ? kickSparks : Graphic.defaultGraphicMaterial;
         renderer.renderMode = ParticleSystemRenderMode.Stretch;
         renderer.velocityScale = .045f;
         renderer.lengthScale = 2;
