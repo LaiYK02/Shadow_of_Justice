@@ -16,6 +16,7 @@ internal static class GameSave
         public PlayerTravelProgress.State player;
         public int[] upgrades;
         public DistrictTravelSession.Story story;
+        public DistrictClock clock;
         public bool firstStarted, awaitingOfficer, arrested;
         public int firstEvidence;
     }
@@ -83,6 +84,7 @@ internal static class GameSave
             var data = new Data
             {
                 version = 1,
+                clock = DistrictTravelSession.Clock,
                 district = player.District,
                 character = PlayerCharacterAppearance.SelectedCharacter,
                 position = player.transform.position,

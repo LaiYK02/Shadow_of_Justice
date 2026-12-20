@@ -12,6 +12,7 @@ internal enum StoryMission { MurderersTrail, MissingVan, WrongManifest, WitnessO
 
 internal static class DistrictTravelSession
 {
+    internal static DistrictClock Clock { get; private set; }
     internal static bool? ArrestedFirstSuspect { get; set; }
     internal static District? NextDestination { get; set; }
     internal static bool HasVisitedOldTown { get; private set; }
@@ -62,6 +63,7 @@ internal static class DistrictTravelSession
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     internal static void Reset()
     {
+        Clock = DistrictClock.Morning();
         GameSave.Loading = null;
         SeenLessons = 0;
         ArrestedFirstSuspect = null;
@@ -219,6 +221,8 @@ internal static class DistrictTravelSession
     internal static void RestoreStory(GameSave.Data save)
     {
         Reset();
+        if (save.clock != null && save.clock.Valid)
+            Clock = save.clock;
         var story = save.story;
         SeenLessons = story.SeenLessons;
         ArrestedFirstSuspect = Decode(story.suspectDecision);
