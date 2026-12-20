@@ -14,7 +14,11 @@ public class CharacterAttackHitbox : MonoBehaviour
     [SerializeField] private CharacterCombat opponent;
     [SerializeField] private SuspectEscapeTarget suspectTarget;
 
-    private readonly HashSet<CharacterCombat> targetsHit = new HashSet<CharacterCombat>();
+    private const float WitnessRadius = 12f;
+    private const int ReputationPenalty = 5;
+    private readonly HashSet<Component> targetsHit = new();
+    private bool playerAttack;
+    private PlayerHUDController hud;
     private BoxCollider attackCollider;
     private Vector3 originalSize;
     private Vector3 originalCenter;
@@ -47,6 +51,9 @@ public class CharacterAttackHitbox : MonoBehaviour
             owner = GetComponentInParent<CharacterCombat>();
         if (suspectTarget != null)
             suspect = suspectTarget.GetComponentInParent<CharacterCombat>();
+        playerAttack = owner && owner.TryGetComponent<PlayerMovement>(out _);
+        if (playerAttack)
+            hud = FindFirstObjectByType<PlayerHUDController>(FindObjectsInactive.Include);
 
         attackCollider = GetComponent<BoxCollider>();
         originalSize = attackCollider.size;
@@ -99,6 +106,8 @@ public class CharacterAttackHitbox : MonoBehaviour
         foreach (Collider overlap in overlaps)
         {
             CharacterCombat target = overlap.GetComponentInParent<CharacterCombat>();
+            if (playerAttack && target != owner && TryCivilianHit(overlap, target, center))
+                continue;
             if (!CanHitTarget(target, overlap))
                 continue;
 
@@ -140,6 +149,48 @@ public class CharacterAttackHitbox : MonoBehaviour
             if (!owner.IsAttacking)
                 break;
         }
+    }
+
+    private bool TryCivilianHit(Collider body, CharacterCombat target, Vector3 center)
+    {
+        Component victim;
+        Animator standing = null;
+        if (target)
+        {
+            // Leave pursuit and live fights to the normal combat pipeline.
+            if (target == suspect && suspectTarget.IsEscaping)
+                return false;
+            if (target.TryGetComponent<EnemyCombatController>(out var enemy) &&
+                (enemy.IsFighting || enemy.IsReturningHome))
+                return false;
+            if (target.IsDefeated || !target.ModelTransform) return true;
+            victim = target;
+            standing = target.ModelTransform.GetComponent<Animator>();
+        }
+        else if (body.TryGetComponent<CitizenReaction>(out var citizen))
+            victim = citizen;
+        else if (body.TryGetComponent<MerchantInteractable>(out var merchant))
+        {
+            victim = merchant;
+            standing = merchant.GetComponentInChildren<Animator>();
+        }
+        else return false;
+
+        if (targetsHit.Contains(victim) || !HasClearStrike(body)) return true;
+        targetsHit.Add(victim);
+        if (victim is CitizenReaction walker)
+            walker.ReceiveStrike();
+        else if (standing && standing.isActiveAndEnabled)
+            StandingNpcReaction.Play(standing, owner.transform);
+        foreach (var route in FindObjectsByType<CitizenRoute>(FindObjectsSortMode.None))
+            route.AlertNearby(body.bounds.center, WitnessRadius);
+        if (hud) hud.AddRewards(0, -ReputationPenalty);
+        Vector3 contact = body.ClosestPoint(center);
+        PlayBloodHit(contact, Vector3.ProjectOnPlane(owner.transform.position - body.bounds.center, Vector3.up));
+        GameSoundEffects.Instance?.PlayHit();
+        owner.ReportLandedHit(owner.IsFlyingKicking || owner.IsDropKicking);
+        owner.ConfirmAttackHit();
+        return true;
     }
 
     private bool HasClearStrike(Collider body)

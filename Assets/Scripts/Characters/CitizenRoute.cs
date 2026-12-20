@@ -52,6 +52,7 @@ public sealed class CitizenRoute : MonoBehaviour
         public float along, depth, wait, speed;
         public int walk;
         public bool fleeing;
+        public bool localPanic;
         public int passSide;
         public Transform passing;
         public float stalled, lastProgress;
@@ -140,15 +141,29 @@ public sealed class CitizenRoute : MonoBehaviour
         foreach (var w in walkers) Tick(w, combat);
     }
 
+    internal void AlertNearby(Vector3 impact, float radius)
+    {
+        foreach (var w in walkers)
+            if (w.body.gameObject.activeInHierarchy &&
+                (w.body.transform.position - impact).sqrMagnitude <= radius * radius)
+                w.localPanic = true;
+    }
+
     private void Tick(Walker w, bool combat)
     {
+        if (combat && w.localPanic)
+        {
+            w.localPanic = false;
+            if (w.fleeing) w.reaction.Escape(true);
+        }
         if (!w.body.gameObject.activeSelf)
         {
             if (combat) return;
             if (w.fleeing)
             {
                 w.fleeing = false;
-                w.wait = Random.Range(.35f, 2f);
+                w.wait = w.localPanic ? Random.Range(6f, 10f) : Random.Range(.35f, 2f);
+                w.localPanic = false;
             }
             w.wait -= Time.deltaTime;
             if (w.wait > 0) return;
@@ -161,11 +176,11 @@ public sealed class CitizenRoute : MonoBehaviour
             w.reaction.Resume();
             w.body.Play(w.walk, 0, Random.value);
         }
-        if (combat && !w.fleeing)
+        if ((combat || w.localPanic) && !w.fleeing)
         {
             w.fleeing = true;
             w.ResetWaiting();
-            w.reaction.Escape();
+            w.reaction.Escape(combat);
             // Compare actual walking distances, including the turn off the street.
             float best = float.PositiveInfinity;
             foreach (var door in doors)
@@ -176,7 +191,14 @@ public sealed class CitizenRoute : MonoBehaviour
                 best = distance;
                 w.destination = door;
             }
-            w.body.CrossFadeInFixedTime(Run, .15f, 0);
+            if (!w.reaction.IsRecoiling)
+                w.body.CrossFadeInFixedTime(Run, .15f, 0);
+        }
+
+        if (w.fleeing && w.reaction.IsRecoiling)
+        {
+            w.ResetWaiting();
+            return;
         }
 
         if (!w.fleeing && w.reaction.UpdateReaction(w.walk))
@@ -195,6 +217,16 @@ public sealed class CitizenRoute : MonoBehaviour
         {
             w.stalled = 0;
             var alternate = w.destination.along > w.along ? doors[0] : doors[^1];
+            // A blocked escape should use the closest reachable door in the
+            // other direction, rather than running the length of the street.
+            if (w.fleeing)
+                foreach (var door in doors)
+                {
+                    float delta = door.along - w.along;
+                    if (delta * (w.destination.along - w.along) < 0 &&
+                        Mathf.Abs(delta) < Mathf.Abs(alternate.along - w.along))
+                        alternate = door;
+                }
             if (alternate != w.destination && Mathf.Abs(alternate.along - w.along) > 1f)
             {
                 w.destination = alternate;
@@ -350,7 +382,8 @@ public sealed class CitizenRoute : MonoBehaviour
         if (!Blocked(w, current, direct, playerSpace)) return direct;
         // Once shoulder to shoulder, keep walking parallel until merging is safe.
         var parallel = current + forward * Mathf.Clamp(Vector3.Dot(target - current, forward), 0, step);
-        return Clear(w, parallel) && !Blocked(w, current, parallel, playerSpace) ? parallel : current;
+        return Clear(w, parallel, allowSeparation: true) &&
+               !Blocked(w, current, parallel, playerSpace) ? parallel : current;
     }
 
     private bool Blocked(Walker w, Vector3 current, Vector3 next, float playerSpace)
@@ -381,15 +414,27 @@ public sealed class CitizenRoute : MonoBehaviour
         return Vector3.Dot(delta, next - current) > 0f;
     }
 
-    private bool Clear(Walker w, Vector3 point)
+    private bool Clear(Walker w, Vector3 point, bool allowSeparation = false)
     {
         if (Vector3.Dot(point, inland) < roadEdge + .28f) return false;
         // Leave room to step over the 24 cm curb around the harbour loading apron.
         int count = Physics.OverlapCapsuleNonAlloc(point + Vector3.up * .58f, point + Vector3.up * 1.48f,
             .28f, nearby, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
         for (int i = 0; i < count; i++)
-            if (nearby[i] != player && nearby[i].transform != w.body.transform &&
-                !nearby[i].TryGetComponent<CitizenReaction>(out _)) return false;
+        {
+            var obstacle = nearby[i];
+            if (obstacle == player || obstacle.transform == w.body.transform ||
+                obstacle.TryGetComponent<CitizenReaction>(out _)) continue;
+            // The avoidance capsule can already touch a stationary NPC.
+            // Permit a step away while still sweeping against every pedestrian.
+            if (allowSeparation && obstacle.GetComponentInParent<CharacterCombat>())
+            {
+                var center = w.body.transform.position + Vector3.up;
+                var away = center - obstacle.ClosestPoint(center);
+                if (Vector3.Dot(away, point - w.body.transform.position) > 0) continue;
+            }
+            return false;
+        }
         return count < nearby.Length;
     }
 

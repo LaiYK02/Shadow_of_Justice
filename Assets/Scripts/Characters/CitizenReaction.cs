@@ -12,6 +12,21 @@ public sealed class CitizenReaction : MonoBehaviour
     private const float ImpactTime = 1.33f;
     private CharacterController player;
     private int reaction;
+    private bool fleeing;
+
+    internal void ReceiveStrike()
+    {
+        // Interrupt any sprint collision reaction. The animator exits directly to Running1.
+        player = null;
+        reaction = 0;
+        fleeing = true;
+        body.speed = 1f;
+        body.CrossFadeInFixedTime(StandingNpcReaction.RibHit, .035f, 0, 0f);
+    }
+
+    internal bool IsRecoiling =>
+        body.GetCurrentAnimatorStateInfo(0).fullPathHash == StandingNpcReaction.RibHit ||
+        (body.IsInTransition(0) && body.GetNextAnimatorStateInfo(0).fullPathHash == StandingNpcReaction.RibHit);
 
     private void Awake()
     {
@@ -22,21 +37,24 @@ public sealed class CitizenReaction : MonoBehaviour
 
     internal void Resume()
     {
+        fleeing = false;
         player = null;
         reaction = 0;
         solid.enabled = true;
     }
 
-    internal void Escape()
+    internal void Escape(bool combat)
     {
+        fleeing = true;
         player = null;
         reaction = 0;
-        solid.enabled = false;
+        // Local witnesses remain hittable. Clear the arena for scripted fights.
+        solid.enabled = !combat;
     }
 
     internal void Shove(CharacterController runner)
     {
-        if (reaction != 0 || player || !solid.enabled) return;
+        if (fleeing || reaction != 0 || player || !solid.enabled) return;
         player = runner;
         // Resolve the side before the spin or the turn towards the player.
         Vector3 from = runner.transform.position - transform.position;
