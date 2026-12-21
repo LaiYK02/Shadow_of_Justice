@@ -79,6 +79,11 @@ public class EnemyCombatController : MonoBehaviour
         nextAttackTime = Time.time;
         if (fightHUD == null && healthDisplay && combat.HealthBar && target.HealthBar)
             fightHUD = new EnemyFightHUD(name, combat, healthDisplay, target.HealthBar.transform.parent);
+        if (fightHUD != null)
+        {
+            fightHUD.Hide();
+            combat.DamagedByPlayer += fightHUD.ShowDamage;
+        }
         return true;
     }
 
@@ -226,8 +231,8 @@ public class EnemyCombatController : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (IsFighting)
-            fightHUD?.Refresh(dialogueManager == null || !dialogueManager.IsPlaying);
+        if (fightHUD != null && (IsFighting || fightHUD.ShowingFinalHit))
+            fightHUD.Refresh(dialogueManager == null || !dialogueManager.IsPlaying);
     }
 
     private void OnDisable() => EndFight();
@@ -235,7 +240,11 @@ public class EnemyCombatController : MonoBehaviour
     internal void EndFight()
     {
         if (combat != null && !ReferenceEquals(target, null))
+        {
             combat.LandedCharacterHit -= OnLandedHit;
+            if (fightHUD != null)
+                combat.DamagedByPlayer -= fightHUD.ShowDamage;
+        }
         if (arena != null)
             arena.Close();
         target = null;
@@ -247,7 +256,8 @@ public class EnemyCombatController : MonoBehaviour
                 combat.CancelActions();
             spearAttack?.ResetAttack();
         }
-        fightHUD?.Hide();
+        if (fightHUD != null && (!isActiveAndEnabled || !fightHUD.ShowingFinalHit))
+            fightHUD.Hide();
     }
 
     internal bool IsReturningHome => returningHome;

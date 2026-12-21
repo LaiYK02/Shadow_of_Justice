@@ -82,6 +82,7 @@ public class CharacterCombat : MonoBehaviour
     public event System.Action GuardBlocked;
     internal event System.Action Died;
     internal event System.Action TookCharacterHit;
+    internal event System.Action<float> DamagedByPlayer;
     internal event System.Action<bool> LandedCharacterHit;
 
     public float Health { get; private set; }
@@ -433,6 +434,8 @@ public class CharacterCombat : MonoBehaviour
         float previousHealth = Health;
         Health = oneHit ? 0f : Mathf.Max(0f, Health - (IsStunned ? damage * 2f : damage));
         UpdateHealthBar();
+        if (attacker && attacker.isPlayer && Health < previousHealth)
+            DamagedByPlayer?.Invoke(previousHealth - Health);
         BarHighlight.Show(healthBar, previousHealth / maxHealth, false);
         if (attacker != null && healthBarShake != null)
             healthBarShake.Play();

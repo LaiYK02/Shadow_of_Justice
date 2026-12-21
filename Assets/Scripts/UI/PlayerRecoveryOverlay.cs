@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.UI;
 
 [DisallowMultipleComponent]
 public sealed class PlayerRecoveryOverlay : MonoBehaviour
@@ -11,6 +12,9 @@ public sealed class PlayerRecoveryOverlay : MonoBehaviour
 
     private Coroutine healingAnimation;
     private Coroutine damageAnimation;
+
+    // This overlay lives under the respawn manager, outside the scene HUD.
+    private void Awake() => GameFrame.CreateContent(GetComponent<CanvasScaler>());
 
     internal void ShowDeath(float alpha)
     {

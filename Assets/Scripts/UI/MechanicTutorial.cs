@@ -86,6 +86,8 @@ internal sealed class MechanicTutorial : MonoBehaviour
 
     private void Open(MonoBehaviour owner)
     {
+        var scaler = GetComponent<CanvasScaler>();
+        GameFrame.CreateContent(scaler, scaler.referenceResolution);
         host = owner;
         PlayerHitStop.ReleaseForTimeScaleChange();
         previousScale = Time.timeScale;

@@ -24,16 +24,14 @@ public sealed class SaveIndicator : MonoBehaviour
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 32000;
         var scaler = root.GetComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920, 1080);
-        scaler.matchWidthOrHeight = 0.5f;
+        var content = GameFrame.CreateContent(scaler);
         var indicator = root.AddComponent<SaveIndicator>();
         indicator.group = root.GetComponent<CanvasGroup>();
         indicator.group.blocksRaycasts = false;
         indicator.group.alpha = 0;
         indicator.duration = error ? 3f : SpinDuration;
         var rect = new GameObject("Status", typeof(RectTransform)).GetComponent<RectTransform>();
-        rect.SetParent(root.transform, false);
+        rect.SetParent(content, false);
         rect.anchorMin = rect.anchorMax = Vector2.right;
         if (error)
         {

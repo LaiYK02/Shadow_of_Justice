@@ -17,10 +17,10 @@ public sealed class EndingTitles : MonoBehaviour
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 31000;
         var scaler = root.GetComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920, 1080);
-        scaler.matchWidthOrHeight = 0.5f;
-        var titles = root.AddComponent<EndingTitles>();
+        var content = GameFrame.CreateContent(scaler);
+        // Credits enter and leave outside the frame on this higher-order canvas.
+        content.gameObject.AddComponent<RectMask2D>();
+        var titles = content.gameObject.AddComponent<EndingTitles>();
         titles.black = titles.Panel("Fade", Color.clear);
         var rect = titles.black.rectTransform;
         rect.anchorMin = Vector2.zero;
@@ -30,7 +30,7 @@ public sealed class EndingTitles : MonoBehaviour
         titles.strip.rectTransform.sizeDelta = new Vector2(710, 76);
         titles.strip.gameObject.SetActive(false);
         titles.text = new GameObject("Titles", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
-        titles.text.transform.SetParent(root.transform, false);
+        titles.text.transform.SetParent(content, false);
         titles.text.font = font;
         titles.text.alignment = TextAlignmentOptions.Center;
         titles.text.raycastTarget = false;

@@ -4,11 +4,18 @@ using UnityEngine.UI;
 
 internal sealed class EnemyFightHUD
 {
+    private const float ComboWindow = 1.5f;
+    private const float FadeDuration = .25f;
+    private const float FinalHitDuration = .65f;
     private readonly CharacterCombat combat;
     private readonly PlayerHUDController hud;
     private readonly Canvas marker;
     private readonly RectTransform bar;
     private readonly TextMeshProUGUI warning;
+    private readonly TextMeshProUGUI damage;
+    private float damageTotal;
+    private float lastHit;
+    internal bool ShowingFinalHit => damageTotal > 0 && combat && combat.IsDefeated;
 
     internal EnemyFightHUD(string enemyName, CharacterCombat enemy, Canvas overhead, Transform parent)
     {
@@ -46,6 +53,16 @@ internal sealed class EnemyFightHUD
         title.rectTransform.offsetMin = new Vector2(12, 0);
         title.rectTransform.offsetMax = Vector2.zero;
 
+        damage = Label("Damage total", bar, 38);
+        damage.alignment = TextAlignmentOptions.MidlineRight;
+        damage.color = new Color32(255, 217, 121, 255);
+        var number = damage.rectTransform;
+        number.anchorMin = number.anchorMax = Vector2.one;
+        number.pivot = Vector2.right;
+        number.anchoredPosition = new Vector2(-4, 4);
+        number.sizeDelta = new Vector2(180, 48);
+        damage.gameObject.SetActive(false);
+
         warning = Label("Attack warning", parent, 68);
         warning.text = "!";
         warning.alignment = TextAlignmentOptions.Center;
@@ -65,9 +82,41 @@ internal sealed class EnemyFightHUD
         return text;
     }
 
+    internal void ShowDamage(float amount)
+    {
+        if (Time.time - lastHit >= ComboWindow)
+            damageTotal = 0;
+        damageTotal += amount;
+        lastHit = Time.time;
+        damage.SetText("{0}", Mathf.RoundToInt(damageTotal));
+        damage.alpha = 1;
+        damage.gameObject.SetActive(true);
+    }
+
     internal void Refresh(bool visible)
     {
         visible &= !hud || hud.IsVisible;
+        if (damageTotal > 0)
+        {
+            float age = Time.time - lastHit;
+            float remaining = (ShowingFinalHit ? FinalHitDuration : ComboWindow) - age;
+            // Let the finishing number linger briefly unless a mission overlay takes over.
+            if (ShowingFinalHit && (!visible || remaining <= 0))
+            {
+                Hide();
+                return;
+            }
+            if (remaining <= 0)
+            {
+                damageTotal = 0;
+                damage.gameObject.SetActive(false);
+            }
+            else
+            {
+                damage.alpha = Mathf.Clamp01(remaining / FadeDuration);
+                damage.rectTransform.localScale = Vector3.one * Mathf.SmoothStep(1.16f, 1f, age / .14f);
+            }
+        }
         bar.gameObject.SetActive(visible);
         var camera = marker.worldCamera;
         if (!visible || !combat.IsAttacking || !camera)
@@ -86,6 +135,8 @@ internal sealed class EnemyFightHUD
 
     internal void Hide()
     {
+        damageTotal = 0;
+        if (damage) damage.gameObject.SetActive(false);
         if (bar) bar.gameObject.SetActive(false);
         if (warning) warning.gameObject.SetActive(false);
     }
