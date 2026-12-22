@@ -114,6 +114,7 @@ public sealed class WitnessMission : MonoBehaviour
         editedButton.onClick.AddListener(SubmitEdited);
         mira.transform.SetPositionAndRotation(miraWitnessPosition.position, miraWitnessPosition.rotation);
         azlanHome = azlan.transform.position;
+        azlan.ConfigureCombat(115f, 28f, kick: true, dodge: true);
         azlanFacing = azlan.transform.rotation;
         closedShop.SetActive(true);
         missionTitle.text = "The Witness on Record";

@@ -91,6 +91,7 @@ public sealed class MissingVanMission : MonoBehaviour
         choicePanel.SetActive(false);
         faridStartPosition = farid.transform.position;
         faridStartRotation = farid.transform.rotation;
+        faridEnemy.ConfigureCombat(95f, 22f, kick: true);
         farid.SetDamageable(false);
     }
 

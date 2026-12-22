@@ -89,6 +89,7 @@ public sealed class WrongManifestMission : MonoBehaviour
         controlsWereEnabled = new bool[controls.Length];
         idrisStartPosition = idris.transform.position;
         idrisStartRotation = idris.transform.rotation;
+        idrisEnemy.ConfigureCombat(105f, 24f, kick: true);
         idris.SetDamageable(false);
         startPanel.gameObject.SetActive(false);
         completedPanel.gameObject.SetActive(false);

@@ -89,6 +89,7 @@ public sealed class LastReportMission : MonoBehaviour
         fellowOfficer.enabled = false;
         fellowOfficer.transform.SetPositionAndRotation(officerEvidencePosition.position, officerEvidencePosition.rotation);
         malikHome = malik.transform.position;
+        malik.ConfigureCombat(125f, 30f);
         malikFacing = malik.transform.rotation;
         missionTitle.text = "The Last Report";
         missionNumber.text = "MISSION 5";

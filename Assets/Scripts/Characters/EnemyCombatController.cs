@@ -14,6 +14,25 @@ public class EnemyCombatController : MonoBehaviour
     private const float RetreatChanceOnHit = 0.7f;
     private const float WalkSpeed = 1.65f;
     private const float RetreatDuration = 0.42f;
+    private const float KickMinRange = 2.5f;
+    internal const float KickMaxRange = 6f;
+    private const float KickCooldown = 5f;
+    private const float MeleeCost = 22f;
+    private const float KickCost = 34f;
+    private const float SpearCost = 30f;
+    private const float DodgeCost = 26f;
+    private const float SprintCostPerSecond = 4f;
+    private const float DodgeCooldown = 3f;
+    private static readonly int DodgeState = Animator.StringToHash("Base Layer.Dodging Right");
+    private enum Intent { Idle, Walk, Attack, Dodge, Recover }
+    private Intent intent;
+    private float nextDodgeTime;
+    private float dodgeStarted;
+    private float recoveryRate = 19f;
+    private bool usesPerfectDodge;
+    internal float MaxEnergy { get; private set; } = 80f;
+    internal float Energy { get; private set; }
+    internal bool Recovering { get; private set; }
 
     [SerializeField] private CharacterCombat combat;
     [SerializeField] private DialogueManager dialogueManager;
@@ -37,6 +56,57 @@ public class EnemyCombatController : MonoBehaviour
     private float swingEndsAt;
     private float retreatEndsAt;
     private float strafeSide;
+    private float nextKickTime;
+    private Vector3 kickOffset;
+    private float kickProgress;
+    private bool usesFlyingKick;
+
+    internal void ConfigureCombat(float capacity, float regen, bool kick = false, bool dodge = false)
+    {
+        MaxEnergy = capacity;
+        recoveryRate = regen;
+        usesFlyingKick = kick;
+        usesPerfectDodge = dodge;
+    }
+
+    private void Spend(float amount)
+    {
+        Energy = Mathf.Max(0f, Energy - amount);
+        // Always reserve enough for the most expensive available attack.
+        if (Energy < (usesFlyingKick ? KickCost : MeleeCost))
+            Recovering = true;
+    }
+
+    internal bool TryEvadeHit(CharacterCombat attacker, Animator animator)
+    {
+        if (!usesPerfectDodge || !isActiveAndEnabled || !IsFightingAgainst(attacker) ||
+            combat.IsAttacking || !combat.CanAct || !agent.isOnNavMesh ||
+            (dialogueManager && dialogueManager.IsPlaying))
+            return false;
+        if (intent == Intent.Dodge)
+            return Time.time - dodgeStarted < .52f;
+        if ((intent != Intent.Idle && intent != Intent.Walk) || Recovering ||
+            Time.time >= nextAttackTime || Time.time < nextDodgeTime || Energy < DodgeCost ||
+            !animator || !animator.HasState(0, DodgeState))
+            return false;
+
+        static bool IsRestPose(AnimatorStateInfo state) => state.IsName("Idle") || state.IsName("Walking");
+        if (!IsRestPose(animator.GetCurrentAnimatorStateInfo(0)) ||
+            (animator.IsInTransition(0) && !IsRestPose(animator.GetNextAnimatorStateInfo(0))))
+            return false;
+
+        intent = Intent.Dodge;
+        dodgeStarted = Time.time;
+        nextDodgeTime = dodgeStarted + DodgeCooldown;
+        Spend(DodgeCost);
+        StopMoving();
+        Vector3 direction = Vector3.ProjectOnPlane(attacker.transform.position - transform.position, Vector3.up);
+        if (direction.sqrMagnitude > .001f)
+            transform.rotation = Quaternion.LookRotation(direction);
+        animator.CrossFadeInFixedTime(DodgeState, .04f, 0, .16f);
+        PerfectBlockBurst.PlayImpact(transform.position + Vector3.up * 1.2f);
+        return true;
+    }
 
     public bool IsFighting => target != null;
     internal CharacterCombat Combat => combat;
@@ -76,7 +146,14 @@ public class EnemyCombatController : MonoBehaviour
         if (arena != null)
             arena.Open(target.transform, transform.position);
         nextRepathTime = Time.time;
-        nextAttackTime = Time.time;
+        Energy = MaxEnergy;
+        Recovering = false;
+        intent = Intent.Idle;
+        nextDodgeTime = Time.time;
+        nextAttackTime = Time.time + (usesPerfectDodge ? .75f : 0f);
+        strafeSide = 1f;
+        nextKickTime = Time.time;
+        kickOffset = Vector3.zero;
         if (fightHUD == null && healthDisplay && combat.HealthBar && target.HealthBar)
             fightHUD = new EnemyFightHUD(name, combat, healthDisplay, target.HealthBar.transform.parent);
         if (fightHUD != null)
@@ -108,12 +185,20 @@ public class EnemyCombatController : MonoBehaviour
 
         if (inDialogue)
             combat.CancelActions();
+        if (intent == Intent.Dodge)
+        {
+            if (!inDialogue && combat.CanAct && Time.time - dodgeStarted < 1f)
+                return;
+            intent = Intent.Idle;
+        }
         if (inDialogue || !agent.isOnNavMesh || !combat.CanAct || combat.IsAttacking)
         {
             if (inDialogue || !agent.isOnNavMesh || !combat.CanAct)
                 retreatEndsAt = 0f;
             StopMoving();
-            if (!inDialogue && agent.isOnNavMesh && combat.IsAttacking)
+            if (!inDialogue && agent.isOnNavMesh && combat.IsFlyingKicking)
+                AdvanceKick();
+            else if (!inDialogue && agent.isOnNavMesh && combat.IsAttacking)
                 StepIntoMelee();
             else if (!inDialogue && agent.isOnNavMesh && combat.IsStaggering)
             {
@@ -130,11 +215,29 @@ public class EnemyCombatController : MonoBehaviour
         Vector3 targetOffset = target.transform.position - transform.position;
         float heightDifference = Mathf.Abs(targetOffset.y + agent.baseOffset);
         targetOffset.y = 0f;
-        if (Time.time < nextAttackTime)
+        if (kickOffset != Vector3.zero)
         {
+            kickOffset = Vector3.zero;
+            nextAttackTime = Time.time + attackCooldown;
+            strafeSide = Random.value < .5f ? -1f : 1f;
+        }
+        if (Recovering)
+        {
+            intent = Intent.Recover;
+            Energy = Mathf.MoveTowards(Energy, MaxEnergy, recoveryRate * Time.deltaTime);
+            Recovering = Energy < MaxEnergy;
             Reposition(targetOffset);
             return;
         }
+        if (Time.time < nextAttackTime)
+        {
+            intent = Intent.Walk;
+            Energy = Mathf.Min(MaxEnergy, Energy + 3f * Time.deltaTime);
+            Reposition(targetOffset);
+            return;
+        }
+        // Includes pursuit, turning to aim and unsuccessful start attempts.
+        intent = Intent.Attack;
         if (targetOffset.sqrMagnitude <= attackRange * attackRange && heightDifference <= attackRange)
         {
             StopMoving();
@@ -142,6 +245,7 @@ public class EnemyCombatController : MonoBehaviour
             if (Vector3.Angle(transform.forward, targetOffset) <= AttackFacingTolerance &&
                 combat.TryAttack(attackDuration))
             {
+                Spend(MeleeCost);
                 swingEndsAt = Time.time + attackDuration;
                 nextAttackTime = swingEndsAt + attackCooldown * Random.Range(0.7f, 1.6f);
                 strafeSide = Random.value < 0.5f ? -1f : 1f;
@@ -150,12 +254,37 @@ public class EnemyCombatController : MonoBehaviour
             return;
         }
 
+        // Close the gap normally while the kick is cooling down or the lane is blocked.
+        if (usesFlyingKick && Time.time >= nextKickTime && heightDifference <= attackRange &&
+            targetOffset.sqrMagnitude >= KickMinRange * KickMinRange &&
+            targetOffset.sqrMagnitude <= KickMaxRange * KickMaxRange &&
+            !agent.Raycast(target.transform.position, out _))
+        {
+            StopMoving();
+            Face(targetOffset);
+            if (Vector3.Angle(transform.forward, targetOffset) > AttackFacingTolerance)
+                return;
+            if (combat.TryFlyingKick())
+            {
+                Spend(KickCost);
+                // Snapshot the whole displacement once. Never aim again in flight.
+                kickOffset = targetOffset;
+                transform.rotation = Quaternion.LookRotation(kickOffset);
+                kickProgress = 0f;
+                nextKickTime = Time.time + KickCooldown;
+                nextRepathTime = Time.time;
+                agent.ResetPath();
+                return;
+            }
+        }
+
         if (spearAttack != null && spearAttack.CanThrowAt(target))
         {
             StopMoving();
             Face(targetOffset);
-            if (Vector3.Angle(transform.forward, targetOffset) <= AttackFacingTolerance)
-                spearAttack.TryStartThrow(target, attackDuration);
+            if (Vector3.Angle(transform.forward, targetOffset) <= AttackFacingTolerance &&
+                spearAttack.TryStartThrow(target, attackDuration))
+                Spend(SpearCost);
             return;
         }
 
@@ -178,7 +307,10 @@ public class EnemyCombatController : MonoBehaviour
         velocity.y = 0f;
         bool moving = velocity.sqrMagnitude > 0.04f;
         if (moving)
+        {
+            Spend(SprintCostPerSecond * Time.deltaTime);
             Face(velocity);
+        }
         combat.SetLocomotion(moving, moving);
     }
 
@@ -248,6 +380,8 @@ public class EnemyCombatController : MonoBehaviour
         if (arena != null)
             arena.Close();
         target = null;
+        intent = Intent.Idle;
+        Recovering = false;
         StopReturningHome();
         if (agent != null && agent.enabled)
         {
@@ -327,6 +461,17 @@ public class EnemyCombatController : MonoBehaviour
         agent.speed = combatSpeed;
         agent.stoppingDistance = combatStoppingDistance;
         combat.SetLocomotion(false, false);
+    }
+
+    private void AdvanceKick()
+    {
+        if (combat.FlyingKickHasHit || !combat.TryGetFlyingKickFrame(out float frame))
+            return;
+
+        // Reach the aim point by the end of the active hit frames (10–20).
+        float progress = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(4f, 20f, frame));
+        MoveSafely(kickOffset.normalized, kickOffset.magnitude * (progress - kickProgress));
+        kickProgress = progress;
     }
 
     private void StepIntoMelee()

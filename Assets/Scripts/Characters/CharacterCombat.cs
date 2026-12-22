@@ -59,6 +59,7 @@ public class CharacterCombat : MonoBehaviour
 
     private readonly List<AnimatorClipInfo> stateClips = new(1);
     private Animator animator;
+    private EnemyCombatController enemy;
     private StunStars stunStars;
     private bool isPlayer;
     private PlayerMovement playerMovement;
@@ -148,6 +149,7 @@ public class CharacterCombat : MonoBehaviour
     {
         animator = GetComponentInChildren<Animator>(true);
         isPlayer = TryGetComponent(out playerMovement);
+        TryGetComponent(out enemy);
         if (healthBar != null && isPlayer &&
             !healthBar.TryGetComponent(out healthBarShake))
             healthBarShake = healthBar.gameObject.AddComponent<PlayerHealthBarShake>();
@@ -399,6 +401,9 @@ public class CharacterCombat : MonoBehaviour
     internal bool ReceiveHit(float damage, CharacterCombat attacker, float stunDuration, SpearProjectile spear)
     {
         if (!isActiveAndEnabled || !canTakeDamage || IsDefeated || damage <= 0f || attacker == this)
+            return false;
+
+        if (enemy && attacker && attacker.isPlayer && enemy.TryEvadeHit(attacker, animator))
             return false;
 
         if (IsDodging && attacker != null && playerMovement.EvadeHit(attacker, spear))

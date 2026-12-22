@@ -17482,6 +17482,38 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.3600006, y: 3.85, z: 0.3600006}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!1 &598362980
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 598362981}
+  m_Layer: 0
+  m_Name: Spear Back Socket
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &598362981
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 598362980}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.6700676, y: 0.21396488, z: -0.21844234, w: 0.67639595}
+  m_LocalPosition: {x: -0.014997661, y: -0.17283177, z: -0.21742886}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 708521871}
+  m_Father: {fileID: 1155766150}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &601652476 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 8646750264931275651, guid: bd066a964c318614d8e74b69642e136a, type: 3}
@@ -20708,6 +20740,73 @@ Transform:
   - {fileID: 909826002}
   m_Father: {fileID: 1679668686}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &708521870
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 598362981}
+    m_Modifications:
+    - target: {fileID: 5918603783378914754, guid: a292b9d7fe3f85a4196d5ee230affcbd, type: 3}
+      propertyPath: m_Name
+      value: Fishing Spear
+      objectReference: {fileID: 0}
+    - target: {fileID: 6541959473812872815, guid: a292b9d7fe3f85a4196d5ee230affcbd, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6541959473812872815, guid: a292b9d7fe3f85a4196d5ee230affcbd, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6541959473812872815, guid: a292b9d7fe3f85a4196d5ee230affcbd, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6541959473812872815, guid: a292b9d7fe3f85a4196d5ee230affcbd, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6541959473812872815, guid: a292b9d7fe3f85a4196d5ee230affcbd, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6541959473812872815, guid: a292b9d7fe3f85a4196d5ee230affcbd, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6541959473812872815, guid: a292b9d7fe3f85a4196d5ee230affcbd, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6541959473812872815, guid: a292b9d7fe3f85a4196d5ee230affcbd, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6541959473812872815, guid: a292b9d7fe3f85a4196d5ee230affcbd, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6541959473812872815, guid: a292b9d7fe3f85a4196d5ee230affcbd, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: a292b9d7fe3f85a4196d5ee230affcbd, type: 3}
+--- !u!4 &708521871 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6541959473812872815, guid: a292b9d7fe3f85a4196d5ee230affcbd, type: 3}
+  m_PrefabInstance: {fileID: 708521870}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &708521872 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 5918603783378914754, guid: a292b9d7fe3f85a4196d5ee230affcbd, type: 3}
+  m_PrefabInstance: {fileID: 708521870}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &708932644
 GameObject:
   m_ObjectHideFlags: 0
@@ -23857,6 +23956,37 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.65434605, y: 0.48299998, z: 0.9914917}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!1 &814322350
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 814322351}
+  m_Layer: 0
+  m_Name: Spear Right Hand Socket
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &814322351
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 814322350}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.000009450973, y: 0.7071068, z: -0.000010325331, w: 0.70710677}
+  m_LocalPosition: {x: -0.055714726, y: 0.25983, z: -0.04036821}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1155766149}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &817460325
 GameObject:
   m_ObjectHideFlags: 0
@@ -25758,6 +25888,7 @@ GameObject:
   - component: {fileID: 883211253}
   - component: {fileID: 883211252}
   - component: {fileID: 883211251}
+  - component: {fileID: 883211255}
   m_Layer: 0
   m_Name: Azlan
   m_TagString: Untagged
@@ -25885,6 +26016,24 @@ NavMeshAgent:
   m_BaseOffset: 0
   m_WalkableMask: 4294967295
   m_ObstacleAvoidanceType: 4
+--- !u!114 &883211255
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 883211248}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bf5312fe9b945ad4483490b6aea1c71c, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::EnemySpearAttack
+  backSocket: {fileID: 598362981}
+  rightHandSocket: {fileID: 814322351}
+  carriedSpear: {fileID: 708521872}
+  projectilePrefab: {fileID: 7374044059678035032, guid: 2a79dd3f02e64f34fb6e02a9fbe3c972, type: 3}
+  throwRange: 18
+  throwingAnimationSpeed: 0.72
 --- !u!1001 &885879278
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -33100,12 +33249,28 @@ PrefabInstance:
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
-    m_AddedGameObjects: []
+    m_AddedGameObjects:
+    - targetCorrespondingSourceObject: {fileID: 3320878881975362843, guid: 92a869ce0c0904244acde4f645583a49, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 598362981}
+    - targetCorrespondingSourceObject: {fileID: -8755702551319951227, guid: 92a869ce0c0904244acde4f645583a49, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 814322351}
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 92a869ce0c0904244acde4f645583a49, type: 3}
 --- !u!4 &1155766148 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 92a869ce0c0904244acde4f645583a49, type: 3}
+  m_PrefabInstance: {fileID: 1155766147}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &1155766149 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8755702551319951227, guid: 92a869ce0c0904244acde4f645583a49, type: 3}
+  m_PrefabInstance: {fileID: 1155766147}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &1155766150 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 3320878881975362843, guid: 92a869ce0c0904244acde4f645583a49, type: 3}
   m_PrefabInstance: {fileID: 1155766147}
   m_PrefabAsset: {fileID: 0}
 --- !u!1 &1158499140
