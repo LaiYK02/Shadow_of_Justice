@@ -89,7 +89,7 @@ public sealed class LastReportMission : MonoBehaviour
         fellowOfficer.enabled = false;
         fellowOfficer.transform.SetPositionAndRotation(officerEvidencePosition.position, officerEvidencePosition.rotation);
         malikHome = malik.transform.position;
-        malik.ConfigureCombat(125f, 30f);
+        malik.ConfigureCombat(125f, 30f, kick: true, dodge: true, boss: true);
         malikFacing = malik.transform.rotation;
         missionTitle.text = "The Last Report";
         missionNumber.text = "MISSION 5";
@@ -137,7 +137,7 @@ public sealed class LastReportMission : MonoBehaviour
         sheriffMarker.SetRequested(CanInteract && (returning || stage == LastReportStage.Briefing));
         malikMarker.SetRequested(CanInteract && stage is LastReportStage.Confront or LastReportStage.Verdict);
         for (int i = 0; i < evidenceMarkers.Length; i++)
-            evidenceMarkers[i].SetRequested(CanInteract && investigating && !HasEvidence(i));
+            evidenceMarkers[i].SetRequested(CanInteract && investigating);
     }
 
     private void OnDisable()
@@ -254,7 +254,6 @@ public sealed class LastReportMission : MonoBehaviour
 
         DistrictTravelSession.LastReportEvidence |= 1 << index;
         GameSoundEffects.Instance?.PlayEvidenceCollected();
-        evidenceSites[index].SetActive(false);
         evidenceRows[index].MarkComplete(Clues[index].Name);
         if (DistrictTravelSession.LastReportEvidence != AllEvidence)
             yield break;
@@ -414,7 +413,7 @@ public sealed class LastReportMission : MonoBehaviour
         for (int i = 0; i < Clues.Length; i++)
         {
             bool collected = HasEvidence(i);
-            evidenceSites[i].SetActive((stage is LastReportStage.Briefing or LastReportStage.Evidence) && !collected);
+            evidenceSites[i].SetActive(true);
             if (stage == LastReportStage.Evidence)
                 evidenceRows[i].Show(collected ? Clues[i].Name : "......", collected);
             else

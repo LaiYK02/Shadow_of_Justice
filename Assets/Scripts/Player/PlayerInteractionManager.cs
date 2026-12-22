@@ -13,6 +13,9 @@ public class PlayerInteractionManager : MonoBehaviour
     [SerializeField] private LayerMask raycastLayers = ~0;
     [SerializeField] private KeyCode interactionKey = KeyCode.E;
 
+    private float hintsUntil;
+    internal bool ShowingHints => isActiveAndEnabled && Time.time < hintsUntil;
+
     private PlayerInteractable selected;
     private PlayerInteractable promptTarget;
     private CharacterCombat playerCombat;
@@ -33,6 +36,9 @@ public class PlayerInteractionManager : MonoBehaviour
             SetPromptTarget(null);
             return;
         }
+
+        if (Time.timeScale > 0f && HintPressed())
+            hintsUntil = Time.time + 10f;
 
         SelectBest();
         if (selected != null && InteractPressed())
@@ -118,6 +124,17 @@ public class PlayerInteractionManager : MonoBehaviour
     {
         selected = null;
         SetPromptTarget(null);
+    }
+
+    private static bool HintPressed()
+    {
+#if ENABLE_INPUT_SYSTEM
+        if (Keyboard.current != null && Keyboard.current.qKey.wasPressedThisFrame) return true;
+#endif
+#if ENABLE_LEGACY_INPUT_MANAGER
+        if (Input.GetKeyDown(KeyCode.Q)) return true;
+#endif
+        return false;
     }
 
     private bool InteractPressed()

@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using TMPro;
 using UnityEngine;
+using System.Linq;
 using UnityEngine.UI;
 
 internal enum ManifestStage { Briefing, Evidence, Question, Combat, Choice, Report, Complete }
@@ -102,8 +103,12 @@ public sealed class WrongManifestMission : MonoBehaviour
         replacementButton.onClick.AddListener(SubmitReplacement);
     }
 
+    private MissionTargetMarker[] evidenceMarkers = System.Array.Empty<MissionTargetMarker>();
+
     private void Start()
     {
+        evidenceMarkers = FindObjectsByType<WrongManifestInteraction>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(clue => clue.IsEvidence)
+            .Select(clue => officerMarker.ForEvidence(clue)).ToArray();
         ManifestStage saved = DistrictTravelSession.ManifestProgress;
         SetStage(saved == ManifestStage.Combat ? ManifestStage.Question : saved);
         if (stage == ManifestStage.Evidence && DistrictTravelSession.ManifestEvidence == AllEvidence)
@@ -135,6 +140,8 @@ public sealed class WrongManifestMission : MonoBehaviour
             evidence, stage is ManifestStage.Briefing or ManifestStage.Question or ManifestStage.Complete);
         MissionPanelLayout.Present(missionPanel, treasureHunt, panelVisible, bottom);
 
+        foreach (var marker in evidenceMarkers)
+            marker.SetRequested(CanInteract && evidence);
         officerMarker.SetRequested(CanInteract && stage is ManifestStage.Briefing or ManifestStage.Report);
         idrisMarker.SetRequested(CanInteract && stage == ManifestStage.Question);
         returnTravelMarker?.SetRequested(CanInteract && showReturnTrip);

@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using TMPro;
 using UnityEngine;
+using System.Linq;
 
 public class MissionFlowController : MonoBehaviour
 {
@@ -179,8 +180,12 @@ public class MissionFlowController : MonoBehaviour
             storyRows = chaseObjectiveText.rectTransform.parent.parent as RectTransform;
     }
 
+    private MissionTargetMarker[] evidenceMarkers = System.Array.Empty<MissionTargetMarker>();
+
     private void Start()
     {
+        evidenceMarkers = FindObjectsByType<MissionObjectiveInteractable>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+            .Select(clue => officerMarker.ForEvidence(clue)).ToArray();
         if (HasCompletedDebrief && DistrictTravelSession.NextDestination == District.OldTown)
         {
             travelObjectiveActive = true;
@@ -265,6 +270,8 @@ public class MissionFlowController : MonoBehaviour
             (missionPanel.transform.parent == null ||
                 missionPanel.transform.parent.gameObject.activeInHierarchy);
 
+        foreach (var marker in evidenceMarkers)
+            marker.SetRequested(canShow && CanInteract && !readingEvidence);
         if (officerMarker != null)
             officerMarker.SetRequested(canShow && officerObjectiveActive &&
                 fellowOfficer != null && fellowOfficer.isActiveAndEnabled);

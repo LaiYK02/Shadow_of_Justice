@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using TMPro;
 using UnityEngine;
+using System.Linq;
 using UnityEngine.UI;
 
 internal enum MissingVanStage { Briefing, Evidence, Question, Combat, Choice, Report, Travel }
@@ -103,6 +104,8 @@ public sealed class MissingVanMission : MonoBehaviour
         falsifyButton.onClick.AddListener(FalsifyRecord);
     }
 
+    private MissionTargetMarker[] evidenceMarkers = System.Array.Empty<MissionTargetMarker>();
+
     private void Start()
     {
         MissingVanStage saved = DistrictTravelSession.MissingVanProgress;
@@ -111,6 +114,8 @@ public sealed class MissingVanMission : MonoBehaviour
             stage = saved;
             return;
         }
+        evidenceMarkers = FindObjectsByType<MissingVanInteraction>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(clue => clue.IsEvidence)
+            .Select(clue => miraMarker.ForEvidence(clue)).ToArray();
         SetStage(saved == MissingVanStage.Combat ? MissingVanStage.Question : saved);
         if (stage == MissingVanStage.Evidence && DistrictTravelSession.MissingVanEvidence == AllEvidence)
             Run(FinishInvestigation());
@@ -140,6 +145,8 @@ public sealed class MissingVanMission : MonoBehaviour
         float bottom = MissionPanelLayout.ArrangeStory(objectiveLabel, evidenceRows, showStory, heading,
             evidence, stage is MissingVanStage.Briefing or MissingVanStage.Travel);
         MissionPanelLayout.Present(missionPanel, treasureHunt, visible, bottom);
+        foreach (var marker in evidenceMarkers)
+            marker.SetRequested(CanInteract && evidence);
         miraMarker.SetRequested(CanTalkToMira && stage is MissingVanStage.Briefing or MissingVanStage.Report);
         faridMarker.SetRequested(CanInteract && stage == MissingVanStage.Question);
         travelMarker.SetRequested(CanInteract && stage == MissingVanStage.Travel &&

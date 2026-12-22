@@ -15,14 +15,18 @@ public class EnemyCombatController : MonoBehaviour
     private const float WalkSpeed = 1.65f;
     private const float RetreatDuration = 0.42f;
     private const float KickMinRange = 2.5f;
-    internal const float KickMaxRange = 6f;
-    private const float KickCooldown = 5f;
+    internal float KickMaxRange => finalBoss ? 8f : 6f;
+    private float KickCooldown => finalBoss ? 3f : 5f;
     private const float MeleeCost = 22f;
     private const float KickCost = 34f;
     private const float SpearCost = 30f;
     private const float DodgeCost = 26f;
     private const float SprintCostPerSecond = 4f;
-    private const float DodgeCooldown = 3f;
+    private float DodgeCooldown => finalBoss ? 2f : 3f;
+    private const float WindupDodgeCost = 8f;
+    private bool finalBoss;
+    private bool finishingAttack;
+    private float recoveryUntil;
     private static readonly int DodgeState = Animator.StringToHash("Base Layer.Dodging Right");
     private enum Intent { Idle, Walk, Attack, Dodge, Recover }
     private Intent intent;
@@ -57,12 +61,21 @@ public class EnemyCombatController : MonoBehaviour
     private float retreatEndsAt;
     private float strafeSide;
     private float nextKickTime;
-    private Vector3 kickOffset;
+    private Vector3 kickAim;
+    private bool kickStopped;
+    private const float KickInterval = 9f;
+    private const float SpearInterval = 14f;
+    private float kickDue, spearDue, setupDeadline, retryAfter;
+    private enum Special { None, Kick, Spear }
+    private Special setup;
+    private bool turningToStrike;
+    internal void OnSpearReleased() => spearDue = Time.time + SpearInterval;
     private float kickProgress;
     private bool usesFlyingKick;
 
-    internal void ConfigureCombat(float capacity, float regen, bool kick = false, bool dodge = false)
+    internal void ConfigureCombat(float capacity, float regen, bool kick = false, bool dodge = false, bool boss = false)
     {
+        finalBoss = boss;
         MaxEnergy = capacity;
         recoveryRate = regen;
         usesFlyingKick = kick;
@@ -80,25 +93,44 @@ public class EnemyCombatController : MonoBehaviour
     internal bool TryEvadeHit(CharacterCombat attacker, Animator animator)
     {
         if (!usesPerfectDodge || !isActiveAndEnabled || !IsFightingAgainst(attacker) ||
-            combat.IsAttacking || !combat.CanAct || !agent.isOnNavMesh ||
+            !combat.CanAct || !agent.isOnNavMesh ||
             (dialogueManager && dialogueManager.IsPlaying))
             return false;
         if (intent == Intent.Dodge)
             return Time.time - dodgeStarted < .52f;
-        if ((intent != Intent.Idle && intent != Intent.Walk) || Recovering ||
-            Time.time >= nextAttackTime || Time.time < nextDodgeTime || Energy < DodgeCost ||
+        if (Time.time < nextDodgeTime || Time.time < recoveryUntil ||
             !animator || !animator.HasState(0, DodgeState))
             return false;
 
         static bool IsRestPose(AnimatorStateInfo state) => state.IsName("Idle") || state.IsName("Walking");
-        if (!IsRestPose(animator.GetCurrentAnimatorStateInfo(0)) ||
-            (animator.IsInTransition(0) && !IsRestPose(animator.GetNextAnimatorStateInfo(0))))
-            return false;
+        if (combat.IsAttacking)
+        {
+            if (!finalBoss || Energy < WindupDodgeCost || !combat.InEnemyWindup() ||
+                (combat.IsRangedAttacking && spearAttack.VolleyCommitted))
+                return false;
+            if (combat.IsRangedAttacking)
+                spearAttack.CancelWindup();
+            combat.CancelActions();
+            kickAim = Vector3.zero;
+            nextAttackTime = Time.time;
+            Spend(WindupDodgeCost);
+        }
+        else
+        {
+            bool resting = finalBoss && intent == Intent.Recover;
+            if ((!resting && intent != Intent.Idle && intent != Intent.Walk) ||
+                (!finalBoss && (Recovering || Time.time >= nextAttackTime || Energy < DodgeCost)) ||
+                !IsRestPose(animator.GetCurrentAnimatorStateInfo(0)) ||
+                (animator.IsInTransition(0) && !IsRestPose(animator.GetNextAnimatorStateInfo(0))))
+                return false;
+            if (!finalBoss)
+                Spend(DodgeCost);
+        }
 
+        finishingAttack = false;
         intent = Intent.Dodge;
         dodgeStarted = Time.time;
         nextDodgeTime = dodgeStarted + DodgeCooldown;
-        Spend(DodgeCost);
         StopMoving();
         Vector3 direction = Vector3.ProjectOnPlane(attacker.transform.position - transform.position, Vector3.up);
         if (direction.sqrMagnitude > .001f)
@@ -140,6 +172,8 @@ public class EnemyCombatController : MonoBehaviour
             return false;
         }
 
+        if (finalBoss && !spearAttack)
+            spearAttack = Instantiate(Resources.Load<EnemySpearAttack>("Combat/Malik Spear"), transform);
         target = opponent;
         combat.LandedCharacterHit += OnLandedHit;
         retreatEndsAt = 0f;
@@ -150,10 +184,16 @@ public class EnemyCombatController : MonoBehaviour
         Recovering = false;
         intent = Intent.Idle;
         nextDodgeTime = Time.time;
+        finishingAttack = false;
+        recoveryUntil = 0f;
         nextAttackTime = Time.time + (usesPerfectDodge ? .75f : 0f);
         strafeSide = 1f;
         nextKickTime = Time.time;
-        kickOffset = Vector3.zero;
+        kickDue = Time.time + KickInterval;
+        spearDue = Time.time + SpearInterval;
+        setup = Special.None;
+        retryAfter = 0f;
+        kickAim = Vector3.zero;
         if (fightHUD == null && healthDisplay && combat.HealthBar && target.HealthBar)
             fightHUD = new EnemyFightHUD(name, combat, healthDisplay, target.HealthBar.transform.parent);
         if (fightHUD != null)
@@ -185,6 +225,12 @@ public class EnemyCombatController : MonoBehaviour
 
         if (inDialogue)
             combat.CancelActions();
+        if (finalBoss && finishingAttack && !combat.IsAttacking)
+        {
+            finishingAttack = false;
+            recoveryUntil = Time.time + .35f;
+            nextAttackTime = Mathf.Max(nextAttackTime, recoveryUntil);
+        }
         if (intent == Intent.Dodge)
         {
             if (!inDialogue && combat.CanAct && Time.time - dodgeStarted < 1f)
@@ -215,14 +261,15 @@ public class EnemyCombatController : MonoBehaviour
         Vector3 targetOffset = target.transform.position - transform.position;
         float heightDifference = Mathf.Abs(targetOffset.y + agent.baseOffset);
         targetOffset.y = 0f;
-        if (kickOffset != Vector3.zero)
+        if (kickAim != Vector3.zero)
         {
-            kickOffset = Vector3.zero;
+            kickAim = Vector3.zero;
             nextAttackTime = Time.time + attackCooldown;
             strafeSide = Random.value < .5f ? -1f : 1f;
         }
         if (Recovering)
         {
+            setup = Special.None;
             intent = Intent.Recover;
             Energy = Mathf.MoveTowards(Energy, MaxEnergy, recoveryRate * Time.deltaTime);
             Recovering = Energy < MaxEnergy;
@@ -238,7 +285,9 @@ public class EnemyCombatController : MonoBehaviour
         }
         // Includes pursuit, turning to aim and unsuccessful start attempts.
         intent = Intent.Attack;
-        if (targetOffset.sqrMagnitude <= attackRange * attackRange && heightDifference <= attackRange)
+        if (usesFlyingKick && PrepareSpecial(targetOffset))
+            return;
+        if (setup == Special.None && targetOffset.sqrMagnitude <= attackRange * attackRange && heightDifference <= attackRange)
         {
             StopMoving();
             Face(targetOffset);
@@ -246,6 +295,7 @@ public class EnemyCombatController : MonoBehaviour
                 combat.TryAttack(attackDuration))
             {
                 Spend(MeleeCost);
+                finishingAttack = finalBoss;
                 swingEndsAt = Time.time + attackDuration;
                 nextAttackTime = swingEndsAt + attackCooldown * Random.Range(0.7f, 1.6f);
                 strafeSide = Random.value < 0.5f ? -1f : 1f;
@@ -255,7 +305,7 @@ public class EnemyCombatController : MonoBehaviour
         }
 
         // Close the gap normally while the kick is cooling down or the lane is blocked.
-        if (usesFlyingKick && Time.time >= nextKickTime && heightDifference <= attackRange &&
+        if (setup != Special.Spear && usesFlyingKick && Time.time >= nextKickTime && heightDifference <= attackRange &&
             targetOffset.sqrMagnitude >= KickMinRange * KickMinRange &&
             targetOffset.sqrMagnitude <= KickMaxRange * KickMaxRange &&
             !agent.Raycast(target.transform.position, out _))
@@ -267,9 +317,12 @@ public class EnemyCombatController : MonoBehaviour
             if (combat.TryFlyingKick())
             {
                 Spend(KickCost);
-                // Snapshot the whole displacement once. Never aim again in flight.
-                kickOffset = targetOffset;
-                transform.rotation = Quaternion.LookRotation(kickOffset);
+                finishingAttack = finalBoss;
+                setup = Special.None;
+                kickDue = Time.time + KickInterval;
+                kickAim = targetOffset.normalized;
+                kickStopped = false;
+                transform.rotation = Quaternion.LookRotation(kickAim);
                 kickProgress = 0f;
                 nextKickTime = Time.time + KickCooldown;
                 nextRepathTime = Time.time;
@@ -278,13 +331,17 @@ public class EnemyCombatController : MonoBehaviour
             }
         }
 
-        if (spearAttack != null && spearAttack.CanThrowAt(target))
+        if (spearAttack != null && spearAttack.CanThrowAt(target, setup == Special.Spear))
         {
             StopMoving();
             Face(targetOffset);
             if (Vector3.Angle(transform.forward, targetOffset) <= AttackFacingTolerance &&
-                spearAttack.TryStartThrow(target, attackDuration))
+                spearAttack.TryStartThrow(target, attackDuration, finalBoss ? 3 : 1, setup == Special.Spear))
+            {
+                finishingAttack = finalBoss;
+                setup = Special.None;
                 Spend(SpearCost);
+            }
             return;
         }
 
@@ -313,6 +370,59 @@ public class EnemyCombatController : MonoBehaviour
         }
         combat.SetLocomotion(moving, moving);
     }
+
+    // Prefer the longest overdue move. Bound a failed retreat so a cornered
+    // enemy can fight back even when the player keeps closing the gap.
+    private bool PrepareSpecial(Vector3 offset)
+    {
+        float now = Time.time;
+        if (now < retryAfter) return false;
+        float distance = offset.magnitude;
+        if (setup == Special.None)
+        {
+            if (distance > KickMaxRange) return false;
+            bool kick = now >= kickDue && now >= nextKickTime && Energy >= KickCost;
+            bool spear = spearAttack && now >= spearDue && spearAttack.Ready && Energy >= SpearCost;
+            if (!kick && !spear) return false;
+            setup = spear && (!kick || spearDue < kickDue) ? Special.Spear : Special.Kick;
+            turningToStrike = false;
+            setupDeadline = now + 2.2f;
+        }
+
+        if (now < setupDeadline)
+        {
+            // Leave room for pursuit during the turn and the throw animation.
+            float desired = setup == Special.Spear ? 5.9f : 4.25f;
+            if (distance >= desired || turningToStrike)
+            {
+                turningToStrike = true;
+                if (setup == Special.Spear ? spearAttack.CanThrowAt(target, true) :
+                    distance >= KickMinRange && distance <= KickMaxRange && !agent.Raycast(target.transform.position, out _))
+                    return false;
+            }
+            else
+            {
+                StopMoving();
+                nextRepathTime = now;
+                Vector3 away = distance > .01f ? -offset.normalized : -transform.forward;
+                float step = 9f * Time.deltaTime;
+                foreach (float angle in EscapeAngles)
+                {
+                    Vector3 direction = Quaternion.AngleAxis(angle * strafeSide, Vector3.up) * away;
+                    if (!TryMove(direction, step)) continue;
+                    Face(direction);
+                    combat.SetLocomotion(true, true);
+                    Spend(SprintCostPerSecond * Time.deltaTime);
+                    return true;
+                }
+            }
+        }
+        setup = Special.None;
+        retryAfter = now + 2f;
+        return false;
+    }
+
+    private static readonly float[] EscapeAngles = { 0f, 45f, -45f, 80f, -80f, 100f, -100f, 115f, -115f };
 
     private void OnLandedHit(bool flyingKick)
     {
@@ -346,10 +456,11 @@ public class EnemyCombatController : MonoBehaviour
         combat.SetLocomotion(moved, false);
     }
 
-    private bool TryWalk(Vector3 direction)
+    private bool TryWalk(Vector3 direction) => TryMove(direction, WalkSpeed * Time.deltaTime);
+
+    private bool TryMove(Vector3 direction, float step)
     {
         if (direction.sqrMagnitude < 0.001f) return false;
-        float step = WalkSpeed * Time.deltaTime;
         Vector3 origin = transform.position + Vector3.up * (0.9f - agent.baseOffset);
         // Temporary arena walls aren't baked into the navigation mesh.
         if (agent.Raycast(transform.position + direction * step, out _) ||
@@ -465,13 +576,30 @@ public class EnemyCombatController : MonoBehaviour
 
     private void AdvanceKick()
     {
-        if (combat.FlyingKickHasHit || !combat.TryGetFlyingKickFrame(out float frame))
+        if (kickStopped || combat.FlyingKickHasHit || !combat.TryGetFlyingKickFrame(out float frame))
             return;
 
-        // Reach the aim point by the end of the active hit frames (10–20).
-        float progress = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(4f, 20f, frame));
-        MoveSafely(kickOffset.normalized, kickOffset.magnitude * (progress - kickProgress));
+        // Keep the launch bearing as the centre of a narrow steering cone.
+        // Passing the target must never turn the kick back towards them.
+        Vector3 offset = Vector3.ProjectOnPlane(target.transform.position - transform.position, Vector3.up);
+        if (Vector3.Dot(offset, kickAim) > 0f)
+        {
+            Vector3 aim = Vector3.RotateTowards(kickAim, offset.normalized, 7f * Mathf.Deg2Rad, 0f);
+            transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(aim),
+                24f * Time.deltaTime);
+        }
+        float progress = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(7f, 20f, frame));
+        float step = (finalBoss ? 11f : 9f) * (progress - kickProgress);
+        if (step <= 0f) return;
         kickProgress = progress;
+        Vector3 forward = transform.forward;
+        if (agent.Raycast(transform.position + forward * step, out var edge))
+        {
+            step = Mathf.Min(step, edge.distance);
+            kickStopped = true;
+        }
+        if (MoveSafely(forward, step))
+            kickStopped = true;
     }
 
     private void StepIntoMelee()
@@ -487,16 +615,18 @@ public class EnemyCombatController : MonoBehaviour
         MoveSafely(forward, step);
     }
 
-    private void MoveSafely(Vector3 forward, float step)
+    private bool MoveSafely(Vector3 forward, float step)
     {
         if (step <= 0f)
-            return;
+            return false;
         Vector3 origin = transform.position + Vector3.up * (0.9f - agent.baseOffset);
-        if (Physics.SphereCast(origin, agent.radius, forward, out var hit, step + 0.02f,
-            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+        bool blocked = Physics.SphereCast(origin, agent.radius, forward, out var hit, step + 0.02f,
+            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        if (blocked)
             step = Mathf.Min(step, hit.distance - 0.02f);
         if (step > 0f)
             agent.Move(forward * step);
+        return blocked;
     }
 
     private void StopMoving()

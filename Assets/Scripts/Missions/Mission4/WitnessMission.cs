@@ -3,6 +3,7 @@ using System.Collections;
 using TMPro;
 using Unity.Cinemachine;
 using UnityEngine;
+using System.Linq;
 using UnityEngine.UI;
 
 internal enum WitnessStage { Briefing, Evidence, Confront, Combat, Choice, Report, Travel }
@@ -100,12 +101,16 @@ public sealed class WitnessMission : MonoBehaviour
         (stage == WitnessStage.Report || (stage == WitnessStage.Travel && !DistrictTravelSession.WitnessEscortDeparted));
     private CharacterCombat Azlan => azlan.Combat;
 
+    private MissionTargetMarker[] evidenceMarkers = System.Array.Empty<MissionTargetMarker>();
+
     private void Start()
     {
         if (!IsAvailable)
             return;
 
         activeVisit = true;
+        evidenceMarkers = evidence
+            .Select(clue => miraMarker.ForEvidence(clue)).ToArray();
         DistrictTravelSession.WitnessVisitStarted = true;
         banner = new MissionBanner(hud);
         evidenceRows = Array.ConvertAll(evidenceLabels, label =>
@@ -158,6 +163,8 @@ public sealed class WitnessMission : MonoBehaviour
         float bottom = MissionPanelLayout.ArrangeStory(objectiveLabel, evidenceRows, showStory, heading,
             investigating, stage is WitnessStage.Briefing or WitnessStage.Confront or WitnessStage.Travel);
         MissionPanelLayout.Present(missionPanel, treasureHunt, visible, bottom);
+        foreach (var marker in evidenceMarkers)
+            marker.SetRequested(CanInteract && investigating);
         miraMarker.SetRequested(CanTalkToMira && stage is WitnessStage.Briefing or WitnessStage.Report);
         azlanMarker.SetRequested(CanInteract && stage == WitnessStage.Confront);
         travelMarker.SetRequested(CanInteract && stage == WitnessStage.Travel && !DistrictTravelSession.WitnessReturnedToCentral);
@@ -299,7 +306,6 @@ public sealed class WitnessMission : MonoBehaviour
 
         DistrictTravelSession.WitnessEvidence |= 1 << index;
         GameSoundEffects.Instance?.PlayEvidenceCollected();
-        evidence[index].gameObject.SetActive(false);
         evidenceRows[index].MarkComplete(EvidenceNames[index]);
         if (DistrictTravelSession.WitnessEvidence == AllEvidence)
             yield return RevealAzlan();
@@ -499,12 +505,11 @@ public sealed class WitnessMission : MonoBehaviour
         stage = value;
         DistrictTravelSession.WitnessProgress = value;
         bool investigating = stage == WitnessStage.Evidence;
-        bool showEvidence = stage is WitnessStage.Briefing or WitnessStage.Evidence;
         azlan.gameObject.SetActive(stage >= WitnessStage.Confront);
         escortOfficer.gameObject.SetActive(EscortStationed);
         for (int i = 0; i < EvidenceCount; i++)
         {
-            evidence[i].gameObject.SetActive(showEvidence && !HasEvidence(i));
+            evidence[i].gameObject.SetActive(true);
             if (investigating)
                 evidenceRows[i].Show(HasEvidence(i) ? EvidenceNames[i] : "......", HasEvidence(i));
             else

@@ -305,6 +305,20 @@ public class CharacterCombat : MonoBehaviour
     internal bool IsRangedAttackAtReleaseFrame() => IsRangedAttacking && CanAct &&
         TryGetAnimationFrame(MeleeAttackState, out float frame) && frame >= FirstAttackHitFrame;
 
+    // A missing state during the exit blend is not another wind-up.
+    internal bool InEnemyWindup()
+    {
+        int state = IsFlyingKicking ? FlyingKickState : MeleeAttackState;
+        return IsAttacking && TryGetAnimationFrame(state, out float frame) &&
+            frame < (IsFlyingKicking ? FirstFlyingKickHitFrame : FirstAttackHitFrame);
+    }
+
+    internal void RepeatSpearThrow(float duration)
+    {
+        attackEndsAt = Time.time + duration;
+        animator.Play(MeleeAttackStatePath, 0, 0f);
+    }
+
     internal void ConfirmAttackHit()
     {
         if (IsFlyingKicking)

@@ -13,6 +13,7 @@ public sealed class WrongManifestInteraction : PlayerInteractable
     [Tooltip("Colliders belonging to the surface immediately under this evidence.")]
     [SerializeField] private Collider[] supportingSurfaces = Array.Empty<Collider>();
 
+    internal bool IsEvidence => target >= 0;
     public override bool CanInteract => mission != null && mission.CanUse(target);
 
     internal override bool AllowsSightPast(Collider obstruction) =>
