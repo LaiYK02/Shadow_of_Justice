@@ -137,7 +137,7 @@ public sealed class LastReportMission : MonoBehaviour
         sheriffMarker.SetRequested(CanInteract && (returning || stage == LastReportStage.Briefing));
         malikMarker.SetRequested(CanInteract && stage is LastReportStage.Confront or LastReportStage.Verdict);
         for (int i = 0; i < evidenceMarkers.Length; i++)
-            evidenceMarkers[i].SetRequested(CanInteract && investigating);
+            evidenceMarkers[i].SetRequested(CanInteract && investigating && !HasEvidence(i));
     }
 
     private void OnDisable()

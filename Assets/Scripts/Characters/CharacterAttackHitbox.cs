@@ -7,6 +7,8 @@ public class CharacterAttackHitbox : MonoBehaviour
     private static GameObject bloodHitPrefab;
 
     [SerializeField, Min(0f)] private float damage = 10f;
+    [Tooltip("Zero uses the base melee damage.")]
+    [SerializeField, Min(0f)] private float flyingKickDamage;
     [SerializeField, Min(0.1f)] private float meleeWidth = 1.4f;
     [SerializeField, Min(0.1f)] private float meleeReach = 1.4f;
     [SerializeField] private LayerMask targetLayers = ~0;
@@ -27,7 +29,7 @@ public class CharacterAttackHitbox : MonoBehaviour
     private float flyingKickDamageBonus;
 
     internal float AttackDamage => damage + attackDamageBonus;
-    internal float FlyingKickDamage => damage + flyingKickDamageBonus;
+    internal float FlyingKickDamage => (flyingKickDamage > 0f ? flyingKickDamage : damage) + flyingKickDamageBonus;
 
     internal bool CanHitTarget(CharacterCombat target, Collider body) =>
         target != null && target != owner && (opponent == null || target == opponent) &&

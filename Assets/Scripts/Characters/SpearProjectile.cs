@@ -16,6 +16,9 @@ public sealed class SpearProjectile : MonoBehaviour
     private TrailRenderer trail;
     private CharacterCombat owner;
     private CharacterCombat target;
+    private float outgoingDamage;
+    private float flightSpeed;
+    private float impactStun;
     private float lifeRemaining;
     private bool held;
     private bool returned;
@@ -26,8 +29,12 @@ public sealed class SpearProjectile : MonoBehaviour
         trail = GetComponentInChildren<TrailRenderer>(true);
     }
 
-    internal void Launch(CharacterCombat attacker, CharacterCombat opponent)
+    internal void Launch(CharacterCombat attacker, CharacterCombat opponent, float outgoingDamage,
+        bool canStun = true, float speedScale = 1f)
     {
+        this.outgoingDamage = outgoingDamage;
+        flightSpeed = speed * speedScale;
+        impactStun = returned ? ReturnThrowStunDuration : canStun ? EnemyThrowStunDuration : 0f;
         owner = attacker;
         target = opponent;
         lifeRemaining = lifetime;
@@ -66,7 +73,7 @@ public sealed class SpearProjectile : MonoBehaviour
             trail.Clear();
             trail.emitting = true;
         }
-        Launch(player, null);
+        Launch(player, null, damage);
     }
 
     private void LateUpdate()
@@ -81,7 +88,7 @@ public sealed class SpearProjectile : MonoBehaviour
             return;
         }
 
-        float distance = speed * Mathf.Min(deltaTime, lifeRemaining);
+        float distance = flightSpeed * Mathf.Min(deltaTime, lifeRemaining);
         Vector3 direction = transform.forward;
         Vector3 center = transform.TransformPoint(hitbox.center);
         Vector3 halfExtents = Vector3.Scale(hitbox.size, transform.lossyScale) * 0.5f;
@@ -105,9 +112,8 @@ public sealed class SpearProjectile : MonoBehaviour
         if (obstacle != null)
         {
             CharacterCombat victim = FindVictim(obstacle);
-            float impactDamage = returned ? Mathf.Max(damage, owner.AttackHitbox.FlyingKickDamage * ReturnDamageMultiplier) : damage;
-            float stunDuration = returned ? ReturnThrowStunDuration : EnemyThrowStunDuration;
-            if (victim != null && victim.ReceiveHit(impactDamage, owner, stunDuration, this))
+            float impactDamage = returned ? Mathf.Max(damage, owner.AttackHitbox.FlyingKickDamage * ReturnDamageMultiplier) : outgoingDamage;
+            if (victim != null && victim.ReceiveHit(impactDamage, owner, impactStun, this))
             {
                 CharacterAttackHitbox.PlayBloodHit(contact, -direction);
                 GameSoundEffects.Instance?.PlayHit();

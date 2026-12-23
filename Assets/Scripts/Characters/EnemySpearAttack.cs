@@ -5,11 +5,14 @@ public sealed class EnemySpearAttack : MonoBehaviour
 {
     private const float ThrowCooldown = 5f;
     private const float ReturnToBackDelay = 4f;
+    private const float FinalSpearSpeed = .8f;
+    private const float FinalSpearDamage = 30f;
 
     [SerializeField] private Transform backSocket;
     [SerializeField] private Transform rightHandSocket;
     [SerializeField] private GameObject carriedSpear;
     [SerializeField] private SpearProjectile projectilePrefab;
+    [SerializeField, Min(1f)] private float throwDamage = 15f;
     [SerializeField, Min(1f)] private float throwRange = 18f;
     [SerializeField, Range(0.1f, 1f)] private float throwingAnimationSpeed = 0.72f;
 
@@ -99,7 +102,8 @@ public sealed class EnemySpearAttack : MonoBehaviour
                 {
                     repeatAt = 0f;
                     AttachSpear(rightHandSocket);
-                    combat.RepeatSpearThrow(throwDuration);
+                    float rate = released == 2 ? FinalSpearSpeed : 1f;
+                    combat.RepeatSpearThrow(throwDuration / rate, throwingAnimationSpeed * rate);
                 }
             }
             else if (combat.IsRangedAttackAtReleaseFrame())
@@ -122,7 +126,10 @@ public sealed class EnemySpearAttack : MonoBehaviour
             : transform.rotation;
         var projectile = Instantiate(projectilePrefab, origin, rotation);
         projectiles[released++] = projectile;
-        projectile.Launch(combat, throwTarget);
+        // Only the last spear of a volley (or a single throw) can stun.
+        bool finisher = released == 3;
+        projectile.Launch(combat, throwTarget, finisher ? FinalSpearDamage : throwDamage,
+            canStun: throwsRemaining == 1, speedScale: finisher ? FinalSpearSpeed : 1f);
         carriedSpear.SetActive(false);
         controller.OnSpearReleased();
         nextThrowTime = Time.time + ThrowCooldown;

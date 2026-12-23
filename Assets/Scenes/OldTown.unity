@@ -19420,7 +19420,7 @@ MonoBehaviour:
   healthBar: {fileID: 1810076893}
   canTakeDamage: 0
   nonLethalDefeat: 1
-  maxHealth: 90
+  maxHealth: 110
   hitReactionDuration: 1
   perfectBlockStunDuration: 3
 --- !u!4 &670508534
@@ -25933,7 +25933,7 @@ MonoBehaviour:
   healthBar: {fileID: 1727907892}
   canTakeDamage: 0
   nonLethalDefeat: 1
-  maxHealth: 140
+  maxHealth: 150
   hitReactionDuration: 1
   perfectBlockStunDuration: 3
 --- !u!114 &883211251
@@ -26032,6 +26032,7 @@ MonoBehaviour:
   rightHandSocket: {fileID: 814322351}
   carriedSpear: {fileID: 708521872}
   projectilePrefab: {fileID: 7374044059678035032, guid: 2a79dd3f02e64f34fb6e02a9fbe3c972, type: 3}
+  throwDamage: 25
   throwRange: 18
   throwingAnimationSpeed: 0.72
 --- !u!1001 &885879278
@@ -53731,7 +53732,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b0f95fab624c45e3a2aaff1881fe2580, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharacterAttackHitbox
-  damage: 10
+  damage: 20
+  flyingKickDamage: 30
   meleeWidth: 1.4
   meleeReach: 1.4
   targetLayers:

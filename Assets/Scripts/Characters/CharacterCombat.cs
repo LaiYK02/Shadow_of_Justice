@@ -11,6 +11,7 @@ public class CharacterCombat : MonoBehaviour
     private const float BlockRecoveryDuration = 0.5f;
     private const float AnimationEntryTimeout = 0.5f;
     private const float FlyingKickHitReactionBonus = 0.25f;
+    private const float PlayerHitRecoveryScale = 0.5f;
     private const float EnemyNormalHitDurationScale = 0.6f;
     private const float MinimumBlockDot = 0.70710678f;
     private const int FirstPerfectBlockFrame = 0;
@@ -217,6 +218,14 @@ public class CharacterCombat : MonoBehaviour
         return TryStartAttack(duration, false);
     }
 
+    internal bool TryContinuousMelee(float duration)
+    {
+        if (!TryAttack(duration)) return false;
+        // Consecutive swings can clear and set IsAttacking in the same Animator update.
+        animator.Play(MeleeAttackStatePath, 0, 0f);
+        return true;
+    }
+
     internal bool TryRangedAttack(float duration, float animationSpeed, bool returnFromParry = false)
     {
         if (returnFromParry && (!HasAnimator || !animator.HasState(0, MeleeAttackStatePath)))
@@ -313,8 +322,9 @@ public class CharacterCombat : MonoBehaviour
             frame < (IsFlyingKicking ? FirstFlyingKickHitFrame : FirstAttackHitFrame);
     }
 
-    internal void RepeatSpearThrow(float duration)
+    internal void RepeatSpearThrow(float duration, float animationSpeed)
     {
+        animator.speed = animationSpeedBeforeRangedAttack * animationSpeed;
         attackEndsAt = Time.time + duration;
         animator.Play(MeleeAttackStatePath, 0, 0f);
     }
@@ -484,7 +494,7 @@ public class CharacterCombat : MonoBehaviour
             }
             else if (stunDuration > 0f && !IsDefeated)
             {
-                ApplyStun(stunDuration);
+                ApplyStun(isPlayer ? stunDuration * PlayerHitRecoveryScale : stunDuration);
                 preserveStunOnHit = true;
             }
             else if (!preserveStunOnHit)
@@ -524,6 +534,8 @@ public class CharacterCombat : MonoBehaviour
             duration += FlyingKickHitReactionBonus;
         else if (!isPlayer && attacker != null && attacker.isPlayer)
             duration *= EnemyNormalHitDurationScale;
+        if (isPlayer && attacker != null)
+            duration *= PlayerHitRecoveryScale;
         hitReactionEndsAt = Time.time + duration;
         SetAnimatorBool(HitReacting, true);
         if (HasAnimator)

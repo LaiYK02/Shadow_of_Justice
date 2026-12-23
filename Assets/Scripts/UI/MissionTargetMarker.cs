@@ -43,7 +43,8 @@ public sealed class MissionTargetMarker : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (!requested || !interaction || !interaction.ShowingHints || !worldCamera || !targetAnchor || !targetAnchor.gameObject.activeInHierarchy)
+        if (!requested || !interaction || !interaction.ShowingHints || !worldCamera ||
+            !targetAnchor || !targetAnchor.gameObject.activeInHierarchy || (evidence && !evidence.CanInteract))
         {
             image.enabled = false;
             return;

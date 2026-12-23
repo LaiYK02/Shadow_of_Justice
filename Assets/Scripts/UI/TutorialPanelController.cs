@@ -213,13 +213,7 @@ public class TutorialPanelController : MonoBehaviour
         panelRect.anchorMin = chase ? new Vector2(.5f, 1f) : standardAnchorMin;
         panelRect.anchorMax = chase ? new Vector2(.5f, 1f) : standardAnchorMax;
         panelRect.sizeDelta = chase ? new Vector2(720f, 58f) : standardSize;
-        if (hints)
-        {
-            panelRect.anchorMin = panelRect.anchorMax = new Vector2(.5f, 1f);
-            panelRect.sizeDelta = new Vector2(790f, 96f);
-        }
         originalPosition = chase ? new Vector2(0f, -66f) : standardPosition;
-        if (hints) originalPosition = new Vector2(0f, -115f);
         panelRect.anchoredPosition = originalPosition;
         if (firstTutorialContent != null)
             firstTutorialContent.SetActive(firstTutorialContent == content);
@@ -249,15 +243,16 @@ public class TutorialPanelController : MonoBehaviour
         if (hintTutorial && hintTutorial.activeSelf)
         {
             var key = (RectTransform)hintTutorial.transform.Find("TabKey");
-            key.sizeDelta = new Vector2(72, 64);
-            key.anchoredPosition = new Vector2(-340, 0);
+            key.sizeDelta = new Vector2(100, 100);
+            key.anchoredPosition = new Vector2(-410, 0);
             key.GetComponentInChildren<TMPro.TMP_Text>().text = "Q";
             var label = hintTutorial.transform.Find("RewardsHint").GetComponent<TMPro.TMP_Text>();
             label.text = "Show objective markers for 10 seconds.";
-            label.rectTransform.anchoredPosition = new Vector2(44, 0);
+            label.rectTransform.sizeDelta = new Vector2(800, 88);
+            label.rectTransform.anchoredPosition = new Vector2(60, 0);
             label.enableAutoSizing = true;
             label.fontSizeMin = 18;
-            label.fontSizeMax = 30;
+            label.fontSizeMax = 36;
             label.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
         }
         // TMP initializes its default wrapping and sizes on first activation.

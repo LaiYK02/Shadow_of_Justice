@@ -47,6 +47,12 @@ public class EnemyCombatController : MonoBehaviour
     [SerializeField, Min(0f)] private float attackCooldown = 0.65f;
 
     private NavMeshAgent agent;
+    private Animator strideAnimator;
+    private Material warningMaterial;
+    private SkinnedMeshRenderer[] warningMeshes;
+    private bool warningVisible;
+    private static readonly int StrideX = Animator.StringToHash("StrideX");
+    private static readonly int StrideZ = Animator.StringToHash("StrideZ");
     private EnemySpearAttack spearAttack;
     private EnemyFightHUD fightHUD;
     private CharacterCombat target;
@@ -175,6 +181,7 @@ public class EnemyCombatController : MonoBehaviour
         if (finalBoss && !spearAttack)
             spearAttack = Instantiate(Resources.Load<EnemySpearAttack>("Combat/Malik Spear"), transform);
         target = opponent;
+        strideAnimator = combat.ModelTransform ? combat.ModelTransform.GetComponent<Animator>() : null;
         combat.LandedCharacterHit += OnLandedHit;
         retreatEndsAt = 0f;
         if (arena != null)
@@ -292,7 +299,7 @@ public class EnemyCombatController : MonoBehaviour
             StopMoving();
             Face(targetOffset);
             if (Vector3.Angle(transform.forward, targetOffset) <= AttackFacingTolerance &&
-                combat.TryAttack(attackDuration))
+                (attackCooldown <= 0f ? combat.TryContinuousMelee(attackDuration) : combat.TryAttack(attackDuration)))
             {
                 Spend(MeleeCost);
                 finishingAttack = finalBoss;
@@ -366,7 +373,7 @@ public class EnemyCombatController : MonoBehaviour
         if (moving)
         {
             Spend(SprintCostPerSecond * Time.deltaTime);
-            Face(velocity);
+            FacePlayerAndStride(targetOffset, velocity);
         }
         combat.SetLocomotion(moving, moving);
     }
@@ -410,7 +417,7 @@ public class EnemyCombatController : MonoBehaviour
                 {
                     Vector3 direction = Quaternion.AngleAxis(angle * strafeSide, Vector3.up) * away;
                     if (!TryMove(direction, step)) continue;
-                    Face(direction);
+                    FacePlayerAndStride(offset, direction);
                     combat.SetLocomotion(true, true);
                     Spend(SprintCostPerSecond * Time.deltaTime);
                     return true;
@@ -426,7 +433,7 @@ public class EnemyCombatController : MonoBehaviour
 
     private void OnLandedHit(bool flyingKick)
     {
-        if (!combat.IsAttacking || combat.IsRangedAttacking || flyingKick ||
+        if (attackCooldown <= 0f || !combat.IsAttacking || combat.IsRangedAttacking || flyingKick ||
             Random.value >= RetreatChanceOnHit)
             return;
 
@@ -435,24 +442,37 @@ public class EnemyCombatController : MonoBehaviour
         nextAttackTime += RetreatDuration;
     }
 
+    private void FacePlayerAndStride(Vector3 toPlayer, Vector3 movement)
+    {
+        if (toPlayer.sqrMagnitude > .0001f)
+            transform.rotation = Quaternion.LookRotation(toPlayer);
+        if (!strideAnimator) return;
+        Vector3 local = transform.InverseTransformDirection(movement.normalized);
+        strideAnimator.SetFloat(StrideX, local.x, .04f, Time.deltaTime);
+        strideAnimator.SetFloat(StrideZ, local.z, .04f, Time.deltaTime);
+    }
+
     private void Reposition(Vector3 toPlayer)
     {
         agent.isStopped = true;
         nextRepathTime = Time.time;
-        Face(toPlayer);
         Vector3 forward = toPlayer.normalized;
         Vector3 side = Vector3.Cross(Vector3.up, forward) * strafeSide;
-        bool moved = Time.time < retreatEndsAt && toPlayer.sqrMagnitude < 4f && TryWalk(-forward);
+        Vector3 step = -forward;
+        bool moved = Time.time < retreatEndsAt && toPlayer.sqrMagnitude < 4f && TryWalk(step);
         if (!moved)
         {
             retreatEndsAt = 0f;
-            moved = TryWalk(side);
+            step = side;
+            moved = TryWalk(step);
             if (!moved && TryWalk(-side))
             {
                 strafeSide = -strafeSide;
+                step = -side;
                 moved = true;
             }
         }
+        FacePlayerAndStride(toPlayer, moved ? step : forward);
         combat.SetLocomotion(moved, false);
     }
 
@@ -474,14 +494,60 @@ public class EnemyCombatController : MonoBehaviour
 
     private void LateUpdate()
     {
+        SetAttackWarning(IsFighting && combat.CanAct && combat.InEnemyWindup());
         if (fightHUD != null && (IsFighting || fightHUD.ShowingFinalHit))
             fightHUD.Refresh(dialogueManager == null || !dialogueManager.IsPlaying);
+    }
+
+    private void SetAttackWarning(bool visible)
+    {
+        if (warningVisible == visible) return;
+        warningVisible = visible;
+        if (warningMeshes == null)
+        {
+            // Follow the animated skeleton without changing the character's own materials.
+            var bodies = combat.ModelTransform.GetComponentsInChildren<SkinnedMeshRenderer>();
+            warningMaterial = new Material(Resources.Load<Shader>("Combat/AttackWarning"));
+            warningMeshes = new SkinnedMeshRenderer[bodies.Length];
+            for (int i = 0; i < bodies.Length; i++)
+            {
+                var body = bodies[i];
+                if (!body.enabled || !body.sharedMesh) continue;
+                var overlay = new GameObject("Attack Warning") { layer = body.gameObject.layer };
+                overlay.transform.SetParent(body.transform, false);
+                var mesh = overlay.AddComponent<SkinnedMeshRenderer>();
+                mesh.sharedMesh = body.sharedMesh;
+                mesh.bones = body.bones;
+                mesh.rootBone = body.rootBone;
+                mesh.localBounds = body.localBounds;
+                mesh.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                mesh.receiveShadows = false;
+                var materials = new Material[body.sharedMesh.subMeshCount];
+                System.Array.Fill(materials, warningMaterial);
+                mesh.sharedMaterials = materials;
+                warningMeshes[i] = mesh;
+            }
+        }
+        foreach (var mesh in warningMeshes)
+            if (mesh) mesh.enabled = visible;
+    }
+
+    private void OnDestroy()
+    {
+        if (warningMaterial) Destroy(warningMaterial);
     }
 
     private void OnDisable() => EndFight();
 
     internal void EndFight()
     {
+        SetAttackWarning(false);
+        if (strideAnimator)
+        {
+            strideAnimator.SetFloat(StrideX, 0f);
+            strideAnimator.SetFloat(StrideZ, 1f);
+            strideAnimator = null;
+        }
         if (combat != null && !ReferenceEquals(target, null))
         {
             combat.LandedCharacterHit -= OnLandedHit;

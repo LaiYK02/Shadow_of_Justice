@@ -64,6 +64,9 @@ public class PlayerMovement : MonoBehaviour
     private bool sprintMove;
     private CharacterCombat combat;
     private PlayerCombatLockOn combatLock;
+    private static readonly int StrideX = Animator.StringToHash("StrideX");
+    private static readonly int StrideZ = Animator.StringToHash("StrideZ");
+    private Animator strideAnimator;
     private PlayerSpearReturn spearReturn;
     private float verticalVelocity;
     private bool controlsUnlocked;
@@ -147,6 +150,8 @@ public class PlayerMovement : MonoBehaviour
 
     private void Start()
     {
+        if (combat.ModelTransform)
+            strideAnimator = combat.ModelTransform.GetComponent<Animator>();
         // CentralDistrict unlocks controls after the opening dialogue.
         controlsUnlocked = dialogueManager == null || !dialogueManager.HasOpeningDialogue ||
             (gameObject.scene.name == nameof(District.CentralDistrict) && DistrictTravelSession.SkipCentralIntroduction);
@@ -251,8 +256,8 @@ public class PlayerMovement : MonoBehaviour
             InsufficientEnergy?.Invoke();
         }
 
-        // Keep camera-relative movement when free, and strafe around the target when locked.
-        if (!locked && moveDirection.sqrMagnitude > 0.001f)
+        UpdateStride(input, locked);
+        if (!locked && moveDirection.sqrMagnitude > .001f)
         {
             Quaternion facingDirection = Quaternion.LookRotation(moveDirection, Vector3.up);
             transform.rotation = Quaternion.RotateTowards(transform.rotation, facingDirection,
@@ -264,6 +269,14 @@ public class PlayerMovement : MonoBehaviour
         float energyChange = sprinting ? -energyDrainPerSecond : energyRecoveryPerSecond;
         ChangeEnergy(energyChange * Time.deltaTime);
         MoveWithGravity(moveDirection * MovementSpeed(sprinting) * Time.deltaTime, sprinting);
+    }
+
+    private void UpdateStride(Vector2 input, bool locked)
+    {
+        if (!strideAnimator) return;
+        Vector2 blend = locked && input.sqrMagnitude > .001f ? input : Vector2.up;
+        strideAnimator.SetFloat(StrideX, blend.x, .05f, Time.deltaTime);
+        strideAnimator.SetFloat(StrideZ, blend.y, .05f, Time.deltaTime);
     }
 
     private float MovementSpeed(bool sprinting) => (sprinting ? sprintSpeed : moveSpeed) *

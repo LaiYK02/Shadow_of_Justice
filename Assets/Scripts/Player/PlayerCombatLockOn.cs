@@ -94,8 +94,11 @@ public sealed class PlayerCombatLockOn : MonoBehaviour
                 continue;
 
             Vector3 point = body.bounds.center;
-            float alignment = Vector3.Dot(cameraForward, (point - cameraPosition).normalized);
+            // Distance limits acquisition only. Keep tracking a retreating opponent.
             float distance = (point - transform.position).sqrMagnitude;
+            if (distance > maximumRange * maximumRange)
+                continue;
+            float alignment = Vector3.Dot(cameraForward, (point - cameraPosition).normalized);
             if (alignment < bestAlignment || (alignment == bestAlignment && distance >= bestDistance))
                 continue;
 
@@ -122,8 +125,6 @@ public sealed class PlayerCombatLockOn : MonoBehaviour
             return false;
 
         Vector3 point = body.bounds.center;
-        if ((point - transform.position).sqrMagnitude > maximumRange * maximumRange)
-            return false;
         if (enemy.IsFightingAgainst(player))
             return enemy == target || ClearPath(transform.position + Vector3.up, point, enemy.transform);
         return IsInView(playerCamera.WorldToViewportPoint(point)) &&

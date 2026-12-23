@@ -19118,7 +19118,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b0f95fab624c45e3a2aaff1881fe2580, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharacterAttackHitbox
-  damage: 15
+  damage: 25
+  flyingKickDamage: 40
   meleeWidth: 1.4
   meleeReach: 1.4
   targetLayers:
@@ -33154,6 +33155,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharacterAttackHitbox
   damage: 10
+  flyingKickDamage: 0
   meleeWidth: 1.4
   meleeReach: 1.4
   targetLayers:
@@ -63565,7 +63567,7 @@ MonoBehaviour:
   healthBar: {fileID: 743797689}
   canTakeDamage: 0
   nonLethalDefeat: 1
-  maxHealth: 170
+  maxHealth: 200
   hitReactionDuration: 1
   perfectBlockStunDuration: 3
 --- !u!114 &1558924493
@@ -77246,7 +77248,7 @@ MonoBehaviour:
   arena: {fileID: 771848987}
   attackRange: 1
   attackDuration: 1
-  attackCooldown: 0.65
+  attackCooldown: 0
 --- !u!195 &1939402013
 NavMeshAgent:
   m_ObjectHideFlags: 0
@@ -81273,6 +81275,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharacterAttackHitbox
   damage: 10
+  flyingKickDamage: 0
   meleeWidth: 1.4
   meleeReach: 1.4
   targetLayers:
