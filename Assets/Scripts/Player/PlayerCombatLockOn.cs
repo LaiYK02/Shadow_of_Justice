@@ -204,16 +204,5 @@ public sealed class PlayerCombatLockOn : MonoBehaviour
             Destroy(marker.gameObject);
     }
 
-    private static bool TogglePressed()
-    {
-#if ENABLE_INPUT_SYSTEM
-        if (Mouse.current != null)
-            return Mouse.current.middleButton.wasPressedThisFrame;
-#endif
-#if ENABLE_LEGACY_INPUT_MANAGER
-        return Input.GetMouseButtonDown(2);
-#else
-        return false;
-#endif
-    }
+    private static bool TogglePressed() => GameControls.Pressed(Command.Lock);
 }

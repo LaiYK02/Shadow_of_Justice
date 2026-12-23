@@ -174,6 +174,7 @@ public class OpeningSequenceManager : MonoBehaviour,
         hintVisible = true;
         hintTimer = 0f;
 
+        skipHintText.text = GameControls.Label(Command.Dodge) + " TO SKIP";
         skipHintText.gameObject.SetActive(true);
     }
 
@@ -201,47 +202,10 @@ public class OpeningSequenceManager : MonoBehaviour,
         }
     }
 
-    private bool SpacePressed()
-    {
-#if ENABLE_INPUT_SYSTEM
-        if (Keyboard.current != null &&
-            Keyboard.current.spaceKey.wasPressedThisFrame)
-        {
-            return true;
-        }
-#endif
+    private bool SpacePressed() => GameControls.Pressed(Command.Dodge);
 
-#if ENABLE_LEGACY_INPUT_MANAGER
-        if (Input.GetKeyDown(KeyCode.Space))
-        {
-            return true;
-        }
-#endif
-
-        return false;
-    }
-
-    private bool OtherKeyPressed()
-    {
-#if ENABLE_INPUT_SYSTEM
-        if (Keyboard.current != null &&
-            Keyboard.current.anyKey.wasPressedThisFrame &&
-            !Keyboard.current.spaceKey.wasPressedThisFrame)
-        {
-            return true;
-        }
-#endif
-
-#if ENABLE_LEGACY_INPUT_MANAGER
-        if (Input.anyKeyDown &&
-            !Input.GetKeyDown(KeyCode.Space))
-        {
-            return true;
-        }
-#endif
-
-        return false;
-    }
+    private bool OtherKeyPressed() =>
+        Keyboard.current?.anyKey.wasPressedThisFrame == true && !SpacePressed();
 
     public void OnPointerClick(PointerEventData eventData)
     {

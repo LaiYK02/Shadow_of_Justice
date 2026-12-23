@@ -181,6 +181,7 @@ public class EnemyCombatController : MonoBehaviour
         if (finalBoss && !spearAttack)
             spearAttack = Instantiate(Resources.Load<EnemySpearAttack>("Combat/Malik Spear"), transform);
         target = opponent;
+        GameSoundEffects.Instance?.Score?.BeginFight(this);
         strideAnimator = combat.ModelTransform ? combat.ModelTransform.GetComponent<Animator>() : null;
         combat.LandedCharacterHit += OnLandedHit;
         retreatEndsAt = 0f;
@@ -556,6 +557,8 @@ public class EnemyCombatController : MonoBehaviour
         }
         if (arena != null)
             arena.Close();
+        if (!ReferenceEquals(target, null))
+            GameSoundEffects.Instance?.Score?.EndFight(this);
         target = null;
         intent = Intent.Idle;
         Recovering = false;

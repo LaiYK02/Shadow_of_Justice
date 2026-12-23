@@ -187,6 +187,8 @@ public class TutorialPanelController : MonoBehaviour
             {
                 hintTutorial = Instantiate(rewardsTutorialContent, panelRect, false);
                 hintTutorial.name = "Objective Hint Tutorial";
+                var copiedStatus = hintTutorial.transform.Find("Keycap Status");
+                if (copiedStatus) copiedStatus.gameObject.SetActive(false);
             }
             SetTutorialContent(hintTutorial);
             yield return ShowPanel();
@@ -237,24 +239,99 @@ public class TutorialPanelController : MonoBehaviour
         }
     }
 
+    private int keyRevision = -1;
+
+    private void LateUpdate()
+    {
+        if (tutorialPanel && tutorialPanel.activeInHierarchy && keyRevision != GameControls.Revision)
+            RefreshKeycaps();
+    }
+
+    private void RefreshKeycaps()
+    {
+        keyRevision = GameControls.Revision;
+        if (firstTutorialContent && firstTutorialContent.activeSelf)
+        {
+            var group = firstTutorialContent.transform;
+            group.Find("WASDKey").gameObject.SetActive(false);
+            var text = group.Find("TutorialText1").GetComponent<TMPro.TMP_Text>();
+            text.rectTransform.anchoredPosition = new Vector2(-170, 0);
+            text.rectTransform.sizeDelta = new Vector2(390, 100);
+            text.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
+            text.enableAutoSizing = true;
+            text.fontSizeMin = 17;
+            for (int i = 0; i < 4; i++)
+            {
+                var action = (Command)i;
+                float x = i == 0 ? -553 : -553 + (i - 2) * 117;
+                Keycap(group, action, x, i == 0 ? 33 : -33, 110, 58);
+            }
+        }
+        if (secondTutorialContent && secondTutorialContent.activeSelf)
+            Hint(secondTutorialContent.transform, "EKey", "TutorialText1", Command.Interact);
+        if (rewardsTutorialContent && rewardsTutorialContent.activeSelf)
+            Hint(rewardsTutorialContent.transform, "TabKey", "RewardsHint", Command.Status);
+        if (hintTutorial && hintTutorial.activeSelf)
+            Hint(hintTutorial.transform, "TabKey", "RewardsHint", Command.Hints);
+    }
+
+    private static void Hint(Transform group, string icon, string name, Command action)
+    {
+        group.Find(icon).gameObject.SetActive(false);
+        var text = group.Find(name).GetComponent<TMPro.TMP_Text>();
+        if (action == Command.Hints) text.text = "Show objective markers for 10 seconds.";
+        text.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
+        text.enableAutoSizing = true;
+        text.fontSizeMin = 18;
+        text.fontSizeMax = 36;
+        float width = Mathf.Clamp(GameControls.Label(action).Length * 23 + 72, 90, 328);
+        float words = Mathf.Min(1040, text.GetPreferredValues(text.text, 1200, 100).x + 14);
+        Keycap(group, action, -(words + 26) / 2, 0, width, 80);
+        text.rectTransform.sizeDelta = new Vector2(words, 100);
+        text.rectTransform.anchoredPosition = new Vector2((width + 26) / 2, 0);
+    }
+
+    private static void Keycap(Transform group, Command action, float x, float y, float width, float height)
+    {
+        string name = "Keycap " + action;
+        var cap = group.Find(name) as RectTransform;
+        if (!cap)
+        {
+            cap = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
+            cap.SetParent(group, false);
+            cap.gameObject.layer = group.gameObject.layer;
+            var face = cap.gameObject.AddComponent<UnityEngine.UI.Image>();
+            face.raycastTarget = false;
+            face.color = new Color32(240, 244, 250, 255);
+            var shadow = cap.gameObject.AddComponent<UnityEngine.UI.Shadow>();
+            shadow.effectDistance = new Vector2(0, -5);
+            shadow.effectColor = new Color32(121, 134, 154, 255);
+            var label = new GameObject("Binding", typeof(RectTransform)).AddComponent<TMPro.TextMeshProUGUI>();
+            label.transform.SetParent(cap, false);
+            label.gameObject.layer = cap.gameObject.layer;
+            label.rectTransform.anchorMin = Vector2.zero;
+            label.rectTransform.anchorMax = Vector2.one;
+            label.rectTransform.offsetMin = new Vector2(7, 2);
+            label.rectTransform.offsetMax = new Vector2(-7, -2);
+            label.font = PosterTypography.Display;
+            label.color = new Color32(17, 24, 36, 255);
+            label.alignment = TMPro.TextAlignmentOptions.Center;
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 10;
+            label.fontSizeMax = height * .52f;
+            label.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
+            label.raycastTarget = false;
+            label.richText = false;
+        }
+        cap.anchoredPosition = new Vector2(x, y);
+        cap.sizeDelta = new Vector2(width, height);
+        cap.GetComponentInChildren<TMPro.TMP_Text>(true).text = GameControls.Label(action);
+    }
+
     private IEnumerator ShowPanel()
     {
         tutorialPanel.SetActive(true);
-        if (hintTutorial && hintTutorial.activeSelf)
-        {
-            var key = (RectTransform)hintTutorial.transform.Find("TabKey");
-            key.sizeDelta = new Vector2(100, 100);
-            key.anchoredPosition = new Vector2(-410, 0);
-            key.GetComponentInChildren<TMPro.TMP_Text>().text = "Q";
-            var label = hintTutorial.transform.Find("RewardsHint").GetComponent<TMPro.TMP_Text>();
-            label.text = "Show objective markers for 10 seconds.";
-            label.rectTransform.sizeDelta = new Vector2(800, 88);
-            label.rectTransform.anchoredPosition = new Vector2(60, 0);
-            label.enableAutoSizing = true;
-            label.fontSizeMin = 18;
-            label.fontSizeMax = 36;
-            label.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
-        }
+        RefreshKeycaps();
         // TMP initializes its default wrapping and sizes on first activation.
         if (thirdTutorialContent && thirdTutorialContent.activeSelf) ConfigureChaseHint();
         panelRect.anchoredPosition = originalPosition + Vector2.up * slideDistance;

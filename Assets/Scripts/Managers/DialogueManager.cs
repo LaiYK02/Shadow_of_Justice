@@ -45,7 +45,7 @@ public class DialogueManager : MonoBehaviour
     [SerializeField, Min(1f)] private float dialogueTurnSpeed = 540f;
 
     private const float DialogueCharacterDelay = 0.009f;
-    private const string ContinuePrompt = "PRESS SPACE TO CONTINUE";
+    private static string ContinuePrompt => $"PRESS {GameControls.Label(Command.Dodge)} TO CONTINUE";
 
     private readonly Dictionary<Transform, Quaternion> originalModelRotations = new();
     private readonly DialogueCamera conversationCamera = new();
@@ -84,6 +84,7 @@ public class DialogueManager : MonoBehaviour
         if (spacePromptText != null)
         {
             spacePromptText.text = ContinuePrompt;
+            spacePromptText.fontSizeMax = spacePromptText.fontSize;
             spacePromptText.maxVisibleCharacters = int.MaxValue;
             spacePromptText.gameObject.SetActive(false);
         }
@@ -244,7 +245,13 @@ public class DialogueManager : MonoBehaviour
 
         dialoguePanel.SetActive(true);
         if (spacePromptText != null)
+        {
+            spacePromptText.text = ContinuePrompt;
+            spacePromptText.enableAutoSizing = true;
+            spacePromptText.fontSizeMin = 14;
+            spacePromptText.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
             spacePromptText.gameObject.SetActive(true);
+        }
         ShowCurrentLine();
         DialogueStarted?.Invoke();
     }
@@ -385,18 +392,5 @@ public class DialogueManager : MonoBehaviour
         }
     }
 
-    private bool SpacePressed()
-    {
-#if ENABLE_INPUT_SYSTEM
-        if (Keyboard.current != null &&
-            Keyboard.current.spaceKey.wasPressedThisFrame)
-            return true;
-#endif
-
-#if ENABLE_LEGACY_INPUT_MANAGER
-        if (Input.GetKeyDown(KeyCode.Space))
-            return true;
-#endif
-        return false;
-    }
+    private bool SpacePressed() => GameControls.Pressed(Command.Dodge);
 }

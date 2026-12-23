@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 using UnityEngine.UI;
 
-public sealed class SettingsPanelController : MonoBehaviour
+public sealed partial class SettingsPanelController : MonoBehaviour
 {
     private static readonly string[] MainMenuButtonNames =
     {
@@ -109,6 +109,7 @@ public sealed class SettingsPanelController : MonoBehaviour
             return;
         }
 
+        BuildPages();
         AddAudioFeedback(gameplayTabButton.gameObject);
         AddAudioFeedback(audioTabButton.gameObject);
         AddAudioFeedback(backButton.gameObject);
@@ -120,7 +121,7 @@ public sealed class SettingsPanelController : MonoBehaviour
 
         gameplayTabButton.onClick.AddListener(ShowGameplaySettings);
         audioTabButton.onClick.AddListener(ShowAudioSettings);
-        backButton.onClick.AddListener(CloseSettings);
+        backButton.onClick.AddListener(Back);
 
         mouseXSensitivitySlider.onValueChanged.AddListener(HandleMouseXSensitivityChanged);
         mouseYSensitivitySlider.onValueChanged.AddListener(HandleMouseYSensitivityChanged);
@@ -128,26 +129,9 @@ public sealed class SettingsPanelController : MonoBehaviour
         bgmVolumeSlider.onValueChanged.AddListener(HandleBGMVolumeChanged);
         sfxVolumeSlider.onValueChanged.AddListener(HandleSFXVolumeChanged);
 
-        if (settingsService != null)
-        {
-            mouseXSensitivitySlider.SetValueWithoutNotify(
-                Mathf.Clamp(settingsService.MouseSensitivityX,
-                    mouseXSensitivitySlider.minValue, mouseXSensitivitySlider.maxValue));
-            mouseYSensitivitySlider.SetValueWithoutNotify(
-                Mathf.Clamp(settingsService.MouseSensitivityY,
-                    mouseYSensitivitySlider.minValue, mouseYSensitivitySlider.maxValue));
-            masterVolumeSlider.SetValueWithoutNotify(settingsService.MasterVolume);
-            bgmVolumeSlider.SetValueWithoutNotify(settingsService.BGMVolume);
-            sfxVolumeSlider.SetValueWithoutNotify(settingsService.SFXVolume);
-        }
-        else
-        {
-            Debug.LogError("SettingsPanelController: GameSettingsService is missing.", this);
-        }
-
         settingsPanel.SetActive(false);
         SetMainMenuVisible(true);
-        SetSettingsTab(true);
+        SetSettingsTab(Page.Gameplay);
         initialized = true;
     }
 
@@ -159,7 +143,7 @@ public sealed class SettingsPanelController : MonoBehaviour
         SetMainMenuVisible(false);
         PanelButtonFocus.Begin(gameplayTabButton);
         settingsPanel.SetActive(true);
-        SetSettingsTab(true);
+        SetSettingsTab(Page.Gameplay);
     }
 
     internal void CloseSettings()
@@ -167,6 +151,8 @@ public sealed class SettingsPanelController : MonoBehaviour
         if (!IsOpen)
             return;
 
+        FinishCamera(false);
+        Dismiss();
         settingsPanel.SetActive(false);
         SetMainMenuVisible(true);
         PlayerPrefs.Save();
@@ -176,21 +162,25 @@ public sealed class SettingsPanelController : MonoBehaviour
     public void ShowGameplaySettings()
     {
         if (initialized)
-            SetSettingsTab(true);
+            SetSettingsTab(Page.Gameplay);
     }
 
     public void ShowAudioSettings()
     {
         if (initialized)
-            SetSettingsTab(false);
+            SetSettingsTab(Page.Audio);
     }
 
-    private void SetSettingsTab(bool showGameplay)
+    private void SetSettingsTab(Page selected)
     {
-        gameplaySettingsPanel.SetActive(showGameplay);
-        audioSettingsPanel.SetActive(!showGameplay);
-        PosterPanels.SetTabActive(gameplayTabButton, showGameplay);
-        PosterPanels.SetTabActive(audioTabButton, !showGameplay);
+        page = selected;
+        gameplaySettingsPanel.SetActive(page == Page.Gameplay);
+        audioSettingsPanel.SetActive(page == Page.Audio);
+        controlsPage.SetActive(page == Page.Controls);
+        PosterPanels.SetTabActive(gameplayTabButton, page == Page.Gameplay);
+        PosterPanels.SetTabActive(audioTabButton, page == Page.Audio);
+        PosterPanels.SetTabActive(controlsTab, page == Page.Controls);
+        RefreshValues();
     }
 
     internal void SetMainMenuVisible(bool active)

@@ -37,6 +37,14 @@ public sealed class MainMenuIntro : MonoBehaviour
             return;
         }
 
+        string keys = $"{GameControls.Label(Command.Dodge)} or {GameControls.Label(Command.Pause)}";
+        foreach (var text in overlay.GetComponentsInChildren<TMPro.TMP_Text>(true))
+            if (text.name == "SkipHint" || text.name == "ContinuePrompt")
+            {
+                text.text = text.name == "SkipHint" ? keys + " to skip" : "Press " + keys + " to continue";
+                text.enableAutoSizing = true;
+                text.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
+            }
         onFinished = finished;
         menuContent.alpha = 0f;
         menuContent.interactable = false;
@@ -60,7 +68,7 @@ public sealed class MainMenuIntro : MonoBehaviour
             return;
 
         Keyboard keyboard = Keyboard.current;
-        if (keyboard != null && (keyboard.spaceKey.wasPressedThisFrame || keyboard.escapeKey.wasPressedThisFrame))
+        if (GameControls.Pressed(Command.Dodge) || GameControls.Pressed(Command.Pause))
         {
             StopAllCoroutines();
             StartCoroutine(RevealMenu());

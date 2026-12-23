@@ -343,20 +343,9 @@ public class PlayerMovement : MonoBehaviour
         characterController.enabled = controllerWasEnabled;
     }
 
-    private static float ReadFlightHeight()
-    {
-#if ENABLE_INPUT_SYSTEM
-        if (Keyboard.current is { } keyboard)
-            return (keyboard.spaceKey.isPressed ? 1f : 0f) -
-                (keyboard.leftCtrlKey.isPressed || keyboard.rightCtrlKey.isPressed ? 1f : 0f);
-#endif
-#if ENABLE_LEGACY_INPUT_MANAGER
-        return (Input.GetKey(KeyCode.Space) ? 1f : 0f) -
-            (Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl) ? 1f : 0f);
-#else
-        return 0f;
-#endif
-    }
+    private static float ReadFlightHeight() =>
+        (GameControls.Held(Command.Dodge) ? 1f : 0f) -
+        (Keyboard.current?.ctrlKey.isPressed == true ? 1f : 0f);
 
     private Vector3 TurnTowardsLockTarget()
     {
@@ -370,18 +359,7 @@ public class PlayerMovement : MonoBehaviour
         return direction;
     }
 
-    private static bool DodgePressed()
-    {
-#if ENABLE_INPUT_SYSTEM
-        if (Keyboard.current != null)
-            return Keyboard.current.spaceKey.wasPressedThisFrame;
-#endif
-#if ENABLE_LEGACY_INPUT_MANAGER
-        return Input.GetKeyDown(KeyCode.Space);
-#else
-        return false;
-#endif
-    }
+    private static bool DodgePressed() => GameControls.Pressed(Command.Dodge);
 
     private bool TryDodge(Vector3 direction)
     {
@@ -419,6 +397,7 @@ public class PlayerMovement : MonoBehaviour
             return elapsed < RollProtection;
 
         perfectDodge = true;
+        GameSoundEffects.Instance?.PlayPerfectDodge();
         dodgeAttacker = attacker;
         dodgeStart = Time.time;
         Vector3 facing = Vector3.ProjectOnPlane(attacker.transform.position - transform.position, Vector3.up);
@@ -562,56 +541,15 @@ public class PlayerMovement : MonoBehaviour
 
     private Vector2 ReadMovementInput()
     {
-#if ENABLE_INPUT_SYSTEM
-        if (Keyboard.current != null)
-        {
-            Vector2 input = Vector2.zero;
-
-            if (Keyboard.current.wKey.isPressed) input.y += 1f;
-            if (Keyboard.current.sKey.isPressed) input.y -= 1f;
-            if (Keyboard.current.dKey.isPressed) input.x += 1f;
-            if (Keyboard.current.aKey.isPressed) input.x -= 1f;
-
-            return Vector2.ClampMagnitude(input, 1f);
-        }
-#endif
-
-#if ENABLE_LEGACY_INPUT_MANAGER
-        return Vector2.ClampMagnitude(
-            new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical")), 1f);
-#else
-        return Vector2.zero;
-#endif
+        float Axis(Command positive, Command negative) =>
+            (GameControls.Held(positive) ? 1f : 0f) - (GameControls.Held(negative) ? 1f : 0f);
+        return Vector2.ClampMagnitude(new Vector2(Axis(Command.Right, Command.Left),
+            Axis(Command.Forward, Command.Backward)), 1f);
     }
 
-    private bool SprintPressed()
-    {
-#if ENABLE_INPUT_SYSTEM
-        if (Keyboard.current != null &&
-            (Keyboard.current.leftShiftKey.isPressed || Keyboard.current.rightShiftKey.isPressed))
-            return true;
-#endif
+    private bool SprintPressed() => GameControls.Held(Command.Sprint);
 
-#if ENABLE_LEGACY_INPUT_MANAGER
-        return Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
-#else
-        return false;
-#endif
-    }
-
-    private bool AttackPressed()
-    {
-#if ENABLE_INPUT_SYSTEM
-        if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
-            return true;
-#endif
-
-#if ENABLE_LEGACY_INPUT_MANAGER
-        return Input.GetMouseButtonDown(0);
-#else
-        return false;
-#endif
-    }
+    private bool AttackPressed() => GameControls.Pressed(Command.Attack);
 
     private void UpdateCombatInput(bool wantsSprint)
     {
@@ -688,22 +626,8 @@ public class PlayerMovement : MonoBehaviour
 
     private static void ReadBlockInput(out bool held, out bool pressed)
     {
-#if ENABLE_INPUT_SYSTEM
-        if (Mouse.current != null)
-        {
-            held = Mouse.current.rightButton.isPressed;
-            pressed = Mouse.current.rightButton.wasPressedThisFrame;
-            return;
-        }
-#endif
-
-#if ENABLE_LEGACY_INPUT_MANAGER
-        held = Input.GetMouseButton(1);
-        pressed = Input.GetMouseButtonDown(1);
-#else
-        held = false;
-        pressed = false;
-#endif
+        held = GameControls.Held(Command.Block);
+        pressed = GameControls.Pressed(Command.Block);
     }
 
     private void HandleDialogueStarted()
@@ -753,6 +677,7 @@ public class PlayerMovement : MonoBehaviour
         ChangeEnergy(perfectBlockEnergyRefund);
         BarHighlight.Show(energyBar, before, true);
         PerfectBlockBurst.Play(transform);
+        GameSoundEffects.Instance?.PlayPerfectBlock();
     }
 
     private void ConsumeGuardEnergy()

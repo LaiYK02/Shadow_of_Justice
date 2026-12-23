@@ -27,6 +27,29 @@ public class ThirdPersonCameraLook : MonoBehaviour
     private CombatCameraAim combatAim;
     private float extraDistance, yawVelocity, pitchVelocity;
     private Vector3 shoulderShift;
+    private Vector3 appliedView;
+
+    private void FindFollowCamera()
+    {
+        if (follow) return;
+        foreach (var cam in FindObjectsByType<CinemachineCamera>(FindObjectsSortMode.None))
+            if (cam.Follow == cameraTarget && cam.TryGetComponent(out follow))
+            {
+                appliedView = Vector3.zero;
+                break;
+            }
+    }
+
+    private void ApplyView(Vector3 view)
+    {
+        if (appliedView == view) return;
+        FindFollowCamera();
+        if (!follow) return;
+        var delta = view - appliedView;
+        follow.ShoulderOffset += new Vector3(delta.x, delta.y, 0);
+        follow.CameraDistance += delta.z;
+        appliedView = view;
+    }
 
     private Vector3 normalDamping;
     private bool framing;
@@ -53,6 +76,8 @@ public class ThirdPersonCameraLook : MonoBehaviour
             enabled = false;
             return;
         }
+
+        if (GameSettingsService.Instance) ApplyView(GameSettingsService.Instance.CameraOffset);
 
         // Preserve the target's starting orientation.
         // Keep camera yaw in world space so turning the player root does not
@@ -84,6 +109,7 @@ public class ThirdPersonCameraLook : MonoBehaviour
     private void OnDisable()
     {
         ResetFraming();
+        ApplyView(Vector3.zero);
         if (dialogueManager != null)
         {
             dialogueManager.DialogueStarted -= HandleDialogueStarted;
@@ -123,6 +149,7 @@ public class ThirdPersonCameraLook : MonoBehaviour
         if (!controlsUnlocked || cameraTarget == null)
             return;
 
+        if (GameSettingsService.Instance) ApplyView(GameSettingsService.Instance.CameraOffset);
         if (combatLock != null && combatLock.IsCombatLock)
             FrameCombat();
         else
@@ -157,10 +184,7 @@ public class ThirdPersonCameraLook : MonoBehaviour
     {
         if (!framing)
         {
-            if (!follow)
-                foreach (var cam in FindObjectsByType<CinemachineCamera>(FindObjectsSortMode.None))
-                    if (cam.Follow == cameraTarget && cam.TryGetComponent(out follow))
-                        break;
+            FindFollowCamera();
             framing = true;
             yawVelocity = pitchVelocity = 0;
             if (follow)
@@ -189,7 +213,7 @@ public class ThirdPersonCameraLook : MonoBehaviour
             ref pitchVelocity, .18f, 160f);
         if (follow)
         {
-            Vector3 original = follow.ShoulderOffset - shoulderShift;
+            Vector3 original = follow.ShoulderOffset - shoulderShift - new Vector3(appliedView.x, appliedView.y, 0);
             AdjustRig(.85f, new Vector3(0, -.12f, 0) - original);
         }
     }

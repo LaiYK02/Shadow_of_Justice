@@ -69,7 +69,7 @@ public sealed class PauseMenuController : MonoBehaviour
         else if (confirmation.activeSelf)
             CancelExit();
         else if (settings.IsOpen)
-            settings.CloseSettings();
+            settings.Back();
         else if (developerPanel != null && developerPanel.gameObject.activeSelf)
             CloseDeveloperPanel();
         else
@@ -376,16 +376,5 @@ public sealed class PauseMenuController : MonoBehaviour
         Cursor.visible = true;
     }
 
-    private static bool EscapePressed()
-    {
-#if ENABLE_INPUT_SYSTEM
-        if (Keyboard.current != null)
-            return Keyboard.current.escapeKey.wasPressedThisFrame;
-#endif
-#if ENABLE_LEGACY_INPUT_MANAGER
-        return Input.GetKeyDown(KeyCode.Escape);
-#else
-        return false;
-#endif
-    }
+    private static bool EscapePressed() => GameControls.Pressed(Command.Pause);
 }

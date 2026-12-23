@@ -11,7 +11,6 @@ public class PlayerInteractionManager : MonoBehaviour
     [SerializeField] private Camera playerCamera;
     [SerializeField, Range(1f, 45f)] private float coneHalfAngle = 45f;
     [SerializeField] private LayerMask raycastLayers = ~0;
-    [SerializeField] private KeyCode interactionKey = KeyCode.E;
 
     private float hintsUntil;
     internal bool ShowingHints => isActiveAndEnabled && Time.time < hintsUntil;
@@ -126,25 +125,7 @@ public class PlayerInteractionManager : MonoBehaviour
         SetPromptTarget(null);
     }
 
-    private static bool HintPressed()
-    {
-#if ENABLE_INPUT_SYSTEM
-        if (Keyboard.current != null && Keyboard.current.qKey.wasPressedThisFrame) return true;
-#endif
-#if ENABLE_LEGACY_INPUT_MANAGER
-        if (Input.GetKeyDown(KeyCode.Q)) return true;
-#endif
-        return false;
-    }
+    private static bool HintPressed() => GameControls.Pressed(Command.Hints);
 
-    private bool InteractPressed()
-    {
-#if ENABLE_INPUT_SYSTEM
-        if (interactionKey == KeyCode.E && Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame) return true;
-#endif
-#if ENABLE_LEGACY_INPUT_MANAGER
-        if (Input.GetKeyDown(interactionKey)) return true;
-#endif
-        return false;
-    }
+    private bool InteractPressed() => GameControls.Pressed(Command.Interact);
 }

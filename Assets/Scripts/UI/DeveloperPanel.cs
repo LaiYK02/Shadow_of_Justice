@@ -33,6 +33,17 @@ public sealed class DeveloperPanel : MonoBehaviour
     private static readonly Color OnText = new Color32(199, 255, 228, 255);
     private static readonly Color OffText = new Color32(174, 197, 214, 255);
 
+    private void OnEnable()
+    {
+        foreach (var label in GetComponentsInChildren<TMP_Text>(true))
+            if (label.name == "Flight Controls")
+            {
+                label.text = $"No Clip: {GameControls.Directions} move · {GameControls.Label(Command.Dodge)} up · Ctrl down";
+                label.enableAutoSizing = true;
+                label.fontSizeMin = 13;
+            }
+    }
+
     internal void Initialize(Action<StoryMission> jump, Action<DeveloperOption> toggle, Action back)
     {
         foreach (MissionButton mission in missions)

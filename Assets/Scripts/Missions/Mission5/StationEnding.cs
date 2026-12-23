@@ -26,6 +26,7 @@ public sealed class StationEnding : MonoBehaviour
     internal IEnumerator Play(DialogueManager conversations, Transform station, int reputation, TMP_FontAsset font)
     {
         good = reputation >= GoodStanding;
+        GameSoundEffects.Instance?.Score?.BeginEnding(good);
         honest = DistrictTravelSession.FiledFullReport == true;
         dialogue = conversations;
         origin = station.position;
@@ -43,6 +44,7 @@ public sealed class StationEnding : MonoBehaviour
         yield return Walk();
         yield return Closing();
         yield return titles.Fade(1, 1.3f);
+        GameSoundEffects.Instance?.Score?.BeginCredits();
         yield return titles.Credits(good);
         MainMenuIntro.SkipNextIntro = true;
         SceneManager.LoadScene("MainMenu");
@@ -166,7 +168,7 @@ public sealed class StationEnding : MonoBehaviour
         while (travelled < distance)
         {
             float dt = Time.deltaTime;
-            bool forward = Keyboard.current?.wKey.isPressed == true;
+            bool forward = GameControls.Held(Command.Forward);
             if (walking != forward)
             {
                 walking = forward;

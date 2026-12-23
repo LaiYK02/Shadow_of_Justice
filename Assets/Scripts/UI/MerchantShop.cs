@@ -146,17 +146,7 @@ public sealed class MerchantShop : MonoBehaviour
             return;
 
         AnimateFeedback();
-#if ENABLE_INPUT_SYSTEM
-        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
-        {
-            Close();
-            return;
-        }
-#endif
-#if ENABLE_LEGACY_INPUT_MANAGER
-        if (Input.GetKeyDown(KeyCode.Escape))
-            Close();
-#endif
+        if (GameControls.Pressed(Command.Pause)) Close();
     }
 
     private void OnDisable() => Close();

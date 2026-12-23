@@ -118,18 +118,7 @@ public class PlayerHUDController : MonoBehaviour
             elapsed / RewardFadeDuration);
     }
 
-    private static bool TabPressed()
-    {
-#if ENABLE_INPUT_SYSTEM
-        if (Keyboard.current != null && Keyboard.current.tabKey.wasPressedThisFrame)
-            return true;
-#endif
-#if ENABLE_LEGACY_INPUT_MANAGER
-        return Input.GetKeyDown(KeyCode.Tab);
-#else
-        return false;
-#endif
-    }
+    private static bool TabPressed() => GameControls.Pressed(Command.Status);
 
     private void OnDisable()
     {
@@ -259,6 +248,8 @@ public class PlayerHUDController : MonoBehaviour
 
         RegularCoins = nextCoins;
         Reputation = nextReputation;
+        if (reputationChanged)
+            GameSoundEffects.Instance?.PlayReputation(reputationDelta > 0);
         if (!isActiveAndEnabled)
         {
             ShowCoins(Coins);

@@ -12,13 +12,13 @@ internal sealed class MechanicTutorial : MonoBehaviour
 {
     private static readonly (string clip, string title, string input, string tip)[] Lessons =
     {
-        ("Kick", "Flying kick", "Hold W + Shift, then left click", "Use a flying kick to hit the fleeing suspect."),
-        ("Strike", "Attack", "Left click", "Face your opponent and strike at close range."),
-        ("Guard", "Block", "Hold right mouse", "Face the attack. Each blocked hit costs energy."),
-        ("Parry", "Perfect block", "Tap right mouse", "Tap just before impact to stun the attacker."),
-        ("LockOn", "Lock on", "Click mouse wheel", "Keep an enemy in view. Click again to release."),
-        ("Roll", "Quick roll", "Move with WASD and tap Space", "Rolling costs energy. Only the first part avoids damage."),
-        ("PerfectDodge", "Perfect dodge", "Tap Space just before impact", "Regain energy. Left click in slow motion to drop kick.")
+        ("Kick", "Flying kick", "Hold {forward} + {run}, then press {attack}", "Use a flying kick to hit the fleeing suspect."),
+        ("Strike", "Attack", "Press {attack}", "Face your opponent and strike at close range."),
+        ("Guard", "Block", "Hold {block}", "Face the attack. Each blocked hit costs energy."),
+        ("Parry", "Perfect block", "Tap {block}", "Tap just before impact to stun the attacker."),
+        ("LockOn", "Lock on", "Press {lock}", "Keep an enemy in view. Press again to release."),
+        ("Roll", "Quick roll", "Move with {move} and tap {dodge}", "Rolling costs energy. Only the first part avoids damage."),
+        ("PerfectDodge", "Perfect dodge", "Tap {dodge} just before impact", "Regain energy. Press {attack} in slow motion to drop kick.")
     };
 
     private float previousScale;
@@ -62,19 +62,8 @@ internal sealed class MechanicTutorial : MonoBehaviour
         }
     }
 
-    private static bool ContinuePressed()
-    {
-#if ENABLE_INPUT_SYSTEM
-        var keys = Keyboard.current;
-        if (keys != null && (keys.spaceKey.wasPressedThisFrame || keys.escapeKey.wasPressedThisFrame))
-            return true;
-#endif
-#if ENABLE_LEGACY_INPUT_MANAGER
-        return Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Escape);
-#else
-        return false;
-#endif
-    }
+    private static bool ContinuePressed() =>
+        GameControls.Pressed(Command.Dodge) || GameControls.Pressed(Command.Pause);
 
     private void Update()
     {
@@ -99,10 +88,23 @@ internal sealed class MechanicTutorial : MonoBehaviour
     {
         var lesson = Lessons[index];
         title.text = lesson.title;
-        input.text = lesson.input;
-        tip.text = lesson.tip;
+        string Format(string line) => line
+            .Replace("{move}", GameControls.Directions)
+            .Replace("{forward}", GameControls.Label(Command.Forward))
+            .Replace("{run}", GameControls.Label(Command.Sprint))
+            .Replace("{attack}", GameControls.Label(Command.Attack))
+            .Replace("{block}", GameControls.Label(Command.Block))
+            .Replace("{lock}", GameControls.Label(Command.Lock))
+            .Replace("{dodge}", GameControls.Label(Command.Dodge));
+        input.text = Format(lesson.input);
+        tip.text = Format(lesson.tip);
         string counter = end - start > 1 ? $"{index - start + 1} / {end - start}       " : "";
-        footer.text = counter + "Space or Esc to continue";
+        footer.text = counter + $"{GameControls.Label(Command.Dodge)} or {GameControls.Label(Command.Pause)} to continue";
+        foreach (var label in new[] {input, tip, footer})
+        {
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 16;
+        }
         screen.texture = null;
         screen.color = Color.black;
         video.Stop();

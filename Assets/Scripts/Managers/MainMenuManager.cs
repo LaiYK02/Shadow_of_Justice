@@ -195,8 +195,10 @@ public class MainMenuManager : MonoBehaviour
 
     private void Update()
     {
-        if (overwritePanel != null && overwritePanel.activeSelf &&
-            UnityEngine.InputSystem.Keyboard.current?.escapeKey.wasPressedThisFrame == true)
+        if (!GameControls.Pressed(Command.Pause)) return;
+        if (settingsPanelController && settingsPanelController.IsOpen)
+            settingsPanelController.Back();
+        else if (overwritePanel != null && overwritePanel.activeSelf)
             CancelNewGame();
     }
 

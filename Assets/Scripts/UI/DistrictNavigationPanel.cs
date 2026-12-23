@@ -245,16 +245,5 @@ public sealed class DistrictNavigationPanel : MonoBehaviour
         Cursor.visible = true;
     }
 
-    private static bool EscapePressed()
-    {
-#if ENABLE_INPUT_SYSTEM
-        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
-            return true;
-#endif
-#if ENABLE_LEGACY_INPUT_MANAGER
-        return Input.GetKeyDown(KeyCode.Escape);
-#else
-        return false;
-#endif
-    }
+    private static bool EscapePressed() => GameControls.Pressed(Command.Pause);
 }

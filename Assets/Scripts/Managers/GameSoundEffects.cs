@@ -43,11 +43,24 @@ public sealed class GameSoundEffects : MonoBehaviour
     [SerializeField] private Transform player;
 
     internal static GameSoundEffects Instance { get; private set; }
+    internal DistrictScore Score { get; private set; }
+    private AudioClip reputationUp, reputationDown, perfectBlock, perfectDodge;
 
     private Animator animator;
     private CharacterController controller;
     private Vector3 previousPosition;
     private TypewriterEffect typingOwner;
+
+    private void Awake()
+    {
+        reputationUp = Resources.Load<AudioClip>("Score/ReputationUp");
+        reputationDown = Resources.Load<AudioClip>("Score/ReputationDown");
+        perfectBlock = Resources.Load<AudioClip>("Score/PerfectBlock");
+        perfectDodge = Resources.Load<AudioClip>("Score/PerfectDodge");
+        var music = GameObject.Find("District Music");
+        if (music && music.TryGetComponent(out AudioSource source))
+            Score = new DistrictScore(source);
+    }
 
     private void OnEnable() => Instance = this;
 
@@ -63,6 +76,7 @@ public sealed class GameSoundEffects : MonoBehaviour
 
     private void LateUpdate()
     {
+        Score?.Update();
         if (player == null)
             return;
 
@@ -107,6 +121,9 @@ public sealed class GameSoundEffects : MonoBehaviour
     internal void PlayPanelPopUp() => oneShots.PlayOneShot(panelPopUp, 0.6f);
     internal void PlayPurchase() => oneShots.PlayOneShot(purchase, 0.8f);
     internal void PlayHit() => oneShots.PlayOneShot(hit, 0.8f);
+    internal void PlayReputation(bool gain) => oneShots.PlayOneShot(gain ? reputationUp : reputationDown, .65f);
+    internal void PlayPerfectBlock() => oneShots.PlayOneShot(perfectBlock, .75f);
+    internal void PlayPerfectDodge() => oneShots.PlayOneShot(perfectDodge, .75f);
 
     internal void PlayEvidenceCollected() => PlayCue(evidenceCollected, 0.65f);
     internal void PlayHealing() => PlayCue(healing, 0.75f);

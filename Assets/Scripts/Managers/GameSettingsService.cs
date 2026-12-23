@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.Audio;
+using UnityEngine.InputSystem;
 
 [DefaultExecutionOrder(-100)]
 public sealed class GameSettingsService : MonoBehaviour
@@ -34,6 +35,53 @@ public sealed class GameSettingsService : MonoBehaviour
     public float BGMVolume { get; private set; }
     public float SFXVolume { get; private set; }
 
+    internal Vector3 CameraOffset { get; private set; }
+    private InputActionAsset menuActions;
+    private int navigationVersion = -1;
+    private UnityEngine.InputSystem.UI.InputSystemUIInputModule navigation;
+
+    private void Update()
+    {
+        var events = UnityEngine.EventSystems.EventSystem.current;
+        if (!events || events.currentInputModule is not UnityEngine.InputSystem.UI.InputSystemUIInputModule ui ||
+            (navigation == ui && navigationVersion == GameControls.Revision)) return;
+        if (!menuActions)
+        {
+            // Keep runtime overrides separate from Unity's shared default actions.
+            menuActions = Instantiate(ui.actionsAsset);
+            menuActions.FindAction("UI/Submit", true).AddBinding("<Gamepad>/buttonSouth");
+            menuActions.FindAction("UI/Cancel", true).AddBinding("<Gamepad>/buttonEast");
+        }
+        if (ui.actionsAsset != menuActions) ui.actionsAsset = menuActions;
+        navigation = ui;
+        navigationVersion = GameControls.Revision;
+        GameControls.ApplyNavigation(ui);
+    }
+
+    internal void PreviewCamera(Vector3 offset) => CameraOffset = offset;
+
+    internal void SaveCamera()
+    {
+        for (int axis = 0; axis < 3; axis++)
+            PlayerPrefs.SetFloat("Settings.Camera." + axis, CameraOffset[axis]);
+        PlayerPrefs.Save();
+    }
+
+    internal void ResetGameplay()
+    {
+        SetMouseSensitivityX(DefaultSensitivity);
+        SetMouseSensitivityY(DefaultSensitivity);
+        CameraOffset = Vector3.zero;
+        SaveCamera();
+    }
+
+    internal void ResetAudio()
+    {
+        SetMasterVolume(DefaultVolume);
+        SetBGMVolume(DefaultVolume);
+        SetSFXVolume(DefaultVolume);
+    }
+
     private bool hasStarted;
 
     private void Awake()
@@ -47,6 +95,8 @@ public sealed class GameSettingsService : MonoBehaviour
         Instance = this;
         DontDestroyOnLoad(gameObject);
         LoadPreferences();
+        CameraOffset = new Vector3(PlayerPrefs.GetFloat("Settings.Camera.0"),
+            PlayerPrefs.GetFloat("Settings.Camera.1"), PlayerPrefs.GetFloat("Settings.Camera.2"));
     }
 
     private void Start()
@@ -57,6 +107,7 @@ public sealed class GameSettingsService : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (menuActions) Destroy(menuActions);
         if (Instance == this)
             Instance = null;
     }

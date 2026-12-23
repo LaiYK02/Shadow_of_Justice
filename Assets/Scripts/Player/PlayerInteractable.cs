@@ -38,10 +38,27 @@ public abstract class PlayerInteractable : MonoBehaviour
         SetPromptVisible(false);
     }
 
+    private int promptRevision = -1;
+
     public void SetPromptVisible(bool visible, Camera viewCamera = null)
     {
         if (interactionPrompt == null) return;
         if (interactionPrompt.activeSelf != visible) interactionPrompt.SetActive(visible);
+        if (visible && promptRevision != GameControls.Revision)
+        {
+            promptRevision = GameControls.Revision;
+            var key = interactionPrompt.GetComponentInChildren<TMPro.TMP_Text>(true);
+            if (key && key.transform.parent is RectTransform cap)
+            {
+                key.text = GameControls.Label(Command.Interact);
+                key.richText = false;
+                key.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
+                key.fontSize = key.text.Length > 2 ? .31f : .55f;
+                float width = Mathf.Max(.75f, key.preferredWidth + .3f);
+                cap.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
+                key.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
+            }
+        }
         if (visible && viewCamera != null) interactionPrompt.transform.rotation = viewCamera.transform.rotation;
     }
 

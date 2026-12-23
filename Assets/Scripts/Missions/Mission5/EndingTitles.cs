@@ -88,7 +88,7 @@ public sealed class EndingTitles : MonoBehaviour
         var keyboard = Keyboard.current;
         var mouse = Mouse.current;
         float now = Time.unscaledTime;
-        if (keyboard != null && keyboard.spaceKey.wasPressedThisFrame)
+        if (GameControls.Pressed(Command.Dodge))
         {
             skip = now - previousSpace <= .45f;
             previousSpace = now;
@@ -166,7 +166,7 @@ public sealed class EndingTitles : MonoBehaviour
         rect.anchoredPosition = Vector2.zero;
         var group = text.gameObject.AddComponent<CanvasGroup>();
         group.alpha = 0;
-        hint = Label(transform, "Double-tap Space to skip", 27, new Vector2(530, 56));
+        hint = Label(transform, $"Double-tap {GameControls.Label(Command.Dodge)} to skip", 27, new Vector2(530, 56));
         var corner = hint.rectTransform;
         corner.anchorMin = corner.anchorMax = corner.pivot = Vector2.one;
         corner.anchoredPosition = new Vector2(-48, -28);
@@ -207,6 +207,7 @@ public sealed class EndingTitles : MonoBehaviour
         text.fontSize = 68;
         text.lineSpacing = 0;
         text.text = "THANKS FOR PLAYING";
+        GameSoundEffects.Instance?.Score?.FadeOut();
         yield return Card(group, 2f);
         yield return new WaitForSecondsRealtime(.4f);
     }
