@@ -68,6 +68,9 @@ public sealed class MerchantShop : MonoBehaviour
     private static readonly int[] purchases = new int[StatNames.Length];
 
     internal static int[] CaptureUpgrades() => (int[])purchases.Clone();
+    internal static int SkillCount => StatNames.Length;
+    internal static string SkillName(int index) => StatNames[index];
+    internal static int SkillLevel(int index) => purchases[index] + 1;
     internal static void RestoreUpgrades(int[] saved) => saved.CopyTo(purchases, 0);
     internal static bool ValidUpgrades(int[] saved) => saved != null && saved.Length == purchases.Length &&
         System.Array.TrueForAll(saved, tier => tier >= 0 && tier < MaxLevel);
@@ -251,7 +254,7 @@ public sealed class MerchantShop : MonoBehaviour
         bool available = CanUpgrade(selected);
 
         for (int i = 0; i < rows.Length; i++)
-            rows[i].level.text = $"Lv. {purchases[i] + 1}";
+            rows[i].level.text = $"Lv. {SkillLevel(i)}";
 
         bool showBars = selected is Stat.Health or Stat.Energy;
         preview.enabled = !showBars;

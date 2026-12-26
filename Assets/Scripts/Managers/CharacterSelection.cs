@@ -8,9 +8,8 @@ using UnityEngine.UI;
 public sealed class CharacterSelection : MonoBehaviour
 {
     private static readonly int Idle = Animator.StringToHash("Base Layer.Idle");
-    private static readonly int Melee = Animator.StringToHash("Base Layer.Standing Melee Attack");
+    private static readonly int Salute = Animator.StringToHash("Base Layer.Salute");
     private static readonly int Talking = Animator.StringToHash("IsTalking");
-    private static readonly int Attacking = Animator.StringToHash("IsAttacking");
     private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
     private static readonly int ColorProperty = Shader.PropertyToID("_Color");
     private static readonly Color RegularPlate = new(0.06f, 0.11f, 0.16f, 0.96f);
@@ -81,7 +80,6 @@ public sealed class CharacterSelection : MonoBehaviour
     [SerializeField] private AudioListener selectionListener;
     [SerializeField] private Preview male;
     [SerializeField] private Preview female;
-    [SerializeField, Min(0.1f)] private float confirmationDuration = 1.05f;
     [SerializeField, Min(0.1f)] private float fadeDuration = 0.45f;
 
     private Action loadGame;
@@ -177,11 +175,20 @@ public sealed class CharacterSelection : MonoBehaviour
         male.Focus(!isFemale, false, isFemale);
         female.Focus(isFemale, false, !isFemale);
         Animator animator = isFemale ? female.animator : male.animator;
-        animator.SetBool(Attacking, true);
-        animator.CrossFadeInFixedTime(Melee, 0.08f, 0, 0f);
         PlayerCharacterAppearance.SelectedCharacter = choice;
 
-        yield return new WaitForSecondsRealtime(Mathf.Max(0f, confirmationDuration - fadeDuration));
+        animator.updateMode = AnimatorUpdateMode.UnscaledTime;
+        animator.CrossFadeInFixedTime(Salute, 0.12f, 0, 0f);
+        yield return null;
+        // Follow the selected officer's clip through the blend and the full hand return.
+        while (animator.isActiveAndEnabled)
+        {
+            var state = animator.IsInTransition(0)
+                ? animator.GetNextAnimatorStateInfo(0)
+                : animator.GetCurrentAnimatorStateInfo(0);
+            if (state.fullPathHash != Salute || state.normalizedTime >= 1f) break;
+            yield return null;
+        }
         yield return FadeBlackScreen(1f);
         yield return null;
         loadGame?.Invoke();

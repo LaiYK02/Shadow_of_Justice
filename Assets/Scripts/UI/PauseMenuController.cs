@@ -55,6 +55,8 @@ public sealed class PauseMenuController : MonoBehaviour
         if (DeveloperMode.Enabled)
             AddDeveloperControls();
         overlay.SetActive(false);
+        if (playerProgress)
+            PauseStatusPanel.Create(menu.transform, playerProgress);
     }
 
     private void Start() => GameSettingsService.Instance.ConfigureMixer(audioMixer);

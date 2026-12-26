@@ -18,9 +18,11 @@ public sealed class PlayerCharacterAppearance : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetSelection() => SelectedCharacter = PlayableCharacter.Male;
 
+    internal Animator SelectedModel => SelectedCharacter == PlayableCharacter.Female ? femaleModel : maleModel;
+
     private void Awake()
     {
-        Animator model = SelectedCharacter == PlayableCharacter.Female ? femaleModel : maleModel;
+        Animator model = SelectedModel;
         if (model != null)
             Instantiate(model, transform, false);
         else
